@@ -1,0 +1,8 @@
+{
+    "key": "api",
+    "name": "Akses API Layanan",
+    "description": "Rute /api/v1 untuk bot, LLM, dan otomasi memakai kunci dari halaman Akses API. Mati: rute tidak ada dan webhook berhenti.",
+    "switch": "modul_api",
+    "version": "1.0.0",
+    "provider": "Modules\\Api\\ApiServiceProvider"
+}

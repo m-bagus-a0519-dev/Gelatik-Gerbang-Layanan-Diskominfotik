@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Workflow\Actions;
+
+use App\Events\Workflow\BerkasReturned;
+use App\Models\Activity;
+use App\Models\RequestStage;
+use App\Workflow\CardService;
+use App\Workflow\RequestStatusResolver;
+use App\Workflow\StageGuard;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Berkas belum lengkap: dikembalikan ke OPD lewat kartu sistem "perbaikan". Tahap tim yang sedang
+ * berjalan paralel tetap jalan tetapi diberi pemberitahuan (notice) agar bisa memilih lanjut/kembalikan.
+ */
+class ReturnToOpd
+{
+    public function __construct(private StageGuard $guard, private CardService $cards, private RequestStatusResolver $status) {}
+
+    public function handle(RequestStage $ver, string $note): void
+    {
+        DB::transaction(function () use ($ver, $note) {
+            $r = $this->guard->lock($ver);
+            $this->guard->type($ver, 'verification');
+            $this->guard->status($ver, ['ready', 'in_progress'], 'Berkas tidak sedang menunggu verifikasi.');
+
+            CardService::setStatus($ver, 'waiting_opd', ['started_at' => $ver->started_at ?? now()]);
+            $this->cards->system($r, $ver, 'perbaikan', [], ['message' => $note]);
+            $running = RequestStage::where('service_request_id', $r->id)->where('type', 'team')->whereIn('status', StageGuard::ACTIVE)->get();
+            $running->each(fn ($s) => $s->update(['notice' => 'berkas_dikembalikan']));
+
+            Activity::log($r, 'returned_to_opd', "Berkas dikembalikan ke OPD: {$note}");
+            $this->status->sync($r);
+            BerkasReturned::dispatch($r, $note, $running);
+        });
+    }
+}

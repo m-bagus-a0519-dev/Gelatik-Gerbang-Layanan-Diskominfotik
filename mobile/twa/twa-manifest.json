@@ -1,0 +1,20 @@
+{
+  "packageId": "id.go.lampungprov.gelatik",
+  "host": "ALAMAT-PORTAL",
+  "name": "Gelatik",
+  "launcherName": "Gelatik",
+  "display": "standalone",
+  "themeColor": "#13213F",
+  "navigationColor": "#13213F",
+  "backgroundColor": "#F4F6FA",
+  "enableNotifications": true,
+  "startUrl": "/?sumber=pwa",
+  "iconUrl": "https://ALAMAT-PORTAL/icons/icon-512.png",
+  "maskableIconUrl": "https://ALAMAT-PORTAL/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": { "path": "./android.keystore", "alias": "android" },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "fallbackType": "customtabs",
+  "webManifestUrl": "https://ALAMAT-PORTAL/manifest.webmanifest"
+}

@@ -1,0 +1,8 @@
+{
+    "key": "tema",
+    "name": "Tema",
+    "description": "Mengubah warna utama, warna aksen, dan bentuk sudut portal. Mati: kembali ke tampilan bawaan.",
+    "switch": "modul_tema",
+    "version": "1.0.0",
+    "provider": "Modules\\Tema\\TemaServiceProvider"
+}

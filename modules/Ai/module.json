@@ -1,0 +1,8 @@
+{
+    "key": "ai",
+    "name": "Asisten AI (Panduan AI)",
+    "description": "Unduh panduan .md berisi struktur tim dan tugas tim terkini untuk membantu menyusun alur layanan dengan AI.",
+    "switch": "modul_ai",
+    "version": "1.0.0",
+    "provider": "Modules\\Ai\\AiServiceProvider"
+}

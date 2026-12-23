@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\Role;
+use App\Models\CardInstance;
+use App\Models\RequestStage;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Workflow\ComponentRules;
+use App\Workflow\Definition;
+use App\Workflow\ServiceCards;
+
+/**
+ * Menyusun kartu permohonan untuk halaman React: nilai isian dan berkas, isian rahasia yang disembunyikan,
+ * petunjuk verifikasi (internal saja), tawaran item di kartu pembuka fase, serta isian kartu layanan
+ * yang diteruskan ke satu tahap tim ("masukan dari OPD").
+ */
+final class CardPresenter
+{
+    public static function card(CardInstance $c, ServiceRequest $r, User $u, $templates): array
+    {
+        $stage = $c->stage;
+        $canRespond = $c->status === 'open' && $c->kind === 'request' && (Access::isOpdOf($u, $r) || OnBehalf::represents($u, $r));
+
+        return [
+            'id' => $c->id, 'title' => $c->title, 'description' => $c->description, 'kind' => $c->kind, 'purpose' => $c->purpose,
+            'status' => $c->status, 'info_status' => $c->info_status, 'message' => $c->message,
+            'stage' => $stage ? ['key' => $stage->stage_key, 'name' => $stage->name, 'phase' => $stage->phase_key, 'team' => $stage->team->name, 'color' => $stage->team->color, 'type' => $stage->type] : null,
+            'components' => collect($c->components)->map(fn ($comp) => self::component($comp, $c, $r, $u, $templates, $canRespond))->values(),
+            'can_respond' => $canRespond,
+            'can_close' => $c->status === 'open' && $c->kind === 'request' && $stage && ! in_array($c->purpose, ['perbaikan', 'opening', 'service'], true)
+                && ! $r->isClosed() && Access::canActOnStage($u, $stage),
+            'close_reason' => $c->close_reason,
+            'offer' => $canRespond && $c->purpose === 'opening' ? OpeningItems::offer($r, $c) : null,
+            'responded_at' => $c->responded_at?->toIso8601String(),
+            'created_at' => $c->created_at->toIso8601String(),
+        ];
+    }
+
+    /** Satu komponen beserta nilainya. Petunjuk verifikasi dan penerima hanya untuk internal; rahasia mengikuti ServiceCards. */
+    public static function component(array $comp, CardInstance $c, ServiceRequest $r, User $u, $templates, bool $filling = false): array
+    {
+        $out = $comp + [
+            'template' => ! empty($comp['template_id']) && isset($templates[$comp['template_id']]) ? ['name' => $templates[$comp['template_id']], 'url' => "/template/{$comp['template_id']}"] : null,
+            'value' => null,
+        ];
+        if ($u->role === Role::Opd) {
+            unset($out['verify_hint'], $out['recipients'], $out['verify']);
+        }
+        if (ComponentRules::isDisplay($comp)) {
+            return $out;
+        }
+        // Yang sedang mengisi kartu terbuka perlu isiannya; setelah terkirim, aturan rahasia berlaku lagi.
+        if (! $filling && ! empty($comp['secret']) && ! ServiceCards::canSeeSecret($u, $comp, $r)) {
+            return $out + ['hidden' => ServiceCards::secretExpired($comp, $r) ? 'expired' : 'restricted'];
+        }
+        if ($comp['type'] === 'upload') {
+            $a = $c->attachments->firstWhere('component_key', $comp['key']);
+            $out['value'] = $a ? ['name' => $a->original_name, 'url' => "/lampiran/{$a->id}", 'size' => $a->size] : null;
+        } else {
+            $out['value'] = $c->responses[$comp['key']] ?? null;
+        }
+
+        return $out;
+    }
+
+    /** Isian kartu layanan untuk tahap tim (penerima atau isian baku paketnya), dikelompokkan per kartu. */
+    public static function stageInputs(RequestStage $s, ServiceRequest $r, User $u): array
+    {
+        $serviceCards = $r->cards->whereIn('purpose', ['service', 'followup', 'opd_stage']);
+        if ($serviceCards->isEmpty()) {
+            return [];
+        }
+        $packageFields = $s->package
+            ? Definition::of($r->version)->packages()->cards($s->package->code)->flatMap(fn ($c) => collect($c->components ?? [])->pluck('field'))->filter()->unique()->values()->all()
+            : [];
+        $out = [];
+        foreach (ServiceCards::inputsFor($s, $serviceCards, $packageFields) as ['card' => $ci, 'component' => $comp]) {
+            $out[$ci->id] ??= ['card' => $ci->title, 'status' => $ci->status, 'components' => []];
+            $out[$ci->id]['components'][] = self::component($comp, $ci, $r, $u, []);
+        }
+
+        return array_values($out);
+    }
+}

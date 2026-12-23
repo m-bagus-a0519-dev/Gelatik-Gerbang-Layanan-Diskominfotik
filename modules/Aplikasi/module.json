@@ -1,0 +1,8 @@
+{
+    "key": "aplikasi",
+    "name": "API Aplikasi",
+    "description": "Rute /api/aplikasi/v1 untuk aplikasi HP dan aplikasi lain. Pengguna login dengan akun portal dan haknya sama dengan di web. Mati: rute tidak ada.",
+    "switch": "modul_aplikasi",
+    "version": "1.0.0",
+    "provider": "Modules\\Aplikasi\\AplikasiServiceProvider"
+}

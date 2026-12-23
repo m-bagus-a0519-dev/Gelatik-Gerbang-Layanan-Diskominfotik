@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14306b">
+    <title>Sedang Offline — Gelatik</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: #f5f6fa; color: #1e293b; padding: 1.5rem;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        .card {
+            max-width: 420px; width: 100%; background: #fff; border-radius: 1rem;
+            padding: 2rem; text-align: center; box-shadow: 0 4px 16px -4px rgb(16 24 40 / 0.10);
+            border: 1px solid #e2e8f0;
+        }
+        .mark {
+            width: 56px; height: 56px; border-radius: 14px; background: #14306b;
+            display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1.25rem;
+        }
+        h1 { font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; }
+        p { font-size: 0.9rem; line-height: 1.55; color: #475569; margin-bottom: 1.5rem; }
+        button {
+            background: #14306b; color: #fff; border: 0; border-radius: 0.65rem;
+            padding: 0.7rem 1.35rem; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+        }
+        button:hover { background: #1b2c87; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="mark" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 20l7-10 7 10" stroke="#f5b83d" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="16" cy="22.5" r="2" fill="#fff"/>
+            </svg>
+        </div>
+        <h1>Tidak ada koneksi internet</h1>
+        <p>Gelatik memerlukan sambungan internet untuk membuka data permohonan terkini. Periksa jaringan Anda lalu coba lagi.</p>
+        <button type="button" onclick="window.location.reload()">Coba muat ulang</button>
+    </main>
+</body>
+</html>

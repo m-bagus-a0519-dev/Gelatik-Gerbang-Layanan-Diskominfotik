@@ -1,0 +1,6 @@
+# Berkas minimal untuk membuat kunci notifikasi. PHP di Windows sering tidak menemukan openssl.cnf bawaan.
+openssl_conf = bawaan
+[bawaan]
+[req]
+distinguished_name = nama
+[nama]

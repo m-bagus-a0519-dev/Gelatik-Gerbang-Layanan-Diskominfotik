@@ -1,0 +1,8 @@
+{
+    "key": "agen",
+    "name": "Akses Agen dan MCP",
+    "description": "Asisten portal dan server MCP (/mcp) yang hanya membaca: mencari layanan, kondisi permohonan, dan yang perlu perhatian. Tidak bisa mengubah apa pun.",
+    "switch": "modul_agen",
+    "version": "1.0.0",
+    "provider": "Modules\\Agent\\AgentServiceProvider"
+}
