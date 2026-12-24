@@ -26,14 +26,14 @@ class ServiceCardValidator
             $pk = $phase['key'] ?? '';
             $cards = $phase['service_cards'] ?? [];
             if ($cards && ($phase['opened_by'] ?? '') === 'auto') {
-                $issues[] = ['phase' => $pk, 'message' => "Fase {$phase['name']} dibuka otomatis, jadi tidak bisa punya kartu layanan. Pindahkan kartunya ke fase sebelumnya."];
+                $issues[] = ['phase' => $pk, 'message' => "Bagian {$phase['name']} dibuka otomatis, jadi tidak bisa punya formulir OPD. Pindahkan isiannya ke bagian sebelumnya."];
             }
             foreach ($cards as $c) {
                 $issues = [...$issues, ...$this->card($c, $pk, $teamCodes, $cardKeys)];
             }
             foreach ($phase['items'] ?? [] as $id) {
                 if (! in_array($id, $itemIds, true)) {
-                    $issues[] = ['phase' => $pk, 'message' => "Fase {$phase['name']} menawarkan item yang paketnya tidak dipakai di alur ini."];
+                    $issues[] = ['phase' => $pk, 'message' => "Bagian {$phase['name']} menawarkan item yang tugas timnya tidak dipakai di alur ini."];
                 }
             }
             $issues = [...$issues, ...$this->partlyCovered($def, $phase, $packages)];
@@ -55,7 +55,7 @@ class ServiceCardValidator
             foreach ($packages as $pkg) {
                 foreach ($pkg->items as $item) {
                     if (! in_array($item->id, $offered, true)) {
-                        $issues[] = ['level' => 'warning', 'message' => "Item \"{$item->name}\" ({$pkg->name}) tidak ditawarkan di fase mana pun."];
+                        $issues[] = ['level' => 'warning', 'message' => "Item \"{$item->name}\" ({$pkg->name}) tidak ditawarkan di bagian mana pun."];
                     }
                 }
             }
@@ -71,7 +71,7 @@ class ServiceCardValidator
         $key = $c['key'] ?? '';
         $at = fn (string $m) => ['phase' => $pk, 'card' => $key, 'message' => $m];
         if ($key === '' || in_array($key, $cardKeys, true)) {
-            $issues[] = $at("Kunci kartu layanan \"{$title}\" kosong atau ganda.");
+            $issues[] = $at("Kunci formulir \"{$title}\" kosong atau ganda.");
         }
         $cardKeys[] = $key;
         if (trim($title) === '') {
@@ -86,11 +86,11 @@ class ServiceCardValidator
             $label = $comp['label'] ?? '';
             $ck = $comp['key'] ?? '';
             if ($ck === '' || in_array($ck, $keys, true)) {
-                $issues[] = $at("Isian \"{$label}\" di kartu \"{$title}\" perlu kunci unik.");
+                $issues[] = $at("Isian \"{$label}\" di formulir \"{$title}\" perlu kunci unik.");
             }
             $keys[] = $ck;
             if (trim($label) === '') {
-                $issues[] = $at("Ada isian tanpa label di kartu \"{$title}\".");
+                $issues[] = $at("Ada isian tanpa label di formulir \"{$title}\".");
             }
             if (in_array($comp['type'] ?? '', ['choice', 'multi'], true) && empty($comp['options'])) {
                 $issues[] = $at("Isian pilihan \"{$label}\" belum punya opsi.");
@@ -104,12 +104,12 @@ class ServiceCardValidator
             if (! empty($comp['show_if']['key'])) {
                 $src = collect($comps)->firstWhere('key', $comp['show_if']['key']);
                 if (! $src || ! in_array($src['type'] ?? '', ['toggle', 'choice', 'multi'], true) || $src['key'] === $ck) {
-                    $issues[] = $at("Isian \"{$label}\" bergantung pada isian yang bukan ya/tidak atau pilihan di kartu \"{$title}\".");
+                    $issues[] = $at("Isian \"{$label}\" bergantung pada isian yang bukan ya/tidak atau pilihan di formulir \"{$title}\".");
                 }
             }
             foreach ($comp['recipients'] ?? [] as $code) {
                 if (! in_array($code, $teamCodes, true)) {
-                    $issues[] = $at("Penerima isian \"{$label}\" adalah tim yang tidak punya tahap di alur ini ({$code}).");
+                    $issues[] = $at("Penerima isian \"{$label}\" adalah tim yang tidak punya langkah di alur ini ({$code}).");
                 }
             }
         }
@@ -135,7 +135,7 @@ class ServiceCardValidator
                 $missing = array_filter($comps, fn ($x) => ! empty($x['required']) && ! ComponentRules::isDisplay($x) && ! in_array($x['field'] ?? null, $fields, true));
                 if ($some && $missing) {
                     $issues[] = ['level' => 'warning', 'phase' => $phase['key'], 'stage' => $st['key'],
-                        'message' => "Kartu paket \"{$card->title}\" ({$st['name']}) tetap muncul ke OPD karena isian wajib \"".implode('", "', array_column($missing, 'label')).'" belum ada di kartu layanan.'];
+                        'message' => "Formulir tugas tim \"{$card->title}\" ({$st['name']}) tetap muncul ke OPD karena isian wajib \"".implode('", "', array_column($missing, 'label')).'" belum ada di formulir OPD.'];
                 }
             }
         }

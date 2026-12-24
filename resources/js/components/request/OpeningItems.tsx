@@ -10,7 +10,7 @@ export function OpeningItems({ offer, items, onItems, errors }: {
     return (
         <div className="space-y-3 border-t border-slate-100 pt-4">
             <div>
-                <p className="text-sm font-semibold text-slate-800">Kebutuhan untuk fase ini</p>
+                <p className="text-sm font-semibold text-slate-800">Kebutuhan untuk bagian ini</p>
                 <p className="text-xs text-slate-500">Tambahkan bila Anda membutuhkannya. Boleh dikosongkan.</p>
             </div>
             <ItemsStep items={items} onItems={onItems} groups={offer.groups} itemById={itemById} catalogs={offer.catalogs} errors={errors} />

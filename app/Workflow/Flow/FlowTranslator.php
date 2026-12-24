@@ -35,11 +35,11 @@ final class FlowTranslator
         }
         $flow = $definition['flow'];
         $graph = new FlowGraph($flow);
-        $packages = Package::with('team', 'items')->whereIn('code', array_filter(array_column($graph->nodes, 'package')))->get()->keyBy('code');
+        $packages = Package::with('team', 'items', 'cards')->whereIn('code', array_filter(array_column($graph->nodes, 'package')))->get()->keyBy('code');
         $needs = new FlowNeeds($graph, $packages);
-        $compiled = ['verification_mode' => 'manual', 'phases' => (new FlowCompiler($graph, $needs, $packages))->phases(), 'flow' => $flow];
+        $compiled = ['verification_mode' => empty($flow['emergency']) ? 'manual' : 'auto', 'phases' => (new FlowCompiler($graph, $needs, $packages))->phases(), 'flow' => $flow];
 
-        $ruleIssues = FlowRules::check($graph, $needs, $packages);
+        $ruleIssues = FlowRules::check($graph, $needs, $packages, $flow);
         $issues = [...$graph->errors, ...$ruleIssues];
         if (! DefinitionValidator::errors($issues)) {
             $defIssues = array_map(fn ($i) => $i + FlowRules::locate($graph, $i), (new DefinitionValidator)->validate($compiled));

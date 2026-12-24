@@ -17,13 +17,14 @@ import type { Brand } from '@/types';
 
 interface Props {
     brand: Brand;
-    defaults: { name: string; subtitle: string; institution: string; contact: string };
+    defaults: { name: string; subtitle: string; institution: string; contact: string; ticket_prefix: string };
+    ticketPrefix: string;
     logoRules: { max_kb: number; mimes: string[] };
 }
 
-export default function BrandingPage({ brand, defaults, logoRules }: Props) {
-    const form = useForm<{ name: string; subtitle: string; institution: string; contact: string; logo: File | null; remove_logo: boolean }>({
-        name: brand.name, subtitle: brand.subtitle, institution: brand.institution, contact: brand.contact ?? '', logo: null, remove_logo: false,
+export default function BrandingPage({ brand, defaults, ticketPrefix, logoRules }: Props) {
+    const form = useForm<{ name: string; subtitle: string; institution: string; contact: string; ticket_prefix: string; logo: File | null; remove_logo: boolean }>({
+        name: brand.name, subtitle: brand.subtitle, institution: brand.institution, contact: brand.contact ?? '', ticket_prefix: ticketPrefix, logo: null, remove_logo: false,
     });
     const fileUrl = useMemo(() => (form.data.logo ? URL.createObjectURL(form.data.logo) : null), [form.data.logo]);
     useEffect(() => () => { if (fileUrl) URL.revokeObjectURL(fileUrl); }, [fileUrl]);
@@ -56,6 +57,9 @@ export default function BrandingPage({ brand, defaults, logoRules }: Props) {
                         </Field>
                         <Field label="Kontak bantuan" hint="Tampil di kaki halaman depan, mis. nomor telepon atau email helpdesk." error={form.errors.contact}>
                             <Input value={form.data.contact} maxLength={200} onChange={(e) => form.setData('contact', e.target.value)} />
+                        </Field>
+                        <Field label="Awalan nomor tiket" hint={`Contoh: ${form.data.ticket_prefix || defaults.ticket_prefix}-2612-0001. Berlaku untuk tiket baru; tiket lama tidak berubah.`} error={form.errors.ticket_prefix}>
+                            <Input value={form.data.ticket_prefix} maxLength={15} onChange={(e) => form.setData('ticket_prefix', e.target.value.toUpperCase())} />
                         </Field>
                         <Field label="Logo" error={form.errors.logo}
                             hint={`${logoRules.mimes.join(', ').toUpperCase()}, maks. ${Math.round(logoRules.max_kb / 1024)} MB, persegi 32–2000 piksel. SVG tidak diterima demi keamanan.`}>

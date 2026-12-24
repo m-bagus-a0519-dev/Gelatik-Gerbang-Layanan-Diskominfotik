@@ -108,7 +108,7 @@ class HttpAccessTest extends TestCase
         $v = $svc->versions()->first();
         $this->actingAs($admin)->post("/penyusun/{$svc->id}/versi/{$v->id}/terbitkan")->assertSessionHas('error');
 
-        $def = $v->definition;
+        $def = \App\Support\ServiceTemplates::definition('A'); // bentuk lama tetap diterima (berkas impor lama), lalu disimpan sebagai gambar
         $def['phases'][0]['stages'][0] = ['key' => 'tahap_1', 'team' => 'INFRA-DEP', 'package' => 'infra-deploy', 'name' => 'Deployment', 'after' => ['ver']];
         $this->actingAs($admin)->put("/penyusun/{$svc->id}/versi/{$v->id}", ['definition' => $def, 'service' => ['name' => 'Hosting aplikasi']])->assertRedirect();
         $this->actingAs($admin)->post("/penyusun/{$svc->id}/versi/{$v->id}/terbitkan")->assertSessionHas('success');

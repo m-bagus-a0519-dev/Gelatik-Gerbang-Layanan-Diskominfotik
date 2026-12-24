@@ -106,7 +106,7 @@ export default function PublicHome({
             <PageTitle title={brand.subtitle} />
             <Flash />
             <div className="min-h-screen bg-canvas text-ink">
-                <PwaStatusBars authenticated={false} />
+                <PwaStatusBars authenticated={false} signingIn={loginOpen} />
 
                 {/* Bilah atas publik: tipis di HP (logo + Masuk emas), lengkap di desktop */}
                 <header className="sticky top-0 z-30 overflow-hidden bg-brand-900 text-white pt-safe">

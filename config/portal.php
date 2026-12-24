@@ -1,10 +1,13 @@
 <?php
 
 return [
-    // Tombol login cepat akun demo. WAJIB false di produksi.
-    'demo_login' => env('PORTAL_DEMO_LOGIN', env('APP_ENV') !== 'production'),
-    // Proxy yang header X-Forwarded-*-nya dipercaya: '*' (lokal/tunnel) atau IP proxy dipisah koma (produksi).
-    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+    // Tombol login cepat akun demo: mati kecuali dinyalakan, dan hanya bisa menyala di APP_ENV=local.
+    'demo_login' => env('APP_ENV') === 'local' && env('PORTAL_DEMO_LOGIN', false),
+    // Portal uji (docs/27): penanda "data tidak asli" di semua halaman dan perintah portal:sandi-uji. Jangan dinyalakan di portal asli.
+    'trial' => (bool) env('PORTAL_UJI', false),
+    // Proxy yang header X-Forwarded-*-nya dipercaya: IP dipisah koma. Bawaan = komputer ini saja (cukup untuk
+    // Cloudflare Tunnel di komputer yang sama). '*' membuat alamat pengunjung bisa dipalsukan, jadi batas percobaan login tidak berguna.
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
     // Aplikasi pembungkus (docs/15). Kosong = belum dipakai.
     'fcm_credentials' => env('FCM_CREDENTIALS'),
     'android_package' => env('ANDROID_PACKAGE'),

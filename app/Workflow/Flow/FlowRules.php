@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 final class FlowRules
 {
     /** @param Collection<string, Package> $packages */
-    public static function check(FlowGraph $graph, FlowNeeds $needs, Collection $packages): array
+    public static function check(FlowGraph $graph, FlowNeeds $needs, Collection $packages, array $flow = []): array
     {
         $issues = [];
         foreach (array_keys($graph->nodes) as $id) {
@@ -40,6 +40,21 @@ final class FlowRules
                     'level' => 'warning',
                     'message' => "\"{$n['label']}\" dibutuhkan tim dan belum ada di formulir OPD — akan ditanyakan otomatis saat tim mulai.",
                 ];
+            }
+        }
+        if (! empty($flow['emergency'])) {
+            foreach (array_filter(array_column($graph->segments, 'check')) as $id) {
+                $issues[] = ['node' => (string) $id, 'level' => 'warning', 'message' => 'Layanan darurat: pemeriksaan berkas di awal dilewati, tim langsung bekerja.'];
+            }
+        }
+        foreach ($graph->ofKind('opd') as $id) {
+            if (empty($graph->nodes[$id]['auto'])) {
+                continue;
+            }
+            if (($graph->opdRoles[$id] ?? null) === 'branch') {
+                $issues[] = ['node' => $id, 'message' => 'Lanjut otomatis hanya bisa untuk kotak OPD yang menjeda seluruh alur. Hapus kotak ini atau matikan pilihannya.'];
+            } elseif (! empty($graph->nodes[$id]['form']['components'])) {
+                $issues[] = ['node' => $id, 'level' => 'warning', 'message' => 'Kotak ini lanjut otomatis, jadi formulirnya tidak ditampilkan ke OPD.'];
             }
         }
         foreach ($graph->ofKind('start', 'opd') as $id) {

@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, Plus, Siren } from 'lucide-react';
+import { Download, Eye, EyeOff, PencilLine, Plus, Siren, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { ExportDialog, ImportDialog } from '@/components/builder/ServiceBundleDialogs';
 import { Icon } from '@/components/icons';
 import { Slot } from '@/components/Slot';
 import { Badge } from '@/components/ui/badge';
@@ -14,20 +15,23 @@ import { cn } from '@/lib/utils';
 
 interface Svc {
     id: number; code: string; name: string; icon: string; category?: string; description?: string; is_active: boolean; requests_count: number;
-    active_version?: number | null; phases: number; draft?: { id: number; number: number } | null; latest_id: number; allow_letter: boolean; bot_mode: string; emergency: boolean;
+    active_version?: number | null; phases: number; draft?: { id: number; number: number } | null; active_id?: number | null; allow_letter: boolean; bot_mode: string; emergency: boolean;
 }
 
 export default function ServicesIndex({ services }: { services: Svc[] }) {
     const [open, setOpen] = useState(false);
+    const [bundle, setBundle] = useState<'ekspor' | 'impor' | null>(null);
     const form = useForm({ name: '', category: '' });
     return (
         <AppLayout title="Penyusun layanan" active="penyusun">
             <PageHeader
                 title="Penyusun layanan dinas"
-                description="Gambar alur layanan antar tim tanpa koding. Setiap perubahan dibuat sebagai draf; permohonan yang sedang berjalan tetap memakai versinya."
+                description="Gambar alur layanan antar tim tanpa koding. Tekan Edit untuk mengubah layanan; perubahan baru berlaku setelah diterbitkan, dan permohonan yang sedang berjalan tidak ikut berubah."
                 actions={
                     <>
                         <Slot name="services.index.actions" />
+                        <Button variant="secondary" onClick={() => setBundle('impor')}><Upload /> Impor</Button>
+                        {services.length > 0 && <Button variant="secondary" onClick={() => setBundle('ekspor')}><Download /> Ekspor</Button>}
                         <Button onClick={() => setOpen(true)}><Plus /> Layanan baru</Button>
                     </>
                 }
@@ -55,15 +59,18 @@ export default function ServicesIndex({ services }: { services: Svc[] }) {
                                         {s.is_active ? <><EyeOff /> Sembunyikan</> : <><Eye /> Tampilkan</>}
                                     </Button>
                                 )}
-                                <Link href={`/penyusun/${s.id}/versi/${s.draft?.id ?? s.latest_id}`} className={buttonClass({ variant: s.draft ? 'primary' : 'secondary', size: 'sm' })}>
-                                    {s.draft ? 'Lanjutkan draf' : 'Buka penyusun'}
-                                </Link>
+                                {s.active_version && <Link href={`/penyusun/${s.id}/versi/${s.active_id}`} className={buttonClass({ variant: 'ghost', size: 'sm' })}>Lihat</Link>}
+                                <Button variant={s.draft ? 'primary' : 'secondary'} size="sm" onClick={() => router.post(`/penyusun/${s.id}/ubah`)}>
+                                    <PencilLine /> {s.draft ? 'Lanjutkan draf' : 'Edit'}
+                                </Button>
                             </div>
                         </li>
                     ))}
                 </ul>
             </Card>
 
+            {bundle === 'ekspor' && <ExportDialog services={services} onClose={() => setBundle(null)} />}
+            {bundle === 'impor' && <ImportDialog onClose={() => setBundle(null)} />}
             <Dialog open={open} onOpenChange={setOpen} size="lg" title="Layanan dinas baru" description="Sesudah ini: pilih tim, gambar alurnya, lalu isi tiap kotak."
                 footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button><Button disabled={!form.data.name || form.processing} onClick={() => form.post('/penyusun')}>Buat dan buka penyusun</Button></>}>
                 <div className="space-y-5">

@@ -17,7 +17,8 @@ use App\Workflow\Definition;
  */
 class RequestPresenter
 {
-    public static function summary(ServiceRequest $r, ?User $u = null): array
+    /** @param  list<int>|null  $reach  Access::inquiryReach($u), dihitung sekali per halaman */
+    public static function summary(ServiceRequest $r, ?User $u = null, ?array $reach = []): array
     {
         $isOpd = $u?->role === Role::Opd;
         $data = [
@@ -26,7 +27,7 @@ class RequestPresenter
             'title' => $r->title,
             'status' => $r->status,
             'status_label' => $r->statusLabel(),
-            'is_emergency' => $r->verification_mode === 'auto',
+            'is_emergency' => ($r->version->definition['verification_mode'] ?? 'manual') === 'auto',
             'is_stalled' => StageStats::isStalled($r),
             'service' => ['id' => $r->service->id, 'name' => $r->service->name, 'icon' => $r->service->icon, 'code' => $r->service->code],
             'opd' => ['id' => $r->opd->id, 'name' => $r->opd->name, 'short' => $r->opd->short],
@@ -51,8 +52,8 @@ class RequestPresenter
         ];
 
         if ($u && ! $isOpd) {
-            $data['can_inquire'] = ! $r->isClosed() && Access::canInquire($u, $r);
-            $data['inquiry_teams'] = $data['can_inquire'] ? Access::inquirableTeamsFor($u, $r) : [];
+            $data['inquiry_teams'] = $r->isClosed() ? [] : Access::teamsWithin($r, $reach);
+            $data['can_inquire'] = $data['inquiry_teams'] !== [];
         }
 
         return $data;

@@ -51,9 +51,9 @@ class WorkflowEngine
         app(Actions\VerifyStage::class)->handle($ver, $selected, $note);
     }
 
-    public function returnToOpd(RequestStage $ver, string $note): void
+    public function returnToOpd(RequestStage $ver, string $note, bool $requireFile = false): void
     {
-        app(Actions\ReturnToOpd::class)->handle($ver, $note);
+        app(Actions\ReturnToOpd::class)->handle($ver, $note, $requireFile);
     }
 
     public function reject(RequestStage $ver, string $reason, bool $invalidIdentity = false): void

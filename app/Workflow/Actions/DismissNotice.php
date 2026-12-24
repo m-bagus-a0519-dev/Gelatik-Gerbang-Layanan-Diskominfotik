@@ -17,7 +17,7 @@ class DismissNotice
         DB::transaction(function () use ($s) {
             $r = $this->guard->lock($s);
             if ($s->notice !== 'berkas_dikembalikan') {
-                $this->guard->fail('stage', 'Tidak ada pemberitahuan untuk tahap ini.');
+                $this->guard->fail('stage', 'Tidak ada pemberitahuan untuk langkah ini.');
             }
             $s->update(['notice' => null]);
             Activity::log($r, 'notice_dismissed', "{$s->team->name} memilih melanjutkan pekerjaan.", true);

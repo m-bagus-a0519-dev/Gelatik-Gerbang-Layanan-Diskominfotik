@@ -26,7 +26,7 @@ class Consolidate
         DB::transaction(function () use ($kons, $title, $file, $link, $note) {
             $r = $this->guard->lock($kons);
             $this->guard->type($kons, 'consolidation');
-            $this->guard->status($kons, ['ready'], 'Konsolidasi belum siap: masih ada tahap yang berjalan.');
+            $this->guard->status($kons, ['ready'], 'Konsolidasi belum siap: masih ada langkah yang berjalan.');
             if (! $file && ! $link) {
                 $this->guard->fail('file', 'Unggah berkas hasil atau isi tautan.');
             }

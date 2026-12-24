@@ -18,15 +18,16 @@ class ReturnToOpd
 {
     public function __construct(private StageGuard $guard, private CardService $cards, private RequestStatusResolver $status) {}
 
-    public function handle(RequestStage $ver, string $note): void
+    public function handle(RequestStage $ver, string $note, bool $requireFile = false): void
     {
-        DB::transaction(function () use ($ver, $note) {
+        DB::transaction(function () use ($ver, $note, $requireFile) {
             $r = $this->guard->lock($ver);
             $this->guard->type($ver, 'verification');
             $this->guard->status($ver, ['ready', 'in_progress'], 'Berkas tidak sedang menunggu verifikasi.');
 
             CardService::setStatus($ver, 'waiting_opd', ['started_at' => $ver->started_at ?? now()]);
-            $this->cards->system($r, $ver, 'perbaikan', [], ['message' => $note]);
+            $components = array_map(fn ($c) => $c['type'] === 'upload' ? ['required' => $requireFile] + $c : $c, config('workflow.system_cards.perbaikan.components'));
+            $this->cards->system($r, $ver, 'perbaikan', [], ['message' => $note, 'components' => $components]);
             $running = RequestStage::where('service_request_id', $r->id)->where('type', 'team')->whereIn('status', StageGuard::ACTIVE)->get();
             $running->each(fn ($s) => $s->update(['notice' => 'berkas_dikembalikan']));
 

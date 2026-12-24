@@ -33,7 +33,7 @@ export function SupervisionScopeFields({ mode, bidangs, teamIds, allBidangs, tea
         <div className="space-y-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80 sm:col-span-2">
             <div>
                 <p className="text-sm font-medium text-slate-800">Lingkup pengawasan</p>
-                <p className="text-xs text-slate-500">Kemampuan tambahan untuk melihat dan menegur tim dalam lingkup tanpa memberi hak mengerjakan tahap atau mengelola portal.</p>
+                <p className="text-xs text-slate-500">Kemampuan tambahan untuk melihat dan menegur tim dalam lingkup tanpa memberi hak mengerjakan langkah atau mengelola portal.</p>
             </div>
             <ChoiceGroup layout="grid" value={mode} onChange={(v) => onModeChange(v as SupervisionMode)} options={modeOptions} />
             {mode === 'custom' && (

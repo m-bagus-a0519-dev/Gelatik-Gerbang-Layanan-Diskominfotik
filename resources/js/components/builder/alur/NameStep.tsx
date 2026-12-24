@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react';
-import type { ServiceMeta } from '@/components/builder/ServicePanel';
+import { iconNames, Icon } from '@/components/icons';
+import { ChoiceGroup } from '@/components/ui/choice-group';
 import { Field, Input, Textarea } from '@/components/ui/form';
+import { cn } from '@/lib/utils';
+import type { ServiceMeta } from './types';
 
-/** Langkah 1: nama layanan dan penjelasan singkat untuk OPD. */
-export function NameStep({ meta, readOnly, onChange, channels }: { meta: ServiceMeta; readOnly: boolean; onChange: (m: ServiceMeta) => void; channels: ReactNode }) {
+/** Ikon navigasi aplikasi; tidak ditawarkan sebagai ikon layanan. */
+const navIcons = ['home', 'inbox', 'user-cog', 'toggle-right', 'scroll-text', 'workflow', 'users', 'package', 'layout-grid', 'image', 'archive', 'key-round'];
+
+/** Langkah 1: nama layanan, penjelasan untuk OPD, ikon, dan apakah berkas diperiksa dulu. */
+export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, channels }: {
+    meta: ServiceMeta; emergency: boolean; readOnly: boolean; onChange: (m: ServiceMeta) => void; onEmergency: (v: boolean) => void; channels: ReactNode;
+}) {
     return (
         <div className="max-w-xl space-y-4">
             <div>
@@ -14,6 +22,24 @@ export function NameStep({ meta, readOnly, onChange, channels }: { meta: Service
                 <Field label="Nama layanan" required><Input value={meta.name} placeholder="Mis. Fasilitas rapat daring" onChange={(e) => onChange({ ...meta, name: e.target.value })} /></Field>
                 <Field label="Penjelasan untuk OPD"><Textarea rows={3} value={meta.description ?? ''} placeholder="Penjelasan singkat yang akan dibaca OPD di katalog layanan." onChange={(e) => onChange({ ...meta, description: e.target.value })} /></Field>
                 <Field label="Kategori (opsional)"><Input value={meta.category ?? ''} placeholder="Mis. Infrastruktur, Aplikasi, Data" onChange={(e) => onChange({ ...meta, category: e.target.value })} /></Field>
+                <div>
+                    <p className="mb-1.5 text-sm font-medium text-slate-700">Ikon</p>
+                    <div className="flex flex-wrap gap-1.5">
+                        {iconNames.filter((n) => !navIcons.includes(n)).map((n) => (
+                            <button key={n} type="button" aria-label={n} aria-pressed={meta.icon === n} onClick={() => onChange({ ...meta, icon: n })}
+                                className={cn('flex size-9 items-center justify-center rounded-lg ring-1 ring-inset', meta.icon === n ? 'bg-brand-900 text-gold-300 ring-brand-900' : 'bg-white text-slate-600 ring-slate-200')}>
+                                <Icon name={n} className="size-4" />
+                            </button>
+                        ))}
+                    </div>
+                </div>
+                <div>
+                    <p className="mb-2 text-sm font-medium text-slate-700">Jenis layanan</p>
+                    <ChoiceGroup layout="stack" label="Jenis layanan" value={emergency ? 'darurat' : 'biasa'} onChange={(v) => onEmergency(v === 'darurat')} options={[
+                        { value: 'biasa', label: 'Biasa', description: 'Berkas diperiksa Tim Verifikasi bila kotaknya ditaruh sesudah OPD mengajukan.' },
+                        { value: 'darurat', label: 'Darurat', description: 'Berkas tidak diperiksa dulu. Tim langsung bekerja dan semua langkah opsional ikut dijalankan.' },
+                    ]} />
+                </div>
                 <p className="text-xs text-slate-500">Layanan besar yang perlu OPD melanjutkan di tengah jalan cukup menaruh kotak OPD di tengah alur nanti.</p>
             </fieldset>
             <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">

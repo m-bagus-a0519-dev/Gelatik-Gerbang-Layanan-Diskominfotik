@@ -1,7 +1,7 @@
 import type { CardValue, SharedProps } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { Siren } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CardsStep } from './CardsStep';
 import { ItemsStep } from './ItemsStep';
 import { LetterStep, withLetterScan } from './LetterStep';
@@ -10,6 +10,7 @@ import { StepRail } from './StepRail';
 import { emptyLetter, initialCardValues, validateStep, type ApplyData, type Catalogs, type Group, type IntakeData, type LetterData, type StepKey, type SubmissionCard } from './types';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import { forgetDraft, readDraft, saveDraft } from '@/lib/apply-draft';
 
 /**
  * Formulir pengajuan layanan, bertahap: surat permohonan dan dokumen → kebutuhan → tinjau dan kirim. Dipakai OPD dan
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button';
  */
 
 export interface ApplyFormProps {
-    service: { id: number; code: string; name: string; description: string; icon: string; emergency: boolean; phases: { name: string; opened_by: string; result_label?: string }[] };
+    service: { id: number; code: string; name: string; description: string; icon: string; emergency: boolean; require_items: boolean; phases: { name: string; opened_by: string; result_label?: string }[] };
     itemGroups: Group[]; cards: SubmissionCard[]; catalogs: Catalogs;
     /** Isi awal dari titipan bot milik akun ini. */
     intake?: IntakeData | null;
@@ -27,7 +28,7 @@ export interface ApplyFormProps {
 const mergeCards = (a: ApplyData['cards'], b?: ApplyData['cards']) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b ?? {})])].map((k) => [k, { ...a[k], ...b?.[k] }]));
 
 export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter, intake }: ApplyFormProps & { action: string; letter?: boolean }) {
-    const uploadTypes = usePage<SharedProps>().props.upload.types;
+    const { upload: { types: uploadTypes }, auth } = usePage<SharedProps>().props;
     // Urutan dari uji 14 Des: OPD mulai dari surat permohonan, baru memilih kebutuhan.
     const steps = ([
         { key: 'surat', label: 'Surat dan kontak', show: !!letter },
@@ -36,10 +37,28 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
         { key: 'kirim', label: 'Tinjau dan kirim', show: true },
     ] as { key: StepKey; label: string; show: boolean }[]).filter((s) => s.show);
     const [step, setStep] = useState(0);
-    const form = useForm<ApplyData>({
+    // Isian yang belum terkirim bertahan saat halaman dimuat ulang, tombol Kembali, atau sesi habis (lib/apply-draft).
+    const draftKey = `${auth?.user.id}:${action}:${intake?.id ?? ''}`;
+    const [draft, setDraft] = useState(() => readDraft(draftKey, cards, itemGroups));
+    const sent = useRef(false);
+    const blank: ApplyData = {
         title: intake?.title ?? '', items: (intake?.items ?? []).map((i, n) => ({ ...i, uid: -(n + 1) })), files: {},
         cards: mergeCards(initialCardValues(cards), intake?.cards), ...(letter ? { letter: emptyLetter } : {}), ...(intake ? { intake_id: intake.id, kept: intake.files } : {}),
-    });
+    };
+    const form = useForm<ApplyData>(draft ? {
+        ...blank, title: draft.title, items: draft.items, cards: mergeCards(blank.cards, draft.cards),
+        ...(letter ? { letter: { ...emptyLetter, ...draft.letter, file: null } } : {}),
+    } : blank);
+    useEffect(() => {
+        if (!sent.current) saveDraft(draftKey, form.data, blank, cards);
+    }, [form.data]); // eslint-disable-line react-hooks/exhaustive-deps
+    const startOver = () => {
+        forgetDraft(draftKey);
+        form.setData(blank);
+        setLocal({});
+        setStep(0);
+        setDraft(null);
+    };
     const serverErrors = form.errors as Record<string, string>;
     const [local, setLocal] = useState<Record<string, string>>({});
     const errors = { ...serverErrors, ...local };
@@ -49,13 +68,13 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
     // K-1: pesan galat hilang begitu isiannya diperbaiki (tanpa memunculkan galat baru sebelum Lanjut ditekan).
     useEffect(() => {
         if (!Object.keys(local).length) return;
-        const now = validateStep(cur, form.data, itemById, cards);
+        const now = validateStep(cur, form.data, itemById, cards, service.require_items);
         const kept = Object.fromEntries(Object.entries(local).filter(([k]) => k in now).map(([k]) => [k, now[k]]));
         if (Object.keys(kept).length !== Object.keys(local).length) setLocal(kept);
     }, [form.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const next = () => {
-        const e = validateStep(cur, form.data, itemById, cards);
+        const e = validateStep(cur, form.data, itemById, cards, service.require_items);
         setLocal(e);
         if (!Object.keys(e).length) setStep(step + 1);
     };
@@ -73,7 +92,16 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
     const submit = () => {
         form.transform((d) => ({ ...d, items: d.items.map(({ uid: _u, ...rest }) => rest) }));
         // Galat data surat dari server: kembali ke langkahnya supaya terlihat di isian yang salah.
-        form.post(action, { forceFormData: true, onError: (e) => Object.keys(e).some((k) => k.startsWith('letter.')) && setStep(0) });
+        form.post(action, {
+            forceFormData: true,
+            onError: (e) => Object.keys(e).some((k) => k.startsWith('letter.')) && setStep(0),
+            onSuccess: (page) => {
+                // Sesi yang habis juga berakhir "sukses" di halaman masuk; simpanan baru dihapus bila permohonannya benar terkirim.
+                if (!page.url.startsWith('/permohonan/')) return;
+                sent.current = true;
+                forgetDraft(draftKey);
+            },
+        });
     };
 
     return (
@@ -81,6 +109,12 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
             <StepRail steps={steps} step={step} phases={service.phases} />
 
             <div className="min-w-0 space-y-5">
+                {draft && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900 ring-1 ring-brand-100">
+                        <p>Isian Anda yang belum terkirim dipulihkan. Berkas perlu dipilih ulang.</p>
+                        <Button variant="ghost" size="sm" onClick={startOver}>Mulai dari awal</Button>
+                    </div>
+                )}
                 {intake && (
                     <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900 ring-1 ring-brand-100">Terisi dari berkas yang Anda kirim lewat bot ({intake.ticket}). Periksa, lengkapi bila perlu, lalu kirim.</p>
                 )}
@@ -96,7 +130,7 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
                     <CardsStep cards={cards} data={form.data} onTitle={(v) => form.setData('title', v)} onValue={setCardValue} onFile={setCardFile} errors={errors} />
                 )}
                 {cur === 'item' && (
-                    <ItemsStep items={form.data.items} onItems={(v) => form.setData('items', v)} groups={itemGroups} itemById={itemById} catalogs={catalogs} errors={errors} />
+                    <ItemsStep items={form.data.items} onItems={(v) => form.setData('items', v)} groups={itemGroups} itemById={itemById} catalogs={catalogs} errors={errors} required={service.require_items} />
                 )}
                 {cur === 'kirim' && (
                     <ReviewStep data={form.data} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />

@@ -22,7 +22,7 @@ class AcceptStage
         DB::transaction(function () use ($s) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->status($s, ['ready'], 'Tahap ini belum siap atau sudah dikerjakan.');
+            $this->guard->status($s, ['ready'], 'Langkah ini belum siap atau sudah dikerjakan.');
 
             // Yang menekan "Mulai kerjakan" menjadi penanggung jawab tahap (bisa dialihkan ke anggota lain).
             $by = auth()->user();

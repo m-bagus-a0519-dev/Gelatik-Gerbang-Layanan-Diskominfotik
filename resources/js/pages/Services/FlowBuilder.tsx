@@ -12,11 +12,10 @@ import { ResultSettings } from '@/components/builder/alur/ResultSettings';
 import { Stepper } from '@/components/builder/alur/Stepper';
 import { TeamBoxPanel } from '@/components/builder/alur/TeamBoxPanel';
 import { TeamStep } from '@/components/builder/alur/TeamStep';
-import { nextId, patchBox, removeBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue } from '@/components/builder/alur/types';
+import { nextId, patchBox, removeBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue, type ServiceMeta } from '@/components/builder/alur/types';
 import { useFlowCheck } from '@/components/builder/alur/useFlowCheck';
 import { IssueList } from '@/components/builder/IssueList';
 import { PanelHeader } from '@/components/builder/PanelSection';
-import type { ServiceMeta } from '@/components/builder/ServicePanel';
 import { TestRunDialog } from '@/components/builder/testrun/TestRunDialog';
 import { CardOptionsContext, type CardOptions } from '@/components/package/card-options';
 import type { TemplateDef } from '@/components/package/types';
@@ -30,7 +29,7 @@ import type { SharedProps } from '@/types';
 /** Penyusun layanan lima langkah (admin website): yang digambar = yang terjadi; server menerjemahkannya. */
 
 interface Props {
-    service: { id: number; name: string; description?: string; category?: string; icon?: string } & ChannelService;
+    service: { id: number; name: string; description?: string; category?: string; icon?: string; active_version_id?: number | null } & ChannelService;
     version: { id: number; number: number; status: string; definition: FlowDefinition };
     versions: { id: number; number: number; status: string; published_at?: string | null }[];
     teams: TeamInfo[]; verTeam?: TeamInfo; inventoryStatuses: string[]; issues: FlowIssue[]; analysis: Analysis; canTest?: boolean; cardOptions: CardOptions; templates: TemplateDef[];
@@ -122,20 +121,30 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const errors = blocking(issues).length;
     const canRunTest = (can_test ?? (definition.phases.length > 0 && errors === 0)) && definition.phases.length > 0;
     const startBox = flow.nodes.find((b) => b.kind === 'start');
-    const opdLabels = (startBox?.form?.components ?? []).map((c) => c.label).filter(Boolean);
+    // Isian ya/tidak yang bisa menentukan langkah opsional (rujukan "kartu.isian" seperti yang dibaca mesin alur).
+    const toggles = flow.nodes.filter((b) => (b.kind === 'start' || b.kind === 'opd') && !b.auto)
+        .flatMap((b) => (b.form?.components ?? []).filter((c) => c.type === 'toggle').map((c) => ({ value: `${b.form?.key || `f_${b.id}`}.${c.key}`, label: c.label })));
+    const notes = (flow.notes ?? []).filter((n) => flow.nodes.some((b) => b.id === n.node));
+    const opdLabels = (startBox?.form?.components ?? []).filter((c) => !['heading', 'info', 'template'].includes(c.type)).map((c) => c.label).filter(Boolean);
 
     return (
         <CardOptionsContext.Provider value={cardOptions}>
         <AppLayout title={`Penyusun: ${meta.name}`} active="penyusun" wide>
-            <BuilderHeader serviceId={service.id} version={version} versions={versions} name={meta.name} dirty={dirty} readOnly={readOnly} onSave={() => save()} />
+            <BuilderHeader serviceId={service.id} version={version} versions={versions} name={meta.name} dirty={dirty} readOnly={readOnly} canDiscard={!!service.active_version_id} onSave={() => save()} />
+            {notes.length > 0 && !readOnly && (
+                <div className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                    <p className="font-semibold">Layanan ini dipindahkan dari penyusun lama. Yang berbeda dari versi terbit:</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-5">{notes.map((n) => <li key={n.text}>{n.text}</li>)}</ul>
+                </div>
+            )}
             {packageChanges.length > 0 && (
                 <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-                    Tugas tim berubah sejak versi ini terbit: {packageChanges.map((c) => c.name).join(', ')}. Formulir yang terbit tidak berubah sendiri; buat draf, periksa kotak OPD, lalu terbitkan.
+                    Tugas tim berubah sejak versi ini terbit: {packageChanges.map((c) => c.name).join(', ')}. Formulir yang terbit tidak berubah sendiri; tekan Edit, periksa kotak OPD, lalu terbitkan.
                 </p>
             )}
             <div className="mb-4"><Stepper step={step} onStep={setStep} /></div>
 
-            {step === 1 && <NameStep meta={meta} readOnly={readOnly} onChange={(m) => { setMeta(m); setDirty(true); }} channels={<ServiceChannels service={service} />} />}
+            {step === 1 && <NameStep meta={meta} emergency={!!flow.emergency} onEmergency={(v) => change({ ...flow, emergency: v || undefined })} readOnly={readOnly} onChange={(m) => { setMeta(m); setDirty(true); }} channels={<ServiceChannels service={service} />} />}
             {step === 2 && <TeamStep flow={flow} teams={teams} readOnly={readOnly} onChange={(codes) => change({ ...flow, teams: codes })} />}
             {(step === 3 || step === 4) && (
                 <div className={step === 3 ? 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[220px_minmax(0,1fr)]' : 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]'}>
@@ -154,7 +163,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                     {step === 4 && (
                         <aside className="max-h-[640px] overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200 shadow-soft scrollbar-thin">
                             {!box && <p className="p-4 text-sm text-slate-500">Klik satu kotak di diagram untuk mengatur isinya.</p>}
-                            {box?.kind === 'team' && <fieldset disabled={readOnly}><TeamBoxPanel box={box} team={teams.find((t) => t.code === box.team)} teams={teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} /></fieldset>}
+                            {box?.kind === 'team' && <fieldset disabled={readOnly}><TeamBoxPanel toggles={toggles} box={box} team={teams.find((t) => t.code === box.team)} teams={teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} /></fieldset>}
                             {(box?.kind === 'start' || box?.kind === 'opd') && (
                                 <OpdBoxPanel box={box} flow={flow} analysis={analysis} teams={teams} templates={templates} inventoryStatuses={inventoryStatuses} readOnly={readOnly} onChange={patch} onRemove={box.kind === 'opd' ? () => requestRemove(box.id) : undefined} />
                             )}
@@ -164,7 +173,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                             )}
                             {box?.kind === 'verif' && analysis.roles[box.id] === 'team' && (
                                 <fieldset disabled={readOnly}>
-                                    <TeamBoxPanel box={{ ...box, team: box.team || 'VER' }} team={verTeam} teams={verTeam ? [...teams, verTeam] : teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} />
+                                    <TeamBoxPanel toggles={toggles} box={{ ...box, team: box.team || 'VER' }} team={verTeam} teams={verTeam ? [...teams, verTeam] : teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} />
                                 </fieldset>
                             )}
                             {box?.kind === 'verif' && analysis.roles[box.id] !== 'team' && (

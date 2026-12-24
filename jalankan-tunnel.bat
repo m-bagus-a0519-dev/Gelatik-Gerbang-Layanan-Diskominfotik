@@ -32,12 +32,12 @@ if errorlevel 1 (
 )
 
 rem --- Peringatan keamanan: tunnel membuat portal bisa dibuka siapa pun yang tahu alamatnya ---
-rem Sama dengan config/portal.php: PORTAL_DEMO_LOGIN menentukan; bila tidak diisi, hanya mati saat APP_ENV=production.
-set "DEMO_AKTIF=ya"
+rem Sama dengan config/portal.php: PORTAL_DEMO_LOGIN menentukan; mati bila tidak diisi atau APP_ENV bukan local.
+set "DEMO_AKTIF=tidak"
 if exist ".env" (
-    findstr /r /i /c:"^APP_ENV=production" ".env" >nul 2>&1 && set "DEMO_AKTIF=tidak"
     findstr /r /i /c:"^PORTAL_DEMO_LOGIN=" ".env" >nul 2>&1 && set "DEMO_AKTIF=ya"
     findstr /r /i /c:"^PORTAL_DEMO_LOGIN=false" ".env" >nul 2>&1 && set "DEMO_AKTIF=tidak"
+    findstr /r /i /c:"^APP_ENV=local" ".env" >nul 2>&1 || set "DEMO_AKTIF=tidak"
 )
 echo.
 echo  ================================ PERHATIAN ================================

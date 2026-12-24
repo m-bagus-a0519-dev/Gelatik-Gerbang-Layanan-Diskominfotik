@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { KeyRound, Pencil, Plus, Trash2, UserCog } from 'lucide-react';
+import { KeyRound, LogOut, Pencil, Plus, Trash2, UserCog } from 'lucide-react';
 import { useState } from 'react';
 import type { Account, AccountOptions, CapabilityOption } from '@/components/admin/account-types';
 import { AccountDialog } from '@/components/admin/AccountDialog';
@@ -30,6 +30,7 @@ interface Props extends AccountOptions {
 export default function Users({ users, filters, counts, onlyOpd, inheritable, ...options }: Props) {
     const [edit, setEdit] = useState<Partial<Account> | null>(null);
     const [grant, setGrant] = useState<Account | null>(null);
+    const [signOut, setSignOut] = useState<Account | null>(null);
     const [confirmSpam, setConfirmSpam] = useState(false);
     const [picked, setPicked] = useState<number[]>([]);
     const pending = filters.tab === 'menunggu';
@@ -66,6 +67,7 @@ export default function Users({ users, filters, counts, onlyOpd, inheritable, ..
                 <>
                     <OpdActions account={u} />
                     {inheritable.length > 0 && u.role === 'admin_web' && u.is_active && <Button variant="ghost" size="sm" onClick={() => setGrant(u)}><KeyRound /> Kewenangan</Button>}
+                    {u.is_active && <Button variant="ghost" size="icon" onClick={() => setSignOut(u)} aria-label={`Keluarkan ${u.name} dari semua perangkat`} title="Keluarkan dari semua perangkat"><LogOut /></Button>}
                     <Button variant="ghost" size="icon" onClick={() => setEdit(u)} aria-label={`Ubah akun ${u.name}`}><Pencil /></Button>
                 </>
             ),
@@ -118,6 +120,12 @@ export default function Users({ users, filters, counts, onlyOpd, inheritable, ..
             {confirmSpam && (
                 <FormDialog onClose={() => setConfirmSpam(false)} size="sm" title={`Tandai ${picked.length} akun sebagai spam?`} submitLabel="Tandai spam" icon={<Trash2 />} danger onSubmit={markSpam}>
                     <p className="text-sm text-slate-600">Akun tanpa permohonan <b>dihapus permanen</b>. Akun yang sudah punya permohonan hanya dinonaktifkan, dan permohonannya tetap ada.</p>
+                </FormDialog>
+            )}
+            {signOut && (
+                <FormDialog onClose={() => setSignOut(null)} size="sm" title={`Keluarkan ${signOut.name}?`} submitLabel="Keluarkan" icon={<LogOut />} danger
+                    onSubmit={() => router.post(`/admin/pengguna/${signOut.id}/keluarkan`, {}, { preserveScroll: true, onFinish: () => setSignOut(null) })}>
+                    <p className="text-sm text-slate-600">Akun ini keluar dari semua HP dan komputer, misalnya karena perangkatnya hilang. Kata sandinya tidak berubah; bila sandinya mungkin diketahui orang lain, buat kata sandi baru lewat tombol ubah.</p>
                 </FormDialog>
             )}
             <CredentialDialog />

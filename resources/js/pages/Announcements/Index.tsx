@@ -34,7 +34,7 @@ export default function AnnouncementIndex({ items, filters, canSend, kinds, opds
                 title={isOpd ? 'Pemberitahuan dari dinas' : 'Pemberitahuan ke OPD'}
                 description={isOpd
                     ? 'Kabar kegiatan Diskominfotik yang menyangkut Perangkat Daerah Anda, misalnya pemindaian keamanan atau pemeliharaan server.'
-                    : 'Kabari OPD tentang kegiatan atas inisiatif dinas. Ini bukan permohonan: tidak ada tahap, hanya kabar dan konfirmasi diterima.'}
+                    : 'Kabari OPD tentang kegiatan atas inisiatif dinas. Ini bukan permohonan: tidak ada langkah, hanya kabar dan konfirmasi diterima.'}
                 actions={canSend ? <Button onClick={() => setCreating(true)}><Plus /> Pemberitahuan baru</Button> : undefined}
             />
             <Card>

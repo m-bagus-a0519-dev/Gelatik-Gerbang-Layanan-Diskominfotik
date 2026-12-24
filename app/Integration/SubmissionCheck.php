@@ -21,6 +21,9 @@ final class SubmissionCheck
     {
         $def = Definition::of($service->activeVersion);
         $first = $def->phases()[0];
+        if (! $items && ! $partial && $service->require_items && ItemOffer::forPhase($def, $first)) {
+            $v->errors()->add('items', 'Pilih minimal satu kebutuhan.');
+        }
         foreach ($items as $i => $it) {
             $item = ItemOffer::find($def, $first, (int) ($it['package_item_id'] ?? 0), (string) ($it['stage_key'] ?? ''));
             if (! $item) {

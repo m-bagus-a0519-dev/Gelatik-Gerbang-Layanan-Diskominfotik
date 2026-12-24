@@ -26,11 +26,11 @@ class StageRulesValidator
         foreach ($def->phases() as $i => $p) {
             $name = $p['name'] ?? $p['key'];
             if (! in_array($p['closing'] ?? 'verification', ['verification', 'team'], true)) {
-                $issues[] = ['phase' => $p['key'], 'message' => "Cara menutup fase {$name} tidak dikenal."];
+                $issues[] = ['phase' => $p['key'], 'message' => "Cara menutup bagian {$name} tidak dikenal."];
             }
             foreach (['remind_days', 'deadline_days'] as $k) {
                 if (isset($p['wait'][$k]) && (! is_int($p['wait'][$k]) || $p['wait'][$k] < 0)) {
-                    $issues[] = ['phase' => $p['key'], 'message' => "Pengaturan titik tunggu fase {$name} harus berupa jumlah hari."];
+                    $issues[] = ['phase' => $p['key'], 'message' => "Pengaturan titik tunggu bagian {$name} harus berupa jumlah hari."];
                 }
             }
             foreach ($p['service_cards'] ?? [] as $c) {
@@ -44,16 +44,16 @@ class StageRulesValidator
                 $label = $s['name'] ?? $s['key'];
                 if (! empty($s['optional_field'])) {
                     if (empty($s['optional'])) {
-                        $issues[] = ['stage' => $s['key'], 'message' => "Tahap \"{$label}\" mengikuti isian OPD, jadi harus opsional."];
+                        $issues[] = ['stage' => $s['key'], 'message' => "Langkah \"{$label}\" mengikuti isian OPD, jadi harus opsional."];
                     } elseif (! isset($toggles[$s['optional_field']])) {
-                        $issues[] = ['stage' => $s['key'], 'message' => "Tahap \"{$label}\" mengikuti isian ya/tidak yang tidak ada di kartu layanan fase ini atau sebelumnya."];
+                        $issues[] = ['stage' => $s['key'], 'message' => "Langkah \"{$label}\" mengikuti isian ya/tidak yang tidak ada di formulir OPD bagian ini atau sebelumnya."];
                     }
                 }
                 foreach (array_key_exists('reads', $s) ? [] : ($inputs[$s['package'] ?? ''] ?? []) as $ref) {
                     $code = explode(':', $ref, 2)[0];
                     if (! isset($packageAt[$code]) || $packageAt[$code] > $i) {
                         $issues[] = ['level' => 'warning', 'stage' => $s['key'],
-                            'message' => "Tahap \"{$label}\" membutuhkan keluaran {$ref}, tetapi tidak ada tahap sebelumnya yang menghasilkannya."];
+                            'message' => "Langkah \"{$label}\" membutuhkan keluaran {$ref}, tetapi tidak ada langkah sebelumnya yang menghasilkannya."];
                     }
                 }
             }

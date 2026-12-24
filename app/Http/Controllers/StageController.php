@@ -39,7 +39,10 @@ class StageController extends Controller
     {
         return match ($action) {
             'verify' => $this->verify($request, $stage),
-            'return' => $this->run(fn () => $this->engine->returnToOpd($stage, $request->validate(['note' => 'required|string|max:2000'])['note']), 'Berkas dikembalikan ke OPD.'),
+            'return' => $this->run(function () use ($request, $stage) {
+                $d = $request->validate(['note' => 'required|string|max:2000', 'require_file' => 'boolean']);
+                $this->engine->returnToOpd($stage, $d['note'], (bool) ($d['require_file'] ?? false));
+            }, 'Berkas dikembalikan ke OPD.'),
             'reject' => $this->run(function () use ($request, $stage) {
                 $d = $request->validate(['note' => 'required|string|max:2000', 'invalid_identity' => 'boolean']);
                 $this->engine->reject($stage, $d['note'], (bool) ($d['invalid_identity'] ?? false));

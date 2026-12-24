@@ -28,7 +28,7 @@ class SearchServices extends Tool
         $w = self::text($args, 'kata');
 
         return ['layanan' => Service::where('is_active', true)->whereNotNull('active_version_id')
-            ->when($w !== '', fn ($q) => $q->where(fn ($x) => $x->where('name', 'like', self::like($w))->orWhere('category', 'like', self::like($w))->orWhere('description', 'like', self::like($w))))
+            ->when($w !== '', fn ($q) => $q->where(fn ($x) => $x->whereLike('name', self::like($w))->orWhereLike('category', self::like($w))->orWhereLike('description', self::like($w))))
             ->orderBy('name')->limit(50)->get()
             ->map(fn (Service $s) => ['kode' => $s->code, 'nama' => $s->name, 'kategori' => $s->category, 'penjelasan' => $s->description, 'perkiraan' => $s->estimate_label])->all()];
     }

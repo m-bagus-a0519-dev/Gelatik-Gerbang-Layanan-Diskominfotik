@@ -122,7 +122,7 @@ class ApiModuleTest extends WorkflowTestCase
     {
         $k = $this->key(3);
         $a = $this->send($k)->assertCreated()->json('data');
-        $this->assertStringStartsWith('SPBE-', $a['tiket']);
+        $this->assertStringStartsWith('KOMINFOTIK-', $a['tiket']);
         $this->assertStringContainsString('/status/', $a['tautan']);
         $b = $this->send($k)->assertOk()->json('data');
         $this->assertSame($a['tiket'], $b['tiket']);

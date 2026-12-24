@@ -74,7 +74,7 @@ final class FlowNeeds
             }
         }
         $this->fromOpd[$id][] = $key;
-        $asked = $this->asked($key, $segment, $id);
+        $asked = $this->asked($key, $segment, $id) || $this->ownForm($key, $id);
         $this->materials[$id][] = ['need' => $key, 'label' => $need['label'], 'source' => $asked ? 'opd' : 'belum'];
         if (! $asked) {
             $this->unaskedByStage[$id][] = ['need' => $key, 'label' => $need['label']];
@@ -104,6 +104,13 @@ final class FlowNeeds
         }
 
         return false;
+    }
+
+    /** Formulir milik tugas tim itu sendiri sudah menanyakannya saat tim mulai, jadi tidak perlu ditanyakan dua kali. */
+    private function ownForm(string $need, string $id): bool
+    {
+        return (bool) $this->package($id)?->cards->whereIn('show_when', ['submission', 'stage_start'])
+            ->contains(fn ($card) => collect($card->components ?? [])->contains(fn ($c) => in_array($need, self::provides($c), true)));
     }
 
     private function package(string $id): ?Package

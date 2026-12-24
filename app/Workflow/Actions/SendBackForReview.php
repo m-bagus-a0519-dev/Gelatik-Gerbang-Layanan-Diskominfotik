@@ -23,12 +23,12 @@ class SendBackForReview
             $r = $this->guard->lock($s);
             $this->guard->started($s, 'Mulai kerjakan tahap ini sebelum mengembalikan ke tahap sebelumnya.');
             if ($s->notice === 'menunggu_tinjauan') {
-                $this->guard->fail('stage', 'Tahap ini masih menunggu jawaban tinjauan ulang.');
+                $this->guard->fail('stage', 'Langkah ini masih menunggu jawaban tinjauan ulang.');
             }
             $target = RequestStage::where('service_request_id', $r->id)->where('stage_key', $targetKey)->first();
             if (! $target || ! in_array($targetKey, $this->scheduler->ancestors($r, $s), true)
                 || ! in_array($target->status, ['done', 'in_progress', 'waiting_opd'], true)) {
-                $this->guard->fail('target', 'Hanya bisa mengembalikan ke tahap sebelumnya.');
+                $this->guard->fail('target', 'Hanya bisa mengembalikan ke langkah sebelumnya.');
             }
 
             if ($target->type === 'verification') {

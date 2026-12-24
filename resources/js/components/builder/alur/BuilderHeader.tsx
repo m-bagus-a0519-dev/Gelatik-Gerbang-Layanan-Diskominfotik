@@ -1,17 +1,19 @@
 import { Link, router } from '@inertiajs/react';
-import { Download, Save, Upload } from 'lucide-react';
-import { useRef } from 'react';
+import { Download, PencilLine, Save, Trash2, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Slot } from '@/components/Slot';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonClass } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { cn, formatDate } from '@/lib/utils';
 
 /** Kepala penyusun alur: nama, status versi, pilihan versi, ekspor, impor, simpan draf. */
-export function BuilderHeader({ serviceId, version, versions, name, dirty, readOnly, onSave }: {
+export function BuilderHeader({ serviceId, version, versions, name, dirty, readOnly, canDiscard, onSave }: {
     serviceId: number; version: { id: number; number: number; status: string }; versions: { id: number; number: number; status: string; published_at?: string | null }[];
-    name: string; dirty: boolean; readOnly: boolean; onSave: () => void;
+    name: string; dirty: boolean; readOnly: boolean; canDiscard: boolean; onSave: () => void;
 }) {
     const fileRef = useRef<HTMLInputElement>(null);
+    const [discarding, setDiscarding] = useState(false);
     const base = `/penyusun/${serviceId}/versi/${version.id}`;
     return (
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -35,10 +37,15 @@ export function BuilderHeader({ serviceId, version, versions, name, dirty, readO
                         <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && router.post(`${base}/impor`, { file: e.target.files[0] }, { forceFormData: true })} />
                     </>
                 )}
+                {!readOnly && canDiscard && <Button variant="ghost" className="text-rose-700 hover:bg-rose-50" onClick={() => setDiscarding(true)}><Trash2 /> Hapus draf</Button>}
                 {readOnly
-                    ? <Button onClick={() => router.post(`${base}/draf`)}>Buat draf dari versi ini</Button>
+                    ? <Button onClick={() => router.post(version.status === 'published' ? `/penyusun/${serviceId}/ubah` : `${base}/draf`)}><PencilLine /> {version.status === 'published' ? 'Edit' : 'Edit dari versi ini'}</Button>
                     : <Button variant="secondary" onClick={onSave} disabled={!dirty}><Save /> Simpan draf</Button>}
             </div>
+            <Dialog open={discarding} onOpenChange={setDiscarding} title="Hapus draf ini?" description="Perubahan di draf hilang. Versi yang sedang terbit tidak berubah."
+                footer={<><Button variant="ghost" onClick={() => setDiscarding(false)}>Batal</Button><Button variant="danger" onClick={() => router.delete(base)}>Hapus draf</Button></>}>
+                <p className="text-sm text-slate-600">Anda bisa menekan Edit lagi kapan saja untuk mulai dari versi yang terbit.</p>
+            </Dialog>
         </div>
     );
 }

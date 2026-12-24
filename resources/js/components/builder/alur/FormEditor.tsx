@@ -34,7 +34,7 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
     const names = Object.fromEntries(teams.map((t) => [t.code, t.name]));
 
     return (
-        <fieldset disabled={readOnly} className="space-y-2">
+        <fieldset disabled={readOnly} className="min-w-0 space-y-2">
             <Field label="Judul formulir"><Input value={form.title ?? ''} placeholder="Judul yang dibaca OPD" onChange={(e) => onChange({ ...form, title: e.target.value })} /></Field>
             {form.components.map((c, k) => {
                 const isOpen = editing === k;

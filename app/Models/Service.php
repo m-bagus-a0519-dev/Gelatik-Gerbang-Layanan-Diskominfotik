@@ -16,6 +16,7 @@ class Service extends Model
         'featured_order' => 'integer',
         'is_fast' => 'boolean',
         'allow_letter' => 'boolean',
+        'require_items' => 'boolean',
     ];
 
     /** Jalur bot (docs/20 §1): tidak lewat bot, terima berkas lalu wajib akun, atau bisa sampai selesai. */

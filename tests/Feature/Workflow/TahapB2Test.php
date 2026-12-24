@@ -158,6 +158,7 @@ class TahapB2Test extends WorkflowTestCase
 
     public function test_waktu_menunggu_opd_tercatat(): void
     {
+        $this->travelTo('2027-01-04 09:00'); // Senin: yang dihitung hanya hari kerja, jadi dua hari berikutnya tidak boleh akhir pekan
         $r = $this->submit('PSE');
         $this->as('verifikasi@spbe.test');
         $this->e->verify($this->st($r, 'f1.ver'));
@@ -233,7 +234,7 @@ class TahapB2Test extends WorkflowTestCase
         $bad['phases'][0]['closing'] = 'entah';
         $msgs = array_column(DefinitionValidator::errors((new DefinitionValidator)->validate($bad)), 'message');
         $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'isian ya/tidak yang tidak ada')));
-        $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'Cara menutup fase')));
+        $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'Cara menutup bagian')));
 
         $noTest = $def;
         unset($noTest['phases'][1]);

@@ -28,6 +28,7 @@ use App\Http\Controllers\RequestController;
 use App\Http\Controllers\RequestLinkController;
 use App\Http\Controllers\ResultController;
 use App\Http\Controllers\ServiceBuilderController;
+use App\Http\Controllers\ServiceBundleController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\StagePartController;
 use App\Http\Controllers\TeamController;
@@ -169,6 +170,9 @@ Route::middleware(['auth', 'email.ok'])->group(function () {
         Route::put('/unggulan', [FeaturedServiceController::class, 'update']);
         Route::get('/', [ServiceBuilderController::class, 'index']);
         Route::post('/', [ServiceBuilderController::class, 'store']);
+        Route::get('/bundel', [ServiceBundleController::class, 'export'])->middleware('throttle:20,1');
+        Route::post('/bundel/periksa', [ServiceBundleController::class, 'preview'])->middleware('throttle:20,1');
+        Route::post('/bundel', [ServiceBundleController::class, 'import'])->middleware('throttle:20,1');
         Route::get('/{service}/versi/{version}', [ServiceBuilderController::class, 'edit']);
         Route::put('/{service}/versi/{version}', [ServiceBuilderController::class, 'update']);
         Route::post('/{service}/versi/{version}/periksa', [ServiceBuilderController::class, 'check']);
@@ -176,6 +180,8 @@ Route::middleware(['auth', 'email.ok'])->group(function () {
         Route::post('/{service}/versi/{version}/draf', [ServiceBuilderController::class, 'draft']);
         Route::get('/{service}/versi/{version}/ekspor', [ServiceBuilderController::class, 'export']);
         Route::post('/{service}/versi/{version}/impor', [ServiceBuilderController::class, 'import']);
+        Route::delete('/{service}/versi/{version}', [ServiceBuilderController::class, 'discard']);
+        Route::post('/{service}/ubah', [ServiceBuilderController::class, 'change']);
         Route::put('/{service}/jalur', [ServiceBuilderController::class, 'channels']);
         Route::post('/{service}/tampilkan', [ServiceBuilderController::class, 'toggle']);
     });

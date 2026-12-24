@@ -22,7 +22,7 @@ class RequestCondition extends Tool
 
     public function properties(): array
     {
-        return ['tiket' => ['type' => 'string', 'description' => 'Nomor tiket, mis. SPBE-2612-0002']];
+        return ['tiket' => ['type' => 'string', 'description' => 'Nomor tiket, mis. KOMINFOTIK-2612-0002']];
     }
 
     public function required(): array

@@ -24,7 +24,7 @@ export function StageList({ stages, phases, definition, onDecideItems }: { stage
                         </summary>
                         {list.length === 0 ? (
                             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                                Belum dimulai. Rencana langkah: Verifikasi berkas, {planned.map((s) => s.name + (s.optional ? ' (opsional)' : '')).join(', ') || 'tanpa tahap tim'}, Konsolidasi.
+                                Belum dimulai. Rencana langkah: Verifikasi berkas, {planned.map((s) => s.name + (s.optional ? ' (opsional)' : '')).join(', ') || 'tanpa langkah tim'}, Konsolidasi.
                             </p>
                         ) : (
                             <ol className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
@@ -40,7 +40,7 @@ export function StageList({ stages, phases, definition, onDecideItems }: { stage
 
 function StageRow({ s, onDecideItems }: { s: StageData; onDecideItems: () => void }) {
     const canAct = s.can_act && s.actions.length > 0;
-    const when = (s.completed_at ? `Selesai ${formatDateTime(s.completed_at)}` : s.started_at ? `Mulai ${formatDateTime(s.started_at)}` : s.status === 'waiting' ? 'Menunggu tahap sebelumnya' : '')
+    const when = (s.completed_at ? `Selesai ${formatDateTime(s.completed_at)}` : s.started_at ? `Mulai ${formatDateTime(s.started_at)}` : s.status === 'waiting' ? 'Menunggu langkah sebelumnya' : '')
         + (s.assignee ? ` · ${s.completed_at ? 'oleh' : 'dikerjakan'} ${s.assignee}` : '')
         + (s.opd_wait_seconds && s.opd_wait_seconds >= 3600 ? ` · menunggu OPD ${waitLabel(s.opd_wait_seconds)}` : '');
     return (

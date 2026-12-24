@@ -193,6 +193,7 @@ class ServiceSeeder extends Seeder
             'code' => $code, 'name' => $name, 'category' => $category, 'icon' => $icon,
             'description' => $desc, 'estimate_label' => $estimate ?? ($estimates[$code] ?? null), 'is_active' => $publish,
             'allow_letter' => $code === 'SUB', // contoh layanan yang membuka jalur surat resmi (docs/20)
+            'require_items' => $code === 'SUB', // nama subdomain ditulis di kebutuhan
         ]);
         $v = ServiceVersion::create([
             'service_id' => $s->id, 'number' => 1, 'status' => $publish ? 'published' : 'draft',

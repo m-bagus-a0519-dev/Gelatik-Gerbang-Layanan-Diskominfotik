@@ -124,11 +124,11 @@ export default function AppLayout({ title, active, children, wide }: { title: st
             <PageTitle title={title} />
             <Flash />
             <div className={cn('min-h-screen transition-[padding] duration-200', collapsed ? 'lg:pl-[72px]' : 'lg:pl-[248px]')}>
-                <aside className={cn('fixed inset-y-0 left-0 z-30 hidden transition-[width] duration-200 lg:block', collapsed ? 'w-[72px]' : 'w-[248px]')}>
+                <aside className={cn('fixed top-[var(--uji,0px)] bottom-0 left-0 z-30 hidden transition-[width] duration-200 lg:block', collapsed ? 'w-[72px]' : 'w-[248px]')}>
                     {renderSidebar(collapsed)}
                 </aside>
                 {open && (
-                    <div className="fixed inset-0 z-40 lg:hidden">
+                    <div className="fixed inset-x-0 top-[var(--uji,0px)] bottom-0 z-40 lg:hidden">
                         <div className="absolute inset-0 bg-brand-950/50" onClick={() => setOpen(false)} />
                         <aside className="absolute inset-y-0 left-0 w-[248px]">{renderSidebar(false)}</aside>
                         <button className="absolute left-[248px] top-3 ml-2 rounded-lg bg-white p-2" onClick={() => setOpen(false)} aria-label="Tutup menu">
@@ -137,7 +137,7 @@ export default function AppLayout({ title, active, children, wide }: { title: st
                     </div>
                 )}
                 <PwaStatusBars authenticated />
-                <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur sm:px-6 lg:px-8">
+                <header className="sticky top-[var(--uji,0px)] z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur sm:px-6 lg:px-8">
                     <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Buka menu">
                         <Menu className="size-5" />
                     </button>

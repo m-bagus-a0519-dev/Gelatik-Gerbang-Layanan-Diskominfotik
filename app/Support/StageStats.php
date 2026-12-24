@@ -5,7 +5,9 @@ namespace App\Support;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\SiteSetting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\LazyCollection;
 
 /**
  * Perkiraan giliran dan batas "tertahan" per layanan/langkah (docs/14 §8):
@@ -176,6 +178,23 @@ final class StageStats
         }
 
         return false;
+    }
+
+    /**
+     * Permohonan tertahan dari kueri ini, dibaca bertahap. Batas terkecil 1 hari kerja, jadi yang bergerak sesudah itu
+     * sudah disaring basis data; sisanya diperiksa isStalled().
+     *
+     * @return LazyCollection<int, ServiceRequest>
+     */
+    public static function stalled(Builder $q): LazyCollection
+    {
+        $edge = WorkingDays::ago(1);
+        $working = ['ready', 'in_progress', 'review'];
+
+        return $q->whereNotIn('status', [...ServiceRequest::CLOSED, 'draft'])
+            ->where(fn ($w) => $w->whereHas('stages', fn ($s) => $s->whereIn('status', $working)->where('updated_at', '<', $edge))
+                ->orWhere(fn ($n) => $n->where('updated_at', '<', $edge)->whereDoesntHave('stages', fn ($s) => $s->whereIn('status', $working))))
+            ->lazy(100)->filter(fn (ServiceRequest $r) => self::isStalled($r));
     }
 
     /** Batas bawaan portal yang diatur superadmin. */

@@ -7,9 +7,9 @@ use App\Models\ApiKey;
 use App\Models\Intake;
 use App\Models\ServiceRequest;
 use App\Support\RequestLinks;
+use App\Workflow\TicketNumber;
 use App\Workflow\WorkflowEngine;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Modules\Api\Http\Requests\BotSubmission;
 
 /**
@@ -26,7 +26,7 @@ final class Submissions
             return [$old, false];
         }
         try {
-            return [DB::transaction(fn () => $q->service()->bot_mode === 'full' ? self::request($q, $key) : self::intake($q, $key)), true];
+            return [TicketNumber::transaction(fn () => $q->service()->bot_mode === 'full' ? self::request($q, $key) : self::intake($q, $key)), true];
         } catch (UniqueConstraintViolationException $e) {
             // Dua pengiriman bersamaan dengan external_ref yang sama: yang kalah memakai hasil yang menang.
             return [self::existing($key, $q->input('external_ref')) ?? throw $e, false];
@@ -83,7 +83,7 @@ final class Submissions
     {
         $out = [];
         foreach ($errors as $k => $v) {
-            $out[preg_replace(['/^cards\./', '/^values\./', '/^items\./'], ['isian.', 'isian.', 'kebutuhan.'], $k)] = $v;
+            $out[preg_replace(['/^cards\./', '/^values\./', '/^items(?=\.|$)/'], ['isian.', 'isian.', 'kebutuhan'], $k)] = $v;
         }
 
         return $out;

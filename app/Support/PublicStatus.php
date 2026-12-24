@@ -54,9 +54,14 @@ final class PublicStatus
                 },
                 'team' => $s->type === 'team' ? $s->team->name : null,
                 'state' => match ($s->status) {
-                    'done' => 'done', 'waiting', 'ready' => 'todo', 'stopped' => 'stopped', 'waiting_opd' => 'wait', default => 'now'
+                    'done' => 'done', 'waiting' => 'todo', 'ready' => $s->type === 'verification' ? 'now' : 'todo', 'stopped' => 'stopped', 'waiting_opd' => 'wait', default => 'now'
                 },
-                'label' => $s->status === 'done' ? $s->completed_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y') : self::STEP_LABELS[$s->status] ?? '',
+                'label' => match (true) {
+                    $s->status === 'done' => $s->completed_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y'),
+                    // Judul halaman berbunyi "Berkas sedang diperiksa" sejak permohonan masuk, jadi langkahnya mengikuti.
+                    $s->type === 'verification' && in_array($s->status, ['ready', 'in_progress'], true) => 'Sedang diperiksa',
+                    default => self::STEP_LABELS[$s->status] ?? '',
+                },
             ])->values()->all();
     }
 

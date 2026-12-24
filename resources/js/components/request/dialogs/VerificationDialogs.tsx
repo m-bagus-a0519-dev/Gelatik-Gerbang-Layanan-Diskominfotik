@@ -24,7 +24,7 @@ export function VerifyDialog({ stage, action, onClose }: { stage: StageData; act
                 )}
                 {action.optional.length > 0 && (
                     <div>
-                        <p className="mb-2 text-sm font-semibold text-slate-800">Klasifikasi: tahap opsional yang dijalankan</p>
+                        <p className="mb-2 text-sm font-semibold text-slate-800">Klasifikasi: langkah opsional yang dijalankan</p>
                         <div className="space-y-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
                             {action.optional.map((o) => (
                                 <Checkbox key={o.key} label={o.name}
@@ -42,14 +42,20 @@ export function VerifyDialog({ stage, action, onClose }: { stage: StageData; act
     );
 }
 
-export function NoteDialog({ stage, action, title, description, label, submit, danger, askIdentity, onClose }: {
-    stage: StageData; action: string; title: string; description: string; label: string; submit: string; danger?: boolean; askIdentity?: boolean; onClose: () => void;
+export function NoteDialog({ stage, action, title, description, label, submit, danger, askIdentity, askFile, onClose }: {
+    stage: StageData; action: string; title: string; description: string; label: string; submit: string; danger?: boolean; askIdentity?: boolean; askFile?: boolean; onClose: () => void;
 }) {
-    const form = useForm({ note: '', invalid_identity: false });
+    const form = useForm({ note: '', invalid_identity: false, require_file: false });
     return (
         <FormDialog onClose={onClose} title={title} description={description} submitLabel={submit} danger={danger} processing={form.processing}
             disabled={!form.data.note.trim()} onSubmit={() => form.post(`/tahap/${stage.id}/${action}`, { preserveScroll: true, onSuccess: onClose })}>
             <Field label={label} required error={form.errors.note}><Textarea rows={4} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            {askFile && (
+                <div className="mt-4">
+                    <Checkbox checked={form.data.require_file} onChange={(v) => form.setData('require_file', v)} label="Wajib unggah berkas baru"
+                        description="Centang bila yang salah adalah berkasnya. OPD tidak bisa menjawab dengan catatan saja." />
+                </div>
+            )}
             {askIdentity && (
                 <div className="mt-4">
                     <Checkbox checked={form.data.invalid_identity} onChange={(v) => form.setData('invalid_identity', v)} label="Identitas pemohon tidak sah"

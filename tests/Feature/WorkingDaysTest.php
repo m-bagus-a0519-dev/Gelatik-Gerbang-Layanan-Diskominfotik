@@ -54,7 +54,7 @@ class WorkingDaysTest extends WorkflowTestCase
         $before = $stage->fresh()->updated_at;
         StallNotices::run();
         StallNotices::run();
-        $this->assertSame(1, $chief->notifications()->where('data->title', "{$r->ticket_no} · Permohonan tertahan")->count());
+        $this->assertSame(1, $chief->notifications()->get()->where('data.title', "{$r->ticket_no} · Permohonan tertahan")->count());
         $this->assertTrue($stage->fresh()->updated_at->eq($before));
         $this->assertNotNull(RequestStage::find($stage->id)->stall_notified_at);
     }

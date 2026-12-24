@@ -15,6 +15,7 @@ use App\Support\OnBehalf;
 use App\Support\RequestExport;
 use App\Support\RequestPresenter;
 use App\Support\StageStats;
+use App\Workflow\TicketNumber;
 use App\Workflow\WorkflowEngine;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -78,21 +79,16 @@ class RequestController extends Controller
         $q = $applyTab((clone $base)->with(['service', 'opd', 'user', 'phases', 'stages.team', 'stages.assignee', 'version']), $tab);
 
         if ($s = $request->input('q')) {
-            $q->where(fn ($w) => $w->where('title', 'like', "%{$s}%")
-                ->orWhere('ticket_no', 'like', "%{$s}%")
-                ->orWhereHas('opd', fn ($o) => $o->where('name', 'like', "%{$s}%")->orWhere('short', 'like', "%{$s}%")));
+            $q->where(fn ($w) => $w->whereLike('title', "%{$s}%")
+                ->orWhereLike('ticket_no', "%{$s}%")
+                ->orWhereHas('opd', fn ($o) => $o->whereLike('name', "%{$s}%")->orWhereLike('short', "%{$s}%")));
         }
         if ($status === 'menunggu_opd') {
             ServiceRequest::scopeWaitingOpd($q);
         } elseif ($status === 'berjalan') {
             $q->whereNotIn('status', ServiceRequest::CLOSED);
         } elseif ($status === 'tertahan') {
-            $stalledIds = (clone $q)
-                ->whereNotIn('status', ServiceRequest::CLOSED)
-                ->get()
-                ->filter(fn (ServiceRequest $r) => StageStats::isStalled($r))
-                ->pluck('id')
-                ->all();
+            $stalledIds = StageStats::stalled((clone $q)->setEagerLoads([])->with(['service', 'version', 'stages'])->orderBy('id'))->pluck('id')->all();
             $q->whereIn('id', $stalledIds ?: [0]);
         } elseif ($status) {
             $q->where('status', $status);
@@ -138,8 +134,10 @@ class RequestController extends Controller
             'berjalan' => $u->role === Role::Opd ? $applyTab(clone $base, 'berjalan')->count() : 0,
         ];
 
+        $reach = Access::inquiryReach($u);
+
         return Inertia::render('Requests/Index', [
-            'requests' => $q->paginate(15)->withQueryString()->through(fn ($r) => RequestPresenter::summary($r, $u)),
+            'requests' => $q->paginate(15)->withQueryString()->through(fn ($r) => RequestPresenter::summary($r, $u, $reach)),
             'filters' => [
                 'tab' => $tab,
                 'q' => $request->input('q'),
@@ -201,14 +199,18 @@ class RequestController extends Controller
     public function submit(SubmitServiceRequest $request, Service $service)
     {
         $u = $request->user();
-        $r = ServiceRequest::create([
-            'service_id' => $service->id, 'service_version_id' => $service->active_version_id,
-            'opd_id' => $u->opd_id, 'user_id' => $u->id, 'title' => $request->input('title'),
-        ]);
-        $this->engine->submit($r, $request->input('items', []), $request->input('cards', []), $request->submissionFiles());
-        if ($i = $request->intake()) {
-            Intakes::submitted($i, $r);
-        }
+        $r = TicketNumber::transaction(function () use ($request, $service, $u) {
+            $r = ServiceRequest::create([
+                'service_id' => $service->id, 'service_version_id' => $service->active_version_id,
+                'opd_id' => $u->opd_id, 'user_id' => $u->id, 'title' => $request->input('title'),
+            ]);
+            $this->engine->submit($r, $request->input('items', []), $request->input('cards', []), $request->submissionFiles());
+            if ($i = $request->intake()) {
+                Intakes::submitted($i, $r);
+            }
+
+            return $r;
+        });
 
         return redirect("/permohonan/{$r->id}")->with('success', "Permohonan terkirim dengan nomor {$r->fresh()->ticket_no}.");
     }

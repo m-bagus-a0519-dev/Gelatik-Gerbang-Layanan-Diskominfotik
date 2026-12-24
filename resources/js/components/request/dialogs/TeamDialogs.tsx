@@ -29,7 +29,7 @@ export function CompleteDialog({ stage, action, onClose }: { stage: StageData; a
             extra={<Button variant="secondary" onClick={saveDraft} disabled={form.processing || action.blocked}><Save /> Simpan draf</Button>}
             onSubmit={() => form.post(`/tahap/${stage.id}/complete`, { forceFormData: true, preserveScroll: true, onSuccess: onClose })}>
             {action.blocked ? (
-                <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">Masih ada formulir yang belum direspons OPD. Tunggu respons, atau buka kartunya di tab Kartu lalu pilih "Tutup kartu tanpa jawaban".</p>
+                <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">Masih ada formulir yang belum direspons OPD. Tunggu respons, atau buka "Semua formulir dengan OPD" lalu pilih "Tutup formulir tanpa jawaban".</p>
             ) : (
                 <div className="space-y-4">
                     {designated.length > 0 && !stage.work?.i_am_designated && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">Tugas ini ditunjuk kepada {designated.map((p) => p.name).join(', ')}. Anda tetap boleh menyelesaikannya; riwayat mencatat penunjukannya.</p>}

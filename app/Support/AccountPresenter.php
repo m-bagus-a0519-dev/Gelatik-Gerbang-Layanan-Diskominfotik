@@ -20,8 +20,8 @@ final class AccountPresenter
 
         $q = User::with(['memberships.team', 'supervisionScopes.team', 'opd', 'capabilities'])->withCount('requests')->whereIn('role', $values)->orderBy('role')->orderBy('name');
         if ($s = $request->input('q')) {
-            $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%")
-                ->orWhereHas('opd', fn ($o) => $o->where('name', 'like', "%{$s}%")->orWhere('short', 'like', "%{$s}%")));
+            $q->where(fn ($w) => $w->whereLike('name', "%{$s}%")->orWhereLike('email', "%{$s}%")
+                ->orWhereHas('opd', fn ($o) => $o->whereLike('name', "%{$s}%")->orWhereLike('short', "%{$s}%")));
         }
         if (in_array($request->input('role'), $values, true)) {
             $q->where('role', $request->input('role'));

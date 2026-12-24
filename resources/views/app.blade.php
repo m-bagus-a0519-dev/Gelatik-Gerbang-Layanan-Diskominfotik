@@ -34,9 +34,15 @@
     @if ($css = \App\Support\Theme::css())
         <style>{!! $css !!}</style>
     @endif
+    @if (config('portal.trial'))
+        <style>:root{--uji:calc(28px + env(safe-area-inset-top))}</style>
+    @endif
     @inertiaHead
 </head>
 <body class="antialiased">
+    @if (config('portal.trial'))
+        <div role="note" class="sticky top-0 z-[45] flex h-[var(--uji)] items-end justify-center bg-amber-300 pb-1 text-center text-sm leading-5 font-semibold text-amber-950">Portal uji, data tidak asli</div>
+    @endif
     @inertia
 </body>
 </html>

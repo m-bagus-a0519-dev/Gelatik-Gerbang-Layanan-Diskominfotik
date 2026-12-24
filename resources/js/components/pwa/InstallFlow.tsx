@@ -145,8 +145,11 @@ export function InstallButton({ label = 'Pasang aplikasi', className, variant = 
     );
 }
 
-/** Lembar bawah "Pasang <nama portal>" muncul setiap kunjungan di HP selama belum terpasang (docs/14 §2). */
-export function InstallPromptSheet() {
+/**
+ * Lembar bawah "Pasang <nama portal>" muncul setiap kunjungan di HP selama belum terpasang (docs/14 §2).
+ * paused: jendela masuk sedang terbuka. Dua jendela sekaligus saling mengunci, sehingga kolom masuk tidak bisa diisi.
+ */
+export function InstallPromptSheet({ paused = false }: { paused?: boolean }) {
     const { name } = useBrand();
     const [open, setOpen] = useState(false);
     const [guide, setGuide] = useState<Exclude<InstallOutcome, 'prompted'> | null>(null);
@@ -174,7 +177,7 @@ export function InstallPromptSheet() {
     return (
         <>
             <BottomSheet
-                open={open}
+                open={open && !paused}
                 onOpenChange={(o) => !o && later()}
                 title={`Pasang ${name}`}
                 description="Buka lebih cepat dari layar utama HP dan terima pemberitahuan langsung saat ada permintaan data atau hasil akhir terbit."

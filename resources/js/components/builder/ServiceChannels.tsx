@@ -3,11 +3,11 @@ import { ChoiceGroup } from '@/components/ui/choice-group';
 import { Input } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 
-export interface ChannelService { id: number; allow_letter: boolean; bot_mode: 'none' | 'intake' | 'full'; stall_days: number | null; stall_default: number; bot_keys: { name: string; level: number; reach: string }[] }
+export interface ChannelService { id: number; allow_letter: boolean; require_items: boolean; bot_mode: 'none' | 'intake' | 'full'; stall_days: number | null; stall_default: number; bot_keys: { name: string; level: number; reach: string }[] }
 
 /** Jalur pengajuan dan batas tertahan layanan (docs/20 §1, docs/14 §8). Disimpan langsung dan berlaku untuk versi yang sedang terbit; draf alur tidak ikut tersentuh. */
 export function ServiceChannels({ service }: { service: ChannelService }) {
-    const save = (patch: Partial<Pick<ChannelService, 'allow_letter' | 'bot_mode'>>) => router.put(`/penyusun/${service.id}/jalur`, patch, { preserveScroll: true, preserveState: true, only: ['service', 'flash'] });
+    const save = (patch: Partial<Pick<ChannelService, 'allow_letter' | 'bot_mode' | 'require_items'>>) => router.put(`/penyusun/${service.id}/jalur`, patch, { preserveScroll: true, preserveState: true, only: ['service', 'flash'] });
     return (
         <div className="space-y-5">
             <div className="flex items-start justify-between gap-4">
@@ -32,6 +32,13 @@ export function ServiceChannels({ service }: { service: ChannelService }) {
                         ) : <p className="mt-1 text-slate-500">Belum ada. Superadmin membuatnya di Akses API.</p>}
                     </div>
                 )}
+            </div>
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <p className="text-sm font-semibold text-slate-900">Wajib pilih kebutuhan</p>
+                    <p className="mt-0.5 text-sm text-slate-500">Pemohon harus memilih minimal satu kebutuhan sebelum mengirim. Hanya berpengaruh bila formulir pengajuannya menawarkan kebutuhan.</p>
+                </div>
+                <Switch checked={service.require_items} onCheckedChange={(v) => save({ require_items: v })} label="Wajib pilih kebutuhan" />
             </div>
             <label className="flex flex-wrap items-center justify-between gap-3">
                 <span>

@@ -34,7 +34,7 @@ export default function PortalLayout({ title, active, children, hero }: { title:
             <Flash />
             <div className="min-h-screen bg-canvas">
                 <PwaStatusBars authenticated />
-                <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur pt-safe">
+                <header className="sticky top-[var(--uji,0px)] z-30 border-b border-line bg-white/95 backdrop-blur pt-safe">
                     <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6 md:h-16">
                         <Link href="/beranda" className="min-w-0 shrink">
                             <Logo />

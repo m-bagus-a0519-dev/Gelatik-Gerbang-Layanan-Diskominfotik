@@ -25,7 +25,7 @@ class ResolveReview
     {
         DB::transaction(function () use ($target, $decision, $note) {
             $r = $this->guard->lock($target);
-            $this->guard->status($target, ['review'], 'Tahap ini tidak sedang ditinjau ulang.');
+            $this->guard->status($target, ['review'], 'Langkah ini tidak sedang ditinjau ulang.');
             if (! isset(self::DECISIONS[$decision])) {
                 $this->guard->fail('decision', 'Keputusan tidak dikenal.');
             }

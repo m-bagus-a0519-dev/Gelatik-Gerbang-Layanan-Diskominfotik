@@ -25,7 +25,7 @@ class ShowCard
             // Hanya kartu paket tahap ini, menurut salinan paket versi layanan permohonan.
             $card = $s->package ? Definition::of($r->version)->packages()->card($s->package->code, $cardId) : null;
             if (! $card) {
-                $this->guard->fail('card_id', 'Kartu ini bukan milik paket tahap ini.');
+                $this->guard->fail('card_id', 'Formulir ini bukan milik tugas langkah ini.');
             }
 
             $ci = $this->cards->instantiate($r, $s, $card, ['message' => $message]);

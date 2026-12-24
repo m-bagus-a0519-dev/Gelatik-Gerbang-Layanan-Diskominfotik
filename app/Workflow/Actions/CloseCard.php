@@ -25,10 +25,10 @@ class CloseCard
             $r = $this->guard->lockRequest($ci->service_request_id);
             $ci->refresh();
             if ($ci->status !== 'open' || $ci->kind !== 'request') {
-                $this->guard->fail('card', 'Kartu ini sudah dijawab atau sudah ditutup.');
+                $this->guard->fail('card', 'Formulir ini sudah dijawab atau sudah ditutup.');
             }
             if (in_array($ci->purpose, ['perbaikan', 'opening'], true) || ! $ci->stage) {
-                $this->guard->fail('card', 'Kartu ini tidak bisa ditutup dari sini.');
+                $this->guard->fail('card', 'Formulir ini tidak bisa ditutup dari sini.');
             }
             $ci->update(['status' => 'closed', 'close_reason' => $reason, 'closed_by' => $user->id, 'closed_at' => now()]);
 

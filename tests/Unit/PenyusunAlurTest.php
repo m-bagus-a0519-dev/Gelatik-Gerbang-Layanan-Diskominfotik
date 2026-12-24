@@ -96,7 +96,7 @@ final class PenyusunAlurTest extends TestCase
         $make = function (string $code, string $team, array $outputs, array $needs) {
             $p = new Package(['code' => $code, 'name' => "Tugas {$team}", 'outputs' => $outputs, 'needs' => $needs]);
 
-            return $p->setRelation('team', new Team(['code' => $team]))->setRelation('items', new Collection);
+            return $p->setRelation('team', new Team(['code' => $team]))->setRelation('items', new Collection)->setRelation('cards', new Collection);
         };
 
         return new Collection([

@@ -3,7 +3,7 @@ import {
     useNodesState, useReactFlow, type Connection, type Edge, type EdgeProps, type Node,
 } from '@xyflow/react';
 import { Sparkles, Trash2, Undo2 } from 'lucide-react';
-import { memo, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { getElk } from '@/lib/elk';
 import type { TeamInfo } from '@/lib/flow';
@@ -49,6 +49,14 @@ interface Props {
 
 function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, canUndo, onUndo, onChange, onSelect, onDropBox, onRequestRemove }: Props) {
     const { screenToFlowPosition, fitView } = useReactFlow();
+    // Panel samping mengubah lebar kanvas; seluruh alur ditampilkan ulang supaya tidak ada kotak yang terpotong.
+    const frame = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        let t = 0;
+        const seen = new ResizeObserver(() => { clearTimeout(t); t = window.setTimeout(() => fitView({ padding: 0.15, maxZoom: 1 }), 120); });
+        if (frame.current) seen.observe(frame.current);
+        return () => { clearTimeout(t); seen.disconnect(); };
+    }, [fitView]);
     const [line, setLine] = useState<string | null>(null);
     const [nodes, setNodes, onNodesChange] = useNodesState<Node<BoxData>>([]);
 
@@ -83,6 +91,7 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
         const sub = b.kind === 'team' ? (pkg?.name ?? 'Pilih tugas…')
             : b.kind === 'verif' ? (role === 'check' ? 'Periksa berkas' : role === 'result' ? 'Susun hasil akhir' : role === 'team' ? (pkg?.name ?? 'Tugas tim (pilih…)') : 'Sambungkan dulu')
             : b.kind === 'end' ? 'Hasil akhir'
+            : b.kind === 'opd' && b.auto ? 'Hasil dikirim, langsung lanjut'
             : b.kind === 'opd' ? (opdRole === 'branch' ? `Tunggu OPD di cabang · ${b.form?.components.length ?? 0} isian` : opdRole === 'gate' ? `Jeda seluruh alur · ${b.form?.components.length ?? 0} isian` : `${b.form?.components.length ?? 0} isian`)
             : `${b.form?.components.length ?? 0} isian`;
         const hasBlockingIssue = issues.some((i) => i.node === b.id && i.level !== 'warning');
@@ -151,10 +160,10 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
 
     return (
         <div className="space-y-2">
-            <div className="relative h-[540px] overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-200" onDrop={drop} onDragOver={(e) => e.preventDefault()}>
+            <div ref={frame} className="relative h-[540px] overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-200" onDrop={drop} onDragOver={(e) => e.preventDefault()}>
                 <ReactFlow
                     nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
-                    onNodesChange={onNodesChange} fitView fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+                    onNodesChange={onNodesChange} minZoom={0.2} fitView fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
                     nodesDraggable={!readOnly} nodesConnectable={!readOnly} edgesReconnectable={!readOnly} deleteKeyCode={null}
                     onReconnect={handleReconnect}
                     onNodeClick={(_, n) => { setLine(null); onSelect(n.id); }}

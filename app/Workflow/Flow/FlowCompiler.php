@@ -30,21 +30,24 @@ final class FlowCompiler
         $last = $i === count($this->graph->segments) - 1;
         $title = trim($source['title'] ?? '');
 
+        // Kotak OPD yang ditandai lanjut otomatis: hasil dikirim, lalu bagian berikutnya langsung berjalan.
+        $auto = $i > 0 && ! empty($source['auto']);
+
         $stageIds = [...$seg['teams'], ...$seg['opds']];
         $order = array_flip(array_map('strval', array_keys($this->graph->nodes)));
         usort($stageIds, fn ($a, $b) => ($order[$a] ?? 0) <=> ($order[$b] ?? 0));
 
         $phase = [
             'key' => 'f'.($i + 1),
-            'name' => $i === 0 ? 'Pengajuan' : ($title ?: 'Lanjutan '.($i + 1)),
-            'opened_by' => $i === 0 ? 'submission' : 'opd',
+            'name' => trim($source['phase_name'] ?? '') ?: ($i === 0 ? 'Pengajuan' : ($title ?: 'Lanjutan '.($i + 1))),
+            'opened_by' => $i === 0 ? 'submission' : ($auto ? 'auto' : 'opd'),
             'result_label' => ($close['result_label'] ?? null) ?: ($last ? 'Hasil akhir' : 'Hasil tahap '.($i + 1)),
-            'service_cards' => $this->formCards($source, $seg['check'] !== null),
+            'service_cards' => $auto ? [] : $this->formCards($source, $seg['check'] !== null),
             'items' => $this->items($source, $seg['teams']),
             'stages' => array_map(fn ($id) => $this->graph->kind($id) === 'opd' ? $this->opdStage($id, $seg) : $this->stage($id, $seg), $stageIds),
             'verify' => $seg['check'] !== null,
         ];
-        if ($i > 0) {
+        if ($i > 0 && ! $auto) {
             $phase['opening_card'] = array_filter(['title' => $title ?: 'Lanjutkan permohonan', 'description' => $source['description'] ?? null]);
             if (! empty($source['wait'])) {
                 $phase['wait'] = $source['wait'];
@@ -71,16 +74,18 @@ final class FlowCompiler
             $comps = array_map(fn ($c) => array_diff_key($c, ['verify' => 0, 'verify_hint' => 0]), $comps);
         }
 
-        return [['key' => 'f_'.$source['id'], 'title' => ($source['form']['title'] ?? null) ?: 'Formulir permohonan',
+        // form.key dari penyusun lama dipertahankan: bot dan aplikasi mengisi formulir memakai kunci ini.
+        return [['key' => ($source['form']['key'] ?? null) ?: 'f_'.$source['id'], 'title' => ($source['form']['title'] ?? null) ?: 'Formulir permohonan',
             'description' => $source['form']['description'] ?? null, 'components' => array_values($comps)]];
     }
 
     /** Item pilihan OPD: yang dipilih di kotak OPD, atau semua item tugas di bagian itu. */
     private function items(array $source, array $teams): array
     {
-        $all = collect($teams)->flatMap(fn ($id) => $this->packages->get($this->graph->nodes[$id]['package'] ?? '')?->items->pluck('id') ?? [])->unique()->values();
+        $of = fn (array $ids) => collect($ids)->flatMap(fn ($id) => $this->packages->get($this->graph->nodes[$id]['package'] ?? '')?->items->pluck('id') ?? [])->unique()->values();
 
-        return is_array($source['items'] ?? null) ? $all->intersect($source['items'])->values()->all() : $all->all();
+        // Pilihan yang ditandai admin boleh milik tim di bagian lain (mis. ditanyakan sekarang, dikerjakan di bagian berikutnya).
+        return is_array($source['items'] ?? null) ? $of(array_keys($this->graph->nodes))->intersect($source['items'])->values()->all() : $of($teams)->all();
     }
 
     private function afterFor(string $id, array $seg): array
@@ -109,7 +114,7 @@ final class FlowCompiler
             'reads' => array_values(array_unique($this->needs->reads[$id] ?? [])),
         ];
         if (! empty($node['optional'])) {
-            $stage += ['optional' => true, 'optional_hint' => $node['optional_hint'] ?? ''];
+            $stage += ['optional' => true, 'optional_hint' => $node['optional_hint'] ?? ''] + array_filter(['optional_field' => $node['optional_field'] ?? null]);
         }
         if ((int) ($node['stall_days'] ?? 0) > 0) {
             $stage['stall_days'] = min(90, (int) $node['stall_days']);

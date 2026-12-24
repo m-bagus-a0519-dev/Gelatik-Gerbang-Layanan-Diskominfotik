@@ -42,6 +42,22 @@ class BrandingTest extends TestCase
         $this->get('/branding/logo')->assertNotFound();
     }
 
+    public function test_awalan_tiket_diganti_hanya_untuk_tiket_baru(): void
+    {
+        $lama = \App\Models\ServiceRequest::whereNotNull('ticket_no')->pluck('ticket_no', 'id')->all();
+        $this->assertStringStartsWith('KOMINFOTIK-', (new \App\Workflow\TicketNumber)->next());
+        $this->actingAs($this->u('superadmin@spbe.test'));
+        foreach (['A B', 'X', '1AB', 'TB', 'A-B'] as $salah) {
+            $this->post('/admin/identitas', ['ticket_prefix' => $salah])->assertSessionHasErrors('ticket_prefix');
+        }
+        $this->post('/admin/identitas', ['ticket_prefix' => 'diskominfotik'])->assertSessionHasNoErrors();
+        $this->assertSame('DISKOMINFOTIK-'.now()->format('ym').'-0001', (new \App\Workflow\TicketNumber)->next());
+        $this->assertSame($lama, \App\Models\ServiceRequest::whereNotNull('ticket_no')->pluck('ticket_no', 'id')->all());
+        $this->post('/admin/identitas', ['ticket_prefix' => ''])->assertSessionHasNoErrors();
+        $this->assertStringStartsWith('KOMINFOTIK-', (new \App\Workflow\TicketNumber)->next());
+        $this->actingAs($this->u('adminweb@spbe.test'))->post('/admin/identitas', ['ticket_prefix' => 'LAIN'])->assertForbidden();
+    }
+
     public function test_superadmin_mengubah_nama_dan_logo_lalu_tampil_di_semua_peran(): void
     {
         $this->actingAs($this->u('superadmin@spbe.test'))->post('/admin/identitas', [

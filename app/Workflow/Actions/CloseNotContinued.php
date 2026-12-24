@@ -24,7 +24,7 @@ class CloseNotContinued
         DB::transaction(function () use ($r, $reason) {
             $r = $this->guard->lockRequest($r->id);
             if ($r->status !== 'jeda') {
-                $this->guard->fail('request', 'Hanya permohonan yang menunggu OPD membuka fase berikutnya yang bisa ditutup.');
+                $this->guard->fail('request', 'Hanya permohonan yang menunggu OPD membuka bagian berikutnya yang bisa ditutup.');
             }
             RequestStage::where('service_request_id', $r->id)->whereIn('status', ['waiting', 'ready', 'in_progress', 'waiting_opd', 'review'])->update(['status' => 'stopped']);
             CardInstance::where('service_request_id', $r->id)->where('status', 'open')->update(['status' => 'closed', 'close_reason' => $reason]);

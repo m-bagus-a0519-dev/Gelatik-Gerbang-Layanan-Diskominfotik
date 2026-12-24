@@ -9,6 +9,7 @@ use App\Models\Result;
 use App\Models\ServiceRequest;
 use App\Models\StageOutput;
 use App\Support\Access;
+use App\Workflow\ServiceCards;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,7 +18,11 @@ class FileController extends Controller
 {
     public function attachment(Request $request, Attachment $attachment)
     {
-        abort_unless(Access::canView($request->user(), ServiceRequest::findOrFail($attachment->service_request_id)), 403);
+        $r = ServiceRequest::findOrFail($attachment->service_request_id);
+        abort_unless(Access::canView($request->user(), $r), 403);
+        // Aturan rahasia sama dengan yang tampil di halaman (CardPresenter); tautan yang disalin tidak melewatinya.
+        $comp = collect($attachment->card?->components)->firstWhere('key', $attachment->component_key);
+        abort_if(! empty($comp['secret']) && ! ServiceCards::canSeeSecret($request->user(), $comp, $r), 403);
 
         return $this->download($attachment->path, $attachment->original_name);
     }

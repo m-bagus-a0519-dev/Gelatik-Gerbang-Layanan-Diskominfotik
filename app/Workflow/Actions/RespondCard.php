@@ -30,7 +30,7 @@ class RespondCard
             $r = $this->guard->lockRequest($ci->service_request_id);
             $ci->refresh();
             if ($ci->status !== 'open' || $ci->kind !== 'request') {
-                $this->guard->fail('card', 'Kartu ini sudah ditutup.');
+                $this->guard->fail('card', 'Formulir ini sudah ditutup.');
             }
             if ($ci->purpose === 'opening') {
                 $this->phases->ensureOpeningAllowed($r, $ci);

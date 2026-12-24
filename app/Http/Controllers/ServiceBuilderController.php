@@ -6,10 +6,11 @@ use App\Models\Activity;
 use App\Models\Service;
 use App\Models\ServiceVersion;
 use App\Support\BuilderPresenter;
+use App\Support\DefinitionRules;
 use App\Support\ServiceTemplates;
-use App\Workflow\ComponentRules;
 use App\Workflow\DefinitionValidator;
 use App\Workflow\Flow\FlowTranslator;
+use App\Workflow\Flow\LegacyFlow;
 use App\Workflow\PackageSet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +19,9 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Penyusun layanan dinas (admin website). Satu definisi JSON berversi: layanan baru disusun sebagai gambar alur
- * (definition.flow, diterjemahkan di server), layanan lama tetap di penyusun tahap. Versi terbit tidak pernah diubah.
+ * Penyusun layanan dinas (admin website). Satu definisi JSON berversi, disusun sebagai gambar alur (definition.flow,
+ * diterjemahkan di server). Definisi bentuk lama diubah menjadi gambar saat dibuka atau dibuat drafnya (LegacyFlow);
+ * versi terbit di basis data tidak pernah diubah.
  */
 class ServiceBuilderController extends Controller
 {
@@ -32,7 +34,7 @@ class ServiceBuilderController extends Controller
                 'active_version' => $s->activeVersion?->number,
                 'phases' => count($s->activeVersion?->definition['phases'] ?? $s->versions->first()?->definition['phases'] ?? []),
                 'draft' => $s->versions->firstWhere('status', 'draft')?->only(['id', 'number']),
-                'latest_id' => $s->versions->first()?->id,
+                'active_id' => $s->active_version_id,
                 'allow_letter' => $s->allow_letter, 'bot_mode' => $s->bot_mode,
                 'emergency' => (($s->activeVersion ?? $s->versions->first())?->definition['verification_mode'] ?? '') === 'auto',
             ]),
@@ -44,7 +46,7 @@ class ServiceBuilderController extends Controller
         $d = $request->validate(['name' => 'required|string|max:200', 'category' => 'nullable|string|max:60', 'template' => 'nullable|in:A,B,C,D,kosong']);
         $template = $d['template'] ?? null;
         $s = Service::create(['name' => $d['name'], 'category' => $d['category'] ?? null, 'code' => self::codeFor($d['name']), 'is_active' => false]);
-        $v = ServiceVersion::create(['service_id' => $s->id, 'number' => 1, 'status' => 'draft', 'definition' => $template ? ServiceTemplates::definition($template) : FlowTranslator::blank(), 'created_by' => $request->user()->id]);
+        $v = ServiceVersion::create(['service_id' => $s->id, 'number' => 1, 'status' => 'draft', 'definition' => $template ? self::drawn(ServiceTemplates::definition($template)) : FlowTranslator::blank(), 'created_by' => $request->user()->id]);
         Activity::log(null, 'service_created', "Layanan dinas {$s->name} dibuat".($template ? " (templat {$template})." : '.'), true);
 
         return redirect("/penyusun/{$s->id}/versi/{$v->id}");
@@ -54,7 +56,17 @@ class ServiceBuilderController extends Controller
     {
         abort_unless($version->service_id === $service->id, 404);
 
-        return Inertia::render(FlowTranslator::isFlow($version->definition) ? 'Services/FlowBuilder' : 'Services/Builder', BuilderPresenter::props($service, $version));
+        $version->definition = LegacyFlow::convert($version->definition); // hanya untuk tampilan, tidak disimpan
+
+        return Inertia::render('Services/FlowBuilder', BuilderPresenter::props($service, $version));
+    }
+
+    /** Tombol Edit di daftar layanan: lanjutkan draf yang ada, atau buat draf dari versi yang sedang terbit. */
+    public function change(Service $service)
+    {
+        $version = $service->activeVersion ?? $service->versions()->orderByDesc('number')->firstOrFail();
+
+        return $this->draft($service, $version);
     }
 
     /** Pemeriksaan sebelum terbit untuk definisi yang sedang disunting (satu sumber aturan, dipanggil penyusun). */
@@ -63,30 +75,16 @@ class ServiceBuilderController extends Controller
         abort_unless($version->service_id === $service->id, 404);
         $request->validate(['definition' => 'required|array', 'definition.phases' => 'required_without:definition.flow|array', 'definition.flow' => 'nullable|array']);
 
-        return response()->json(FlowTranslator::run($request->input('definition')));
+        return response()->json(FlowTranslator::run(LegacyFlow::convert($request->input('definition'))));
     }
 
     public function update(Request $request, Service $service, ServiceVersion $version)
     {
         abort_unless($version->service_id === $service->id, 404);
         abort_if($version->status !== 'draft', 422, 'Versi terbit tidak bisa diubah. Buat draf baru.');
-        $flow = FlowTranslator::isFlow($request->input('definition'));
-        // Kartu layanan (penyusun tahap) dan formulir kotak OPD (penyusun alur) memakai aturan isian yang sama.
-        $paths = $flow ? ['definition.flow.nodes.*.form', 'definition.flow.nodes.*.later'] : ['definition.phases.*.service_cards.*'];
-        $rules = $messages = $names = [];
-        foreach ($paths as $p) {
-            $rules += [$p.'.description' => 'nullable|string|max:2000', $p.'.components' => 'array', ...ComponentRules::rules($p.'.components.*', true)];
-            $messages += ComponentRules::messages($p.'.components.*');
-            $names += [$p.'.title' => 'judul formulir', $p.'.components.*.label' => 'label isian'];
-        }
-        $rules += $flow
-            ? ['definition.flow.nodes' => 'required|array|max:60', 'definition.flow.nodes.*.id' => 'required|alpha_dash|max:30',
-                'definition.flow.nodes.*.kind' => 'required|in:start,opd,end,team,verif', 'definition.flow.edges' => 'nullable|array|max:200']
-            : ['definition.phases' => 'required|array|min:1', 'definition.phases.*.items' => 'nullable|array', 'definition.phases.*.items.*' => 'integer',
-                'definition.phases.*.service_cards' => 'nullable|array', 'definition.phases.*.service_cards.*.key' => 'required|alpha_dash|max:60',
-                'definition.phases.*.service_cards.*.title' => 'required|string|max:200'];
+        [$rules, $messages, $names] = DefinitionRules::for($request->input('definition'));
         $d = $request->validate([
-            'definition' => 'required|array', 'layout' => 'nullable|array',
+            'layout' => 'nullable|array',
             'service.name' => 'required|string|max:200', 'service.description' => 'nullable|string|max:2000',
             'service.estimate_label' => 'nullable|string|max:60',
             'service.category' => 'nullable|string|max:60', 'service.icon' => 'nullable|string|max:40',
@@ -94,8 +92,7 @@ class ServiceBuilderController extends Controller
         $service->update($d['service']);
         // Definisi disimpan utuh dari input: validated() hanya memuat kunci yang punya aturan (lihat temuan B-2).
         // Penyusun alur: fase selalu hasil terjemahan server, kiriman "phases" dari peramban diabaikan.
-        $definition = $request->input('definition');
-        $version->update(['definition' => $flow ? FlowTranslator::run($definition)['definition'] : $definition, 'layout' => $d['layout'] ?? null]);
+        $version->update(['definition' => self::drawn($request->input('definition')), 'layout' => $d['layout'] ?? null]);
 
         return back()->with('success', 'Draf tersimpan.');
     }
@@ -104,7 +101,9 @@ class ServiceBuilderController extends Controller
     {
         abort_unless($version->service_id === $service->id && $version->status === 'draft', 422);
         // Gambar alur diterjemahkan ulang saat terbit agar memakai tugas tim terkini.
-        $result = FlowTranslator::run($version->definition);
+        $result = FlowTranslator::run(LegacyFlow::convert($version->definition));
+        // Catatan pengubahan sudah dibaca; tidak ikut ke draf berikutnya.
+        unset($result['definition']['flow']['notes']);
         $version->definition = $result['definition'];
         $issues = DefinitionValidator::errors($result['issues']);
         if ($issues) {
@@ -121,16 +120,33 @@ class ServiceBuilderController extends Controller
         return back()->with('success', "Versi {$version->number} diterbitkan. Permohonan baru memakai versi ini; permohonan berjalan tetap memakai versinya.");
     }
 
+    /** Definisi siap simpan: selalu berupa gambar alur, dan fase selalu hasil terjemahan server. */
+    private static function drawn(array $definition): array
+    {
+        return FlowTranslator::run(LegacyFlow::convert($definition))['definition'];
+    }
+
+    /** Hapus draf yang batal dipakai. Layanan yang belum pernah terbit tetap menyimpan drafnya. */
+    public function discard(Service $service, ServiceVersion $version)
+    {
+        abort_unless($version->service_id === $service->id && $version->status === 'draft' && $service->active_version_id, 422);
+        $version->delete();
+        Activity::log(null, 'service_draft_deleted', "Draf versi {$version->number} layanan {$service->name} dihapus.", true);
+
+        return redirect('/penyusun')->with('success', 'Draf dihapus. Versi yang sedang terbit tidak berubah.');
+    }
+
     /** Buat draf baru dari versi mana pun. */
     public function draft(Service $service, ServiceVersion $version)
     {
+        abort_unless($version->service_id === $service->id, 404);
         $existing = ServiceVersion::where('service_id', $service->id)->where('status', 'draft')->first();
         if ($existing) {
             return redirect("/penyusun/{$service->id}/versi/{$existing->id}")->with('success', 'Melanjutkan draf yang sudah ada.');
         }
         $v = ServiceVersion::create([
             'service_id' => $service->id, 'number' => ServiceVersion::where('service_id', $service->id)->max('number') + 1,
-            'status' => 'draft', 'definition' => $version->definition, 'layout' => $version->layout, 'created_by' => auth()->id(),
+            'status' => 'draft', 'definition' => self::drawn($version->definition), 'layout' => null, 'created_by' => auth()->id(),
         ]);
 
         return redirect("/penyusun/{$service->id}/versi/{$v->id}")->with('success', "Draf versi {$v->number} dibuat.");
@@ -151,6 +167,13 @@ class ServiceBuilderController extends Controller
             $service->update($request->validate(['stall_days' => 'nullable|integer|between:1,90']));
             $label = $service->stall_days ? "Batas tertahan {$service->stall_days} hari kerja" : 'Batas tertahan mengikuti bawaan portal';
             Activity::log(null, 'service_stall', "{$label} (layanan {$service->name}).", true);
+
+            return back()->with('success', "{$label}.");
+        }
+        if ($request->has('require_items')) {
+            $service->update($request->validate(['require_items' => 'required|boolean']));
+            $label = $service->require_items ? 'Pemohon wajib memilih minimal satu kebutuhan' : 'Memilih kebutuhan tidak lagi wajib';
+            Activity::log(null, 'service_require_items', "{$label} (layanan {$service->name}).", true);
 
             return back()->with('success', "{$label}.");
         }
@@ -181,9 +204,7 @@ class ServiceBuilderController extends Controller
         if (! is_array($data) || (empty($data['phases']) && ! FlowTranslator::isFlow($data))) {
             return back()->with('error', 'Berkas bukan definisi layanan dinas yang valid.');
         }
-        $definition = FlowTranslator::isFlow($data)
-            ? FlowTranslator::run(['flow' => $data['flow']])['definition']
-            : ['verification_mode' => $data['verification_mode'] ?? 'manual', 'phases' => $data['phases']];
+        $definition = self::drawn(FlowTranslator::isFlow($data) ? ['flow' => $data['flow']] : ['verification_mode' => $data['verification_mode'] ?? 'manual', 'phases' => $data['phases']]);
         $version->update(['definition' => $definition, 'layout' => null]);
 
         return back()->with('success', 'Definisi diimpor ke draf. Periksa daftar masalah sebelum menerbitkan.');

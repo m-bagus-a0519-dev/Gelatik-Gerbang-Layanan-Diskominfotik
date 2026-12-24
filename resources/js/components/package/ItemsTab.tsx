@@ -14,7 +14,7 @@ export function ItemsTab({ items, onChange }: { items: ItemDef[]; onChange: (ite
     return (
         <div className="space-y-3">
             <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
-                Item ini dipilih OPD di formulir pengajuan atau saat membuka fase. Admin website menentukan di fase mana item ditawarkan (Penyusun → Kartu layanan).
+                Item ini dipilih OPD di formulir pengajuan atau saat melanjutkan permohonan. Admin website menentukan di kotak OPD mana item ditawarkan (Penyusun layanan, langkah 4).
                 Item dengan isian Katalog data memakai sumber katalog yang dipilih di samping nama item.
             </p>
             {items.map((it, i) => (

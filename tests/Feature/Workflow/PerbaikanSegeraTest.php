@@ -130,7 +130,7 @@ class PerbaikanSegeraTest extends WorkflowTestCase
         $issues = app(DefinitionValidator::class)->validate(['verification_mode' => 'manual', 'phases' => [
             ['key' => 'f1', 'name' => 'Kosong', 'opened_by' => 'submission', 'stages' => []],
         ]]);
-        $this->assertContains('Fase Kosong belum punya tahap tim.', array_column($issues, 'message'));
+        $this->assertContains('Bagian Kosong belum punya langkah tim.', array_column($issues, 'message'));
     }
 
     public function test_kode_layanan_dari_nama(): void

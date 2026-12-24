@@ -26,7 +26,7 @@ export function TopNav({ title, active, children, wide }: { title: string; activ
             <Flash />
             <div className="min-h-screen bg-canvas">
                 <PwaStatusBars authenticated />
-                <header className="sticky top-0 z-30 overflow-hidden bg-brand-900 text-white pt-safe">
+                <header className="sticky top-[var(--uji,0px)] z-30 overflow-hidden bg-brand-900 text-white pt-safe">
                     <Tapis className="pointer-events-none absolute inset-0 text-gold-400" opacity={0.13} />
                     <div className={cn('relative mx-auto flex h-16 items-center gap-3 px-4 sm:gap-5 sm:px-6', wide ? 'max-w-[1600px]' : 'max-w-7xl')}>
                         <Link href="/beranda" className="min-w-0 shrink">
@@ -39,13 +39,16 @@ export function TopNav({ title, active, children, wide }: { title: string; activ
                                     <Link
                                         key={n.key}
                                         href={n.href}
+                                        title={n.label}
+                                        aria-label={n.label}
                                         className={cn(
                                             'relative inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors',
                                             isActive ? 'bg-white/12 text-white' : 'text-brand-200 hover:bg-white/8 hover:text-white',
                                         )}
                                     >
                                         <Icon name={n.icon} className={cn('size-4', isActive ? 'text-gold-400' : 'text-brand-300')} />
-                                        {n.label}
+                                        {/* Layar tablet: ikon saja, supaya menu akun di kanan tidak terdorong keluar layar. */}
+                                        <span className={isActive ? 'hidden lg:inline' : 'hidden xl:inline'}>{n.label}</span>
                                         {isActive && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-gold-400" />}
                                     </Link>
                                 );

@@ -22,7 +22,7 @@ export function CancelDialog({ id, onClose }: { id: number; onClose: () => void 
 export function CloseWaitDialog({ id, onClose }: { id: number; onClose: () => void }) {
     const form = useForm({ reason: '' });
     return (
-        <FormDialog onClose={onClose} title="Tutup: tidak dilanjutkan" description="Permohonan berhenti di masa jeda. Hasil resmi fase sebelumnya tetap berlaku dan OPD diberi tahu."
+        <FormDialog onClose={onClose} title="Tutup: tidak dilanjutkan" description="Permohonan berhenti di masa jeda. Hasil resmi bagian sebelumnya tetap berlaku dan OPD diberi tahu."
             submitLabel="Tutup permohonan" danger processing={form.processing} disabled={!form.data.reason.trim()}
             onSubmit={() => form.post(`/permohonan/${id}/tidak-dilanjutkan`, { onSuccess: onClose })}>
             <Field label="Alasan (dibaca OPD)" required error={form.errors.reason}><Textarea value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} /></Field>

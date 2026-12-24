@@ -66,3 +66,49 @@ Schedule::call(fn () => \App\Models\UserDevice::where('expires_at', '<', now())-
 
 // Catatan panggilan API dan agen disimpan 180 hari.
 Schedule::call(fn () => \App\Models\ApiCall::where('created_at', '<', now()->subDays(180))->delete())->name('bersihkan-panggilan-api')->dailyAt('02:40');
+
+// Memindahkan susunan layanan antar portal tanpa lewat layar (docs/27).
+Artisan::command('portal:ekspor-layanan {berkas}', function (string $berkas) {
+    $tmp = \App\Support\Bundle\ServiceBundle::build();
+    \Illuminate\Support\Facades\File::move($tmp, $berkas);
+    $this->info("Tersimpan di {$berkas}.");
+})->purpose('Ekspor semua layanan, tim, tugas tim, dan template ke satu berkas ZIP');
+
+Artisan::command('portal:impor-layanan {berkas} {--perbarui : Timpa tugas tim yang sudah ada}', function (string $berkas) {
+    $r = \App\Support\Bundle\ServiceBundleImport::open($berkas)->run(null, (bool) $this->option('perbarui'));
+    $this->info(count($r['services'])." layanan masuk sebagai draf; {$r['teams']} tim dan {$r['packages']} tugas tim baru.");
+    foreach ($r['services'] as $s) {
+        $this->line("- {$s['name']}".($s['issues'] ? ': '.implode(' ', $s['issues']) : ''));
+    }
+})->purpose('Impor layanan yang belum ada dari berkas ekspor, sebagai draf');
+
+// Portal asli dimulai tanpa akun dan data contoh (docs/27).
+Artisan::command('portal:pasang {email} {nama}', function (string $email, string $nama) {
+    if (\App\Models\User::exists()) {
+        $this->error('Portal ini sudah punya akun, jadi tidak diubah.');
+
+        return 1;
+    }
+    \Illuminate\Support\Facades\Validator::validate(compact('email', 'nama'), ['email' => 'required|email|max:190', 'nama' => 'required|string|max:200']);
+    $sandi = \Illuminate\Support\Str::password(16, symbols: false);
+    \Illuminate\Support\Facades\DB::transaction(function () use ($email, $nama, $sandi) {
+        (new \Database\Seeders\ReferenceSeeder)->run();
+        \App\Models\Team::create(['code' => 'VER', 'name' => 'Tim Penerima dan Verifikasi Berkas', 'kind' => 'verifikasi', 'color' => 'violet', 'bidang' => 'SPBE']);
+        \App\Models\User::create(['email' => $email, 'name' => $nama, 'role' => 'superadmin', 'password' => $sandi, 'email_verified_at' => now()]);
+    });
+    \Illuminate\Support\Facades\Cache::forget('feature_switches');
+    $this->info("Portal siap. Masuk sebagai {$email} dengan kata sandi: {$sandi}");
+    $this->line('Kata sandi ini hanya tampil sekali. Ganti setelah masuk.');
+})->purpose('Siapkan portal kosong: data acuan, Tim Verifikasi, dan satu akun superadmin');
+
+// Portal uji yang bisa dibuka orang lain tidak boleh memakai kata sandi contoh yang sama untuk semua akun (docs/27).
+Artisan::command('portal:sandi-uji {berkas}', function (string $berkas) {
+    if (! config('portal.trial')) {
+        $this->error('Hanya untuk portal uji. Isi PORTAL_UJI=true di .env portal uji lebih dulu.');
+
+        return 1;
+    }
+    $n = \App\Support\TrialAccounts::randomize($berkas);
+    $this->info("{$n} akun contoh mendapat kata sandi baru dan dikeluarkan dari semua perangkat. Daftarnya: {$berkas}");
+    $this->line('Berkas itu berisi kata sandi. Bagikan seperlunya, lalu hapus.');
+})->purpose('Portal uji: acak kata sandi semua akun contoh dan simpan daftarnya');

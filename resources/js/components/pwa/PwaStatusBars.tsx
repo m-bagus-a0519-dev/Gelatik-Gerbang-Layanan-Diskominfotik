@@ -21,7 +21,7 @@ import type { SharedProps } from '@/types';
 
 let synced = false;
 
-export function PwaStatusBars({ authenticated }: { authenticated: boolean }) {
+export function PwaStatusBars({ authenticated, signingIn = false }: { authenticated: boolean; signingIn?: boolean }) {
     const brand = useBrand();
     const unread = usePage<SharedProps>().props.notifications?.unread ?? 0;
     const [offline, setOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
@@ -194,7 +194,7 @@ export function PwaStatusBars({ authenticated }: { authenticated: boolean }) {
                 </div>
             )}
 
-            <InstallPromptSheet />
+            <InstallPromptSheet paused={signingIn} />
             <InstallGuideSheet outcome={installGuide} onClose={() => setInstallGuide(null)} />
 
             <BottomSheet

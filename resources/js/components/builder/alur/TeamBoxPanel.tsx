@@ -7,8 +7,8 @@ import type { TeamInfo } from '@/lib/flow';
 import type { FlowBox, Material } from './types';
 
 /** Panel kotak tim: pilih tugas lewat kartu ringkas, tautan kelola tugas (docs/09 poin 6), bahan masuk, dan lanjutan. */
-export function TeamBoxPanel({ box, team, teams, materials, readOnly, onChange, onRemove }: {
-    box: FlowBox; team?: TeamInfo; teams: TeamInfo[]; materials: Material[]; readOnly: boolean;
+export function TeamBoxPanel({ box, team, teams, materials, toggles, readOnly, onChange, onRemove }: {
+    box: FlowBox; team?: TeamInfo; teams: TeamInfo[]; materials: Material[]; toggles: { value: string; label: string }[]; readOnly: boolean;
     onChange: (patch: Partial<FlowBox>) => void; onRemove?: () => void;
 }) {
     const name = (code?: string) => teams.find((t) => t.code === code)?.name ?? code;
@@ -66,8 +66,17 @@ export function TeamBoxPanel({ box, team, teams, materials, readOnly, onChange, 
                             {teams.map((t) => <option key={t.code} value={t.code}>{t.full_name}</option>)}
                         </Select>
                     </Field>
-                    <Checkbox label="Opsional" description="Koordinator tim (atau Tim Verifikasi bila ada) dapat melewati langkah ini bila tidak diperlukan." checked={!!box.optional} onChange={(v) => onChange({ optional: v })} />
+                    <Checkbox label="Opsional" description="Koordinator tim (atau Tim Verifikasi bila ada) dapat melewati langkah ini bila tidak diperlukan." checked={!!box.optional} onChange={(v) => onChange(v ? { optional: true } : { optional: false, optional_field: undefined })} />
                     {box.optional && <Field label="Kapan dipilih / dilewati" required><Input value={box.optional_hint ?? ''} onChange={(e) => onChange({ optional_hint: e.target.value })} /></Field>}
+                    {box.optional && (toggles.length > 0 || box.optional_field) && (
+                        <Field label="Mengikuti jawaban OPD" hint="Pilihan awal mengikuti isian ya/tidak di formulir OPD; tim tetap bisa mengubahnya.">
+                            <Select value={box.optional_field ?? ''} onChange={(e) => onChange({ optional_field: e.target.value || undefined })}>
+                                <option value="">Tidak dikaitkan</option>
+                                {toggles.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                {box.optional_field && !toggles.some((t) => t.value === box.optional_field) && <option value={box.optional_field}>Isian sudah dihapus</option>}
+                            </Select>
+                        </Field>
+                    )}
                     <Field label="Batas tertahan (hari kerja)" hint="Kosong = mengikuti batas layanan"><Input type="number" min={1} max={90} value={box.stall_days ?? ''} onChange={(e) => onChange({ stall_days: Number(e.target.value) || undefined })} /></Field>
                 </div>
             </details>

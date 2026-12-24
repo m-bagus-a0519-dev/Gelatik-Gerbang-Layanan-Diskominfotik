@@ -13,7 +13,7 @@ import type { RequestDetail, StageData } from './types';
 export function ActionPanel({ stages, onDecideItems }: { stages: StageData[]; onDecideItems: () => void }) {
     return (
         <Card className={stages.length ? 'ring-brand-200' : ''}>
-            <CardHeader title="Tindakan Anda" description={stages.length ? 'Tahap yang bisa Anda kerjakan sekarang.' : 'Tidak ada tahap yang menunggu Anda.'} />
+            <CardHeader title="Tindakan Anda" description={stages.length ? 'Langkah yang bisa Anda kerjakan sekarang.' : 'Tidak ada langkah yang menunggu Anda.'} />
             {stages.length > 0 && (
                 <div className="space-y-4 border-t border-slate-100 p-5">
                     {stages.map((s) => (

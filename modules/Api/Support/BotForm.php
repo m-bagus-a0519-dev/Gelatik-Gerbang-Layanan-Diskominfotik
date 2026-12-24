@@ -28,6 +28,7 @@ final class BotForm
 
         return self::service($s) + [
             'kartu' => array_map(fn ($c) => ['id' => (string) $c['id'], 'judul' => $c['title'], 'keterangan' => $c['description'], 'isian' => self::fields($c['components'], $s)], $f['cards']),
+            'kebutuhan_wajib' => $f['service']['require_items'],
             'kebutuhan' => array_map(fn ($g) => ['langkah' => $g['stage_key'], 'nama' => $g['stage'], 'tim' => $g['team'], 'keterangan' => $g['description'],
                 'item' => array_map(fn ($i) => ['item_id' => $i['id'], 'nama' => $i['name'], 'keterangan' => $i['description'],
                     'isian' => array_map(fn ($x) => array_filter(['kunci' => $x['key'], 'label' => $x['label'], 'jenis' => $x['type'], 'pilihan' => $x['options'] ?? null,

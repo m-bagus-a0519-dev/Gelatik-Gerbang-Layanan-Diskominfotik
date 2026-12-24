@@ -24,7 +24,7 @@ class WorkflowFlowTest extends WorkflowTestCase
     public function test_pengajuan_membuat_tiket_dan_tahap_paralel_saat_pengajuan_langsung_siap(): void
     {
         $r = $this->submit('APP');
-        $this->assertMatchesRegularExpression('/^SPBE-\d{4}-\d{4}$/', $r->ticket_no);
+        $this->assertMatchesRegularExpression('/^KOMINFOTIK-\d{4}-\d{4}$/', $r->ticket_no);
         $this->assertSame('verifikasi', $r->status);
         $this->assertSame('ready', $this->st($r, 'f1.ver')->status);
         $this->assertSame('ready', $this->st($r, 'telaah_data')->status, 'Telaah data mulai saat pengajuan (@start)');
@@ -250,6 +250,6 @@ class WorkflowFlowTest extends WorkflowTestCase
         $this->assertStringContainsString('belum memilih tim', $text);
         $this->assertStringContainsString('perlu penjelasan', $text);
         $this->assertStringContainsString('melingkar', $text);
-        $this->assertStringContainsString('kartu pembukanya', $text);
+        $this->assertStringContainsString('ajakan ke OPD-nya', $text);
     }
 }

@@ -39,14 +39,14 @@ class StageGuard
     public function type(RequestStage $s, string $type): void
     {
         if ($s->type !== $type) {
-            $this->fail('stage', 'Tindakan tidak sesuai jenis tahap.');
+            $this->fail('stage', 'Tindakan tidak sesuai jenis langkah.');
         }
     }
 
     /** Tahap siap atau sedang dikerjakan. */
     public function active(RequestStage $s): void
     {
-        $this->status($s, self::ACTIVE, 'Tahap ini tidak sedang aktif.');
+        $this->status($s, self::ACTIVE, 'Langkah ini tidak sedang aktif.');
     }
 
     /** Tahap sudah dimulai (bukan sekadar siap). */
@@ -65,7 +65,7 @@ class StageGuard
     public function noOpenRequestCards(RequestStage $s): void
     {
         if (CardInstance::where('request_stage_id', $s->id)->where('kind', 'request')->where('status', 'open')->exists()) {
-            $this->fail('stage', 'Masih ada kartu yang belum direspons OPD.');
+            $this->fail('stage', 'Masih ada formulir yang belum direspons OPD.');
         }
     }
 

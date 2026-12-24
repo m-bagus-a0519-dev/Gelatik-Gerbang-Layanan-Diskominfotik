@@ -10,9 +10,9 @@ use App\Support\Access;
 use App\Support\ApplyFormPresenter;
 use App\Support\OnBehalf;
 use App\Support\RequestLinks;
+use App\Workflow\TicketNumber;
 use App\Workflow\WorkflowEngine;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -41,7 +41,7 @@ class LetterRequestController extends Controller
     public function store(SubmitLetterRequest $request, Service $service, Opd $opd, WorkflowEngine $engine)
     {
         $l = $request->validated('letter');
-        $r = DB::transaction(function () use ($request, $service, $opd, $engine, $l) {
+        $r = TicketNumber::transaction(function () use ($request, $service, $opd, $engine, $l) {
             $file = $request->file('letter.file');
             $r = ServiceRequest::create([
                 'service_id' => $service->id, 'service_version_id' => $service->active_version_id, 'opd_id' => $opd->id, 'user_id' => null,

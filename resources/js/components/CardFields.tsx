@@ -110,7 +110,7 @@ export function ComponentValue({ c }: { c: CardComponent }) {
     if (c.hidden) {
         body = (
             <span className="inline-flex items-center gap-1.5 text-slate-500">
-                <Lock className="size-3.5" /> {c.hidden === 'expired' ? 'Rahasia, disembunyikan setelah tahap selesai' : 'Rahasia, hanya untuk tim penerima'}
+                <Lock className="size-3.5" /> {c.hidden === 'expired' ? 'Rahasia, disembunyikan setelah langkahnya selesai' : 'Rahasia, hanya untuk tim penerima'}
             </span>
         );
     }

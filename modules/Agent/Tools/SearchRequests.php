@@ -34,9 +34,9 @@ class SearchRequests extends Tool
         $w = self::text($args, 'kata');
         $status = self::text($args, 'status');
         $q = $c->requests()
-            ->when($w !== '', fn ($q) => $q->where(fn ($x) => $x->where('title', 'like', self::like($w))->orWhere('ticket_no', 'like', self::like($w))
-                ->orWhereHas('opd', fn ($o) => $o->where('name', 'like', self::like($w))->orWhere('short', 'like', self::like($w)))
-                ->orWhereHas('service', fn ($s) => $s->where('name', 'like', self::like($w)))))
+            ->when($w !== '', fn ($q) => $q->where(fn ($x) => $x->whereLike('title', self::like($w))->orWhereLike('ticket_no', self::like($w))
+                ->orWhereHas('opd', fn ($o) => $o->whereLike('name', self::like($w))->orWhereLike('short', self::like($w)))
+                ->orWhereHas('service', fn ($s) => $s->whereLike('name', self::like($w)))))
             ->when($status === 'berjalan', fn ($q) => $q->whereNotIn('status', ServiceRequest::CLOSED))
             ->when($status !== '' && $status !== 'berjalan', fn ($q) => $q->where('status', $status));
 

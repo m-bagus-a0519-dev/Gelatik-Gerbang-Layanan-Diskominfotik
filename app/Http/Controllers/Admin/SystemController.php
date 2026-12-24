@@ -48,7 +48,7 @@ class SystemController extends Controller
     {
         $q = Activity::with(['user', 'request'])->orderByDesc('id');
         if ($s = $request->input('q')) {
-            $q->where('description', 'like', "%{$s}%");
+            $q->whereLike('description', "%{$s}%");
         }
 
         return Inertia::render('Admin/Audit', [

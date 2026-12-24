@@ -40,7 +40,7 @@ export function initialCardValues(cards: SubmissionCard[]): Record<string, Recor
  * Pemeriksaan awal sebelum pindah langkah. Server tetap memeriksa ulang (SubmitServiceRequest);
  * ini hanya supaya OPD tahu kekurangannya lebih cepat. Mengembalikan peta galat (kosong = lolos).
  */
-export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number, ItemDef>, cards: SubmissionCard[]): Record<string, string> {
+export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number, ItemDef>, cards: SubmissionCard[], requireItems = false): Record<string, string> {
     const e: Record<string, string> = {};
     if (key === 'surat' && d.letter) {
         const l = d.letter;
@@ -53,6 +53,7 @@ export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number
     }
     if (key === 'kartu' && !d.title.trim()) e.title = 'Beri judul permohonan.';
     if (key === 'item') {
+        if (requireItems && !d.items.length) e.items = 'Pilih minimal satu kebutuhan.';
         d.items.forEach((c) => itemById[c.package_item_id]?.fields.forEach((f) => {
             if (f.required && !c.data[f.key]) e[`item.${c.uid}.${f.key}`] = `${f.label} wajib diisi.`;
         }));

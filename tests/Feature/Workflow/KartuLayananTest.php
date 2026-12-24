@@ -165,7 +165,7 @@ class KartuLayananTest extends WorkflowTestCase
         $msgs = array_column(DefinitionValidator::errors((new DefinitionValidator)->validate($bad)), 'message');
         $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'dibuka otomatis')));
         $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'Tandai sebagai rahasia')));
-        $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'tidak punya tahap di alur ini (SANDI)')));
+        $this->assertTrue(collect($msgs)->contains(fn ($m) => str_contains($m, 'tidak punya langkah di alur ini (SANDI)')));
 
         $warn = $def;
         $warn['phases'][1]['service_cards'][0]['components'] = array_values(array_filter($warn['phases'][1]['service_cards'][0]['components'], fn ($c) => $c['key'] !== 'skenario'));
@@ -185,9 +185,9 @@ class KartuLayananTest extends WorkflowTestCase
         $this->assertSame($svc->activeVersion->definition['phases'][1]['service_cards'], $draft->fresh()->definition['phases'][1]['service_cards']);
 
         $broken = $draft->definition;
-        $broken['phases'][0]['service_cards'][0]['components'][0]['accept'] = ['EXE'];
+        $broken['flow']['nodes'][0]['form']['components'][0]['accept'] = ['EXE'];
         $this->actingAs($admin)->put("/penyusun/{$svc->id}/versi/{$draft->id}", ['definition' => $broken, 'service' => ['name' => $svc->name]])
-            ->assertSessionHasErrors('definition.phases.0.service_cards.0.components.0.accept.0');
+            ->assertSessionHasErrors('definition.flow.nodes.0.form.components.0.accept.0');
     }
 
     public function test_sumber_katalog_aplikasi_opd(): void

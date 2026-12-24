@@ -86,7 +86,7 @@ class Access
 
         $stageTeamIds = $target->relationLoaded('stages')
             ? $target->stages->pluck('team_id')->unique()->all()
-            : $target->stages()->distinct()->pluck('team_id')->all();
+            : $target->stages()->reorder()->distinct()->pluck('team_id')->all();
 
         return array_intersect($stageTeamIds, $allowed) !== [];
     }
@@ -94,16 +94,24 @@ class Access
     /** Daftar tim pada satu permohonan yang boleh ditegur/ditanyai oleh pengguna. */
     public static function inquirableTeamsFor(User $u, ServiceRequest $r): array
     {
-        if (! self::canInquire($u)) {
-            return [];
-        }
-        $teams = $r->stages->pluck('team')->filter()->unique('id');
-        if (! $u->hasRole(Role::Pimpinan, Role::Superadmin) && ! $u->hasAllTeamSupervision()) {
-            $allowed = $u->inquirableTeamIds();
-            $teams = $teams->filter(fn ($t) => in_array($t->id, $allowed, true));
+        return self::teamsWithin($r, self::inquiryReach($u));
+    }
+
+    /** ID tim yang boleh ditegur pengguna; null = semua tim. Untuk daftar, hitung sekali lalu pakai teamsWithin per baris. */
+    public static function inquiryReach(User $u): ?array
+    {
+        if ($u->hasRole(Role::Pimpinan, Role::Superadmin) || $u->hasAllTeamSupervision()) {
+            return null;
         }
 
-        return $teams->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values()->all();
+        return self::canInquire($u) ? $u->inquirableTeamIds() : [];
+    }
+
+    public static function teamsWithin(ServiceRequest $r, ?array $reach): array
+    {
+        return $r->stages->pluck('team')->filter()->unique('id')
+            ->filter(fn ($t) => $reach === null || in_array($t->id, $reach, true))
+            ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values()->all();
     }
 
     /**

@@ -8,7 +8,7 @@ import type { InquiryData } from './types';
 
 /** Tab "Pimpinan": pertanyaan/teguran pimpinan dan jawaban tim. Tim yang dituju bisa menjawab di tempat. */
 export function InquiryList({ inquiries }: { inquiries: InquiryData[] }) {
-    if (!inquiries.length) return <EmptyState title="Belum ada pertanyaan pimpinan">Pimpinan bisa mengirim pertanyaan atau teguran bila ada tahap yang tertunda.</EmptyState>;
+    if (!inquiries.length) return <EmptyState title="Belum ada pertanyaan pimpinan">Pimpinan bisa mengirim pertanyaan atau teguran bila ada langkah yang tertunda.</EmptyState>;
     return <div className="space-y-4">{inquiries.map((q) => <InquiryRow key={q.id} q={q} />)}</div>;
 }
 

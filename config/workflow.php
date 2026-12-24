@@ -7,7 +7,8 @@
 return [
 
     // Awalan nomor tiket: {prefix}-{yymm}-{0001}
-    'ticket_prefix' => 'SPBE',
+    // Awalan nomor tiket: singkatan instansi, bukan nama portal. Superadmin bisa menggantinya di Identitas portal.
+    'ticket_prefix' => 'KOMINFOTIK',
 
     // Permohonan tanpa perubahan lebih dari N hari tampil di "Lama tidak bergerak" (sampai ada SLA resmi)
     'stalled_days' => 3,

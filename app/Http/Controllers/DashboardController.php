@@ -29,25 +29,24 @@ class DashboardController extends Controller
         $with = ['service', 'opd', 'phases', 'stages.team', 'version'];
 
         if ($u->role === Role::Opd) {
-            // Eager-load kartu permintaan terbuka sekaligus (menghindari kueri N+1 per permohonan).
-            $requests = ServiceRequest::visibleTo($u)
-                ->with([...$with, 'cards' => fn ($q) => $q->with('stage.team')->where('kind', 'request')->where('status', 'open')])
-                ->latest('updated_at')
-                ->get();
-            $needAction = $requests->filter(fn ($r) => $r->cards->isNotEmpty());
+            // Admin OPD bisa punya ratusan permohonan: angkanya dihitung basis data, yang dimuat hanya yang tampil.
+            $mine = ServiceRequest::visibleTo($u);
+            $openCards = fn ($q) => $q->where('kind', 'request')->where('status', 'open');
+            $waiting = (clone $mine)->whereHas('cards', $openCards);
+            $counts = (clone $mine)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
             return Inertia::render('Dashboard/Opd', [
                 'stats' => [
-                    'active' => $requests->whereNotIn('status', ServiceRequest::CLOSED)->where('status', '!=', 'draft')->count(),
-                    'action' => $needAction->count(),
-                    'done' => $requests->where('status', 'selesai')->count(),
+                    'active' => (int) $counts->except([...ServiceRequest::CLOSED, 'draft'])->sum(),
+                    'action' => (clone $waiting)->count(),
+                    'done' => (int) ($counts['selesai'] ?? 0),
                 ],
                 // Keputusan UI/UX 16 Des: kartu "Menunggu Anda" menyebut siapa meminta apa, sejak kapan.
-                'needAction' => $needAction->take(5)->map(fn ($r) => RequestPresenter::summary($r) + [
+                'needAction' => (clone $waiting)->with([...$with, 'cards' => fn ($q) => $openCards($q)->with('stage.team')])->latest('updated_at')->limit(5)->get()->map(fn ($r) => RequestPresenter::summary($r) + [
                     'asks' => $r->cards
                         ->map(fn ($c) => ['title' => $c->title, 'team' => $c->stage?->team?->name, 'since' => $c->created_at->toIso8601String()])->values(),
                 ])->values(),
-                'recent' => $requests->take(6)->map(fn ($r) => RequestPresenter::summary($r) + ['estimate' => StageStats::remainingLabel($r)])->values(),
+                'recent' => (clone $mine)->with($with)->latest('updated_at')->limit(6)->get()->map(fn ($r) => RequestPresenter::summary($r) + ['estimate' => StageStats::remainingLabel($r)])->values(),
                 'intakes' => Intakes::waitingFor($u),
                 'announcements' => $this->opdAnnouncements($u),
                 'services' => Service::where('is_active', true)->whereNotNull('active_version_id')->orderByDesc('featured')->orderBy('featured_order')->orderBy('name')->get(['id', 'code', 'name', 'icon', 'category', 'description', 'estimate_label', 'is_fast']),
@@ -96,8 +95,7 @@ class DashboardController extends Controller
                 'waiting' => $waiting];
         });
 
-        $stalled = (clone $visible)->with($with)->whereNotIn('status', array_merge(ServiceRequest::CLOSED, ['draft']))
-            ->oldest('updated_at')->get()->filter(fn (ServiceRequest $r) => StageStats::isStalled($r))->take(5);
+        $stalled = StageStats::stalled((clone $visible)->with($with)->oldest('updated_at')->orderBy('id'))->take(5)->collect();
 
         $inquiries = Inquiry::with(['request', 'sender', 'team'])->whereNull('answer')
             ->when($u->role === Role::Pegawai, fn ($q) => $q->where(fn ($w) => $w->whereIn('team_id', $u->teamScopeIds() ?: [0])

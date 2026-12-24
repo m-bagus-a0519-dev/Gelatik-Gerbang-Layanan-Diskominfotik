@@ -89,7 +89,7 @@ final class SupervisorDashboard
 
         // Pita khusus Layanan Darurat yang sedang aktif (langsung tampil tanpa menunggu 3 hari).
         $emergencies = $scopeReq(ServiceRequest::with(['service', 'opd', 'stages.team']))
-            ->where('verification_mode', 'auto')
+            ->whereHas('version', fn ($q) => $q->where('definition->verification_mode', 'auto'))
             ->whereNotIn('status', ServiceRequest::CLOSED)
             ->latest('submitted_at')
             ->limit(4)
@@ -121,10 +121,12 @@ final class SupervisorDashboard
             ->values();
 
         $stalledCount = $activeCandidates->count();
-        $attention = $activeCandidates->take(12)->map(function (ServiceRequest $r) use ($u) {
+        $reach = Access::inquiryReach($u);
+        $attention = $activeCandidates->take(12)->map(function (ServiceRequest $r) use ($reach) {
             $active = StageStats::mostStalledStage($r) ?? $r->stages->first(fn ($s) => $s->isActive());
             $limit = StageStats::stallDaysFor($r, $active);
             $openInq = $r->inquiries->first();
+            $teams = Access::teamsWithin($r, $reach);
 
             return [
                 'id' => $r->id,
@@ -141,8 +143,8 @@ final class SupervisorDashboard
                 'stall_limit' => $limit,
                 'has_open_inquiry' => $openInq !== null,
                 'last_inquiry_at' => $openInq?->created_at?->toIso8601String(),
-                'can_inquire' => Access::canInquire($u, $r),
-                'inquiry_teams' => Access::inquirableTeamsFor($u, $r),
+                'can_inquire' => $teams !== [],
+                'inquiry_teams' => $teams,
             ];
         })->values()->all();
 

@@ -70,7 +70,7 @@ class ApplyFormPresenter
 
         return [
             'service' => ['id' => $service->id, 'code' => $service->code, 'name' => $service->name, 'description' => $service->description, 'icon' => $service->icon,
-                'emergency' => $def->verificationMode() === 'auto',
+                'emergency' => $def->verificationMode() === 'auto', 'require_items' => $groups && $service->require_items,
                 'phases' => collect($def->phases())->map(fn ($p) => ['name' => $p['name'], 'opened_by' => $p['opened_by'] ?? 'auto', 'result_label' => $p['result_label'] ?? null])],
             'itemGroups' => $groups,
             'cards' => self::forOpd(self::submissionCards($def, $first), $u, $opd),
