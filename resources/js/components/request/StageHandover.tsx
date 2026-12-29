@@ -1,17 +1,17 @@
 import { ArrowDownToLine, FileText, Link2 } from 'lucide-react';
-import { fileSize } from '@/lib/utils';
+import { cn, fileSize } from '@/lib/utils';
 import type { OutputData, StageData } from './types';
 
 /**
  * Serah terima antartim di satu tahap (Fitur baris 36): keluaran yang dilampirkan tahap ini dan masukan dari tim lain
  * yang dibutuhkan paketnya. Masukan yang belum dikirim tim penghasilnya ditandai.
  */
-export function StageHandover({ s }: { s: StageData }) {
+export function StageHandover({ s, className = 'mt-2 ml-5' }: { s: StageData; className?: string }) {
     const outputs = s.outputs ?? [];
     const needs = s.needs ?? [];
     if (!outputs.length && !needs.length) return null;
     return (
-        <div className="mt-2 ml-5 space-y-2">
+        <div className={cn('space-y-2', className)}>
             {needs.length > 0 && (
                 <div className="rounded-lg bg-violet-50/50 px-3 py-2 ring-1 ring-violet-100">
                     <p className="mb-1 text-xs font-semibold text-violet-900">Bahan masuk dari tim lain</p>

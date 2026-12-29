@@ -115,6 +115,7 @@ class RequestPresenter
                 // Keluaran tahap ini dan keluaran tim lain yang dibutuhkan paketnya (serah terima antartim), hanya internal.
                 'outputs' => $isOpd ? [] : OutputPresenter::ofStage($r, $s),
                 'needs' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::needs($r, $s),
+                'notes' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::notes($r, $s),
                 'opd_wait_seconds' => $s->opd_wait_seconds + ($s->waiting_since ? WorkingDays::seconds($s->waiting_since, now()) : 0),
             ];
         })->values();

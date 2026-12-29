@@ -46,4 +46,23 @@ final class OutputPresenter
 
         return $out;
     }
+
+    /** Catatan dari semua langkah yang sudah selesai sebelum tahap ini di jalurnya (Verifikasi dan tim): [{from, team, note}]. */
+    public static function notes(ServiceRequest $r, RequestStage $s): array
+    {
+        $stages = $r->stages->where('phase_key', $s->phase_key)->keyBy('stage_key');
+        $seen = [];
+        $queue = $s->after ?? [];
+        while ($queue) {
+            $key = array_shift($queue);
+            if (isset($seen[$key]) || ! isset($stages[$key])) {
+                continue;
+            }
+            $seen[$key] = $stages[$key];
+            array_push($queue, ...($stages[$key]->after ?? []));
+        }
+
+        return collect($seen)->filter(fn ($x) => $x->status === 'done' && filled($x->handover_note))
+            ->map(fn ($x) => ['from' => $x->name, 'team' => $x->team->name, 'note' => $x->handover_note])->values()->all();
+    }
 }

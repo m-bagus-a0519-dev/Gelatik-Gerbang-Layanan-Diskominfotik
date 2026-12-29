@@ -30,6 +30,7 @@ export interface StageData {
     /** Keluaran yang dilampirkan tahap ini; masukan dari tim lain yang dibutuhkan paketnya (internal saja). */
     outputs?: OutputData[];
     needs?: { ref: string; label: string; package: string; outputs: OutputData[] }[];
+    notes?: { from: string; team: string; note: string }[];
     /** Total waktu menunggu OPD (detik), tidak dihitung sebagai waktu tim. */
     opd_wait_seconds?: number;
 }
