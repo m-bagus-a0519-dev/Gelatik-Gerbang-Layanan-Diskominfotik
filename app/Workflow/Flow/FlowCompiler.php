@@ -6,8 +6,8 @@ use App\Models\Package;
 use Illuminate\Support\Collection;
 
 /**
- * Penerjemah gambar alur menjadi definisi mesin: bagian antar kotak OPD gerbang → fase, kotak tim & Verifikasi tengah → tahap tim,
- * kotak OPD cabang → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan.
+ * Penerjemah gambar alur menjadi definisi mesin: bagian antar kotak OPD pembuka fase → fase, kotak tim & Verifikasi tengah → tahap tim,
+ * kotak OPD lain → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan.
  */
 final class FlowCompiler
 {
@@ -111,6 +111,8 @@ final class FlowCompiler
             'after' => $this->afterFor($id, $seg),
             // Kiriman tim sebelumnya terbawa sepanjang jalur (docs/28 R4), tanpa rujukan nama data.
             'reads' => [],
+            // Formulir tugas "saat langkah mulai" sudah ditanyakan di formulir OPD, tidak muncul lagi (docs/28 R0).
+            'asked_up_front' => true,
         ];
         if (! empty($node['optional'])) {
             $stage += ['optional' => true, 'optional_hint' => $node['optional_hint'] ?? ''] + array_filter(['optional_field' => $node['optional_field'] ?? null]);
@@ -122,7 +124,7 @@ final class FlowCompiler
         return $stage;
     }
 
-    /** Kotak OPD di satu cabang (docs/09 poin 1): langkah tipe "opd" di fase yang sama, hanya menahan cabangnya. */
+    /** Kotak OPD di tengah alur (docs/28 R10): langkah tipe "opd" di fase yang sama, hanya menahan langkah sesudahnya. */
     private function opdStage(string $id, array $seg): array
     {
         $node = $this->graph->nodes[$id];
@@ -134,7 +136,7 @@ final class FlowCompiler
             'name' => $title,
             'after' => $this->afterFor($id, $seg),
             'form' => [
-                'key' => 'f_'.$id,
+                'key' => ($node['form']['key'] ?? null) ?: 'f_'.$id,
                 'title' => trim($node['form']['title'] ?? '') ?: $title,
                 'description' => $node['form']['description'] ?? ($node['description'] ?? null),
                 'components' => $comps,

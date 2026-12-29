@@ -14,7 +14,7 @@ export function CardsTab({ cards, onChange, templates, team, otherCards = [], re
     const [sel, setSel] = useState(0);
     const [copying, setCopying] = useState(false);
     const card = cards[sel];
-    const add = () => { onChange([...cards, { title: 'Kartu baru', kind: 'request', show_when: 'stage_start', components: [] }]); setSel(cards.length); };
+    const add = () => { onChange([...cards, { title: 'Kartu baru', kind: 'request', show_when: 'manual', components: [] }]); setSel(cards.length); };
     return (
         <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[240px_minmax(0,1fr)_380px]">
             <div className="space-y-2">

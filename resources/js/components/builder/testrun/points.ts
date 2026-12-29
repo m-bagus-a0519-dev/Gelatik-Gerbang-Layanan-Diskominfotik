@@ -30,7 +30,7 @@ export function pointFor(def: Definition, teams: TeamInfo[], nodeId: string, vie
     const itemNames = (p: PhaseDef) => (p.items === undefined ? (pi === 0 ? def.phases.flatMap((x) => x.stages) : []) .flatMap((s) => pkgs[s.package]?.item_list ?? []).map((i) => i.name)
         : Object.values(pkgs).flatMap((pk) => pk.item_list).filter((i) => p.items!.includes(i.id)).map((i) => i.name));
     const serviceCards = (p: PhaseDef): PointCard[] => (p.service_cards ?? []).map((c) => ({ card: { title: c.title, description: c.description, kind: 'request', show_when: 'submission', components: c.components }, team: SERVICE }));
-    const pkgCards = (st: StageDef, when: string[]): PointCard[] => (pkgs[st.package]?.cards ?? []).filter((c) => when.includes(c.show_when))
+    const pkgCards = (st: StageDef, when: string[]): PointCard[] => (pkgs[st.package]?.cards ?? []).filter((c) => when.includes(c.show_when) && !(st.asked_up_front && c.show_when === 'stage_start' && c.kind === 'request'))
         .map((c) => ({ card: { ...c, kind: c.kind as CardDef['kind'] }, team: { name: teamOf(st.team)?.name ?? st.team, color: teamOf(st.team)?.color ?? 'slate' },
             note: c.show_when !== 'complete' && covers(fields, c.components) ? 'Tidak muncul: isian wajibnya sudah dari kartu layanan' : undefined }));
     const verTeam = 'Tim Verifikasi';

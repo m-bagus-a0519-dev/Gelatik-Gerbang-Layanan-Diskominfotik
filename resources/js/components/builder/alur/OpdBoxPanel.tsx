@@ -23,17 +23,18 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
     // Item milik bagian lain tetap tampil bila sudah ditawarkan di sini (mis. ditanyakan sekarang, dikerjakan di bagian berikutnya).
     const elsewhere = flow.nodes.flatMap((b) => teams.find((t) => t.code === b.team)?.packages.find((p) => p.code === b.package)?.item_list ?? []).filter((i) => box.items?.includes(i.id));
     const items = [...tasks.flatMap((t) => t.pkg?.item_list ?? []), ...elsewhere].filter((i, n, all) => all.findIndex((x) => x.id === i.id) === n);
-    const autoForms = tasks.flatMap((t) => (t.pkg?.cards ?? []).filter((c) => c.show_when === 'submission' || c.show_when === 'stage_start').map((c) => `${c.title} (${t.team?.name})`));
+    const autoForms = tasks.flatMap((t) => (t.pkg?.cards ?? []).filter((c) => c.show_when === 'submission').map((c) => `${c.title} (${t.team?.name})`));
     const chosenTeams = flow.nodes.filter((b) => b.kind === 'team').map((b) => ({ code: b.team!, name: teams.find((t) => t.code === b.team)?.name ?? b.team! }))
         .filter((t, n, all) => all.findIndex((x) => x.code === t.code) === n);
     const form: FormDef = box.form ?? { components: [] };
     const later: FormDef = box.later ?? { components: [] };
-    const canAuto = box.kind === 'opd' && (box.auto || analysis.opd_roles?.[box.id] !== 'branch');
+    // Versi terbit lama belum menyimpan pilihannya; perannya dibaca dari hasil pemeriksaan server.
+    const newPhase = box.kind === 'opd' && (!!box.new_phase || (readOnly && analysis.opd_roles?.[box.id] === 'gate'));
 
     return (
         <>
             <PanelHeader context="Kotak OPD" title={boxTitle(box)} />
-            {canAuto && (
+            {newPhase && (
                 <PanelSection title="Sesudah hasil sebelumnya dikirim">
                     <fieldset disabled={readOnly}>
                         <Checkbox label="Langsung lanjut tanpa menunggu OPD" description="OPD tetap menerima hasil sampai di sini, lalu tim berikutnya langsung bekerja. Tidak ada formulir yang diisi." checked={!!box.auto} onChange={(v) => onChange({ auto: v || undefined })} />
@@ -46,7 +47,7 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
                     <TeamTexts from={box.id} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
                 </PanelSection>
             )}
-            {!box.auto && <PanelSection title={box.kind === 'start' ? 'Formulir pengajuan' : 'Formulir saat OPD melanjutkan'}>
+            {!box.auto && <PanelSection title={box.kind === 'start' ? 'Formulir pengajuan' : newPhase ? 'Formulir saat OPD melanjutkan' : 'Data yang diminta dari OPD'}>
                 <FormEditor form={form} templates={templates} teams={chosenTeams} checkable={!!segment?.checked} taken={later.components.map((c) => c.key)} readOnly={readOnly} onChange={(f) => onChange({ form: f })} />
             </PanelSection>}
             {!!later.components.length && (
@@ -57,15 +58,19 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
             <details className="border-t border-slate-100 px-4 py-3">
                 <summary className="cursor-pointer text-sm font-medium text-brand-700">Lanjutan</summary>
                 <fieldset disabled={readOnly} className="mt-3 space-y-3">
-                    <Field label="Nama bagian sesudah kotak ini" hint="Tampil di perjalanan permohonan"><Input value={box.phase_name ?? ''} placeholder={box.kind === 'start' ? 'Pengajuan' : box.title || 'Lanjutan'} onChange={(e) => onChange({ phase_name: e.target.value || undefined })} /></Field>
+                    {box.kind === 'opd' && (
+                        <Checkbox label="Layanan dengan banyak fase" checked={newPhase} onChange={(v) => onChange({ new_phase: v || undefined, ...(v ? {} : { auto: undefined }) })}
+                            description="Hasil sampai di sini dikirim dulu ke OPD, lalu fase baru dimulai dari kotak ini. Harus ada Tim Verifikasi tepat sebelum kotak ini. Matikan bila hanya perlu meminta data." />
+                    )}
+                    {(box.kind === 'start' || newPhase) && <Field label="Nama bagian sesudah kotak ini" hint="Tampil di perjalanan permohonan"><Input value={box.phase_name ?? ''} placeholder={box.kind === 'start' ? 'Pengajuan' : box.title || 'Lanjutan'} onChange={(e) => onChange({ phase_name: e.target.value || undefined })} /></Field>}
                     {box.kind === 'opd' && !box.auto && (
                         <>
-                            <Field label="Judul ajakan ke OPD"><Input value={box.title ?? ''} placeholder="Lanjutkan permohonan" onChange={(e) => onChange({ title: e.target.value })} /></Field>
+                            <Field label="Judul ajakan ke OPD"><Input value={box.title ?? ''} placeholder={newPhase ? 'Lanjutkan permohonan' : 'Tunggu data OPD'} onChange={(e) => onChange({ title: e.target.value })} /></Field>
                             <Field label="Penjelasan"><Textarea rows={2} value={box.description ?? ''} onChange={(e) => onChange({ description: e.target.value })} /></Field>
                             <Field label="Batas waktu OPD (hari)"><Input type="number" min={1} value={box.wait?.deadline_days ?? ''} onChange={(e) => onChange({ wait: e.target.value ? { ...box.wait, deadline_days: Number(e.target.value) } : undefined })} /></Field>
                         </>
                     )}
-                    {box.kind === 'opd' && <ResultSettings box={box} inventoryStatuses={inventoryStatuses} onChange={onChange} />}
+                    {newPhase && <ResultSettings box={box} inventoryStatuses={inventoryStatuses} onChange={onChange} />}
                     {!!autoForms.length && (
                         <div className="space-y-1">
                             <p className="text-xs font-semibold text-slate-600">Formulir dari tugas tim (muncul sendiri)</p>

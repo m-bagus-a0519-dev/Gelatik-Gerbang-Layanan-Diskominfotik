@@ -182,7 +182,9 @@ class KartuLayananTest extends WorkflowTestCase
         $draft = $svc->versions()->where('status', 'draft')->firstOrFail();
         $this->actingAs($admin)->put("/penyusun/{$svc->id}/versi/{$draft->id}", ['definition' => $draft->definition, 'layout' => null, 'service' => ['name' => $svc->name]])
             ->assertSessionHasNoErrors();
-        $this->assertSame($svc->activeVersion->definition['phases'][1]['service_cards'], $draft->fresh()->definition['phases'][1]['service_cards']);
+        [$old, $new] = [$svc->activeVersion->definition['phases'][1]['service_cards'], $draft->fresh()->definition['phases'][1]['service_cards']];
+        $new[0]['components'] = array_slice($new[0]['components'], 0, count($old[0]['components'])); // sisanya dari formulir tugas tim
+        $this->assertSame($old, $new);
 
         $broken = $draft->definition;
         $broken['flow']['nodes'][0]['form']['components'][0]['accept'] = ['EXE'];

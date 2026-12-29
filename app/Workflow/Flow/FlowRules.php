@@ -38,12 +38,16 @@ final class FlowRules
                 $issues[] = ['node' => (string) $id, 'level' => 'warning', 'message' => 'Layanan darurat: pemeriksaan berkas di awal dilewati, tim langsung bekerja.'];
             }
         }
+        $results = array_column($graph->segments, 'result', 'close');
         foreach ($graph->ofKind('opd') as $id) {
+            if ($graph->isGateOpd($id) && $graph->prevOf($id) !== [$results[$id] ?? null]) {
+                $issues[] = ['node' => $id, 'message' => 'Kotak ini membuka fase baru, jadi hasil fase sebelumnya harus lewat Tim Verifikasi. Taruh kotak Tim Verifikasi tepat sebelum kotak ini, atau matikan "Layanan dengan banyak fase".'];
+            }
             if (empty($graph->nodes[$id]['auto'])) {
                 continue;
             }
-            if (($graph->opdRoles[$id] ?? null) === 'branch') {
-                $issues[] = ['node' => $id, 'message' => 'Lanjut otomatis hanya bisa untuk kotak OPD yang menjeda seluruh alur. Hapus kotak ini atau matikan pilihannya.'];
+            if (! $graph->isGateOpd($id)) {
+                $issues[] = ['node' => $id, 'message' => 'Lanjut otomatis hanya bisa untuk kotak OPD yang membuka fase baru. Hapus kotak ini atau nyalakan "Layanan dengan banyak fase".'];
             } elseif (! empty($graph->nodes[$id]['form']['components'])) {
                 $issues[] = ['node' => $id, 'level' => 'warning', 'message' => 'Kotak ini lanjut otomatis, jadi formulirnya tidak ditampilkan ke OPD.'];
             }

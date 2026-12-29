@@ -68,7 +68,7 @@ class StageScheduler
         return false;
     }
 
-    /** Tahap cabang OPD (docs/09 poin 1): langsung masuk waiting_opd dan tampilkan formulirnya ke OPD. */
+    /** Tahap minta data OPD (docs/28 R10): langsung masuk waiting_opd dan tampilkan formulirnya ke OPD. */
     private function openOpdStage(ServiceRequest $r, RequestStage $s): void
     {
         $def = Definition::of($r->version)->stageDef($s->phase_key, $s->stage_key) ?? [];

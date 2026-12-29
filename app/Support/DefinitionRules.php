@@ -26,7 +26,7 @@ final class DefinitionRules
         $rules += $flow
             ? ['definition.flow.nodes' => 'required|array|max:60', 'definition.flow.nodes.*.id' => 'required|alpha_dash|max:30',
                 'definition.flow.nodes.*.kind' => 'required|in:start,opd,end,team,verif', 'definition.flow.edges' => 'nullable|array|max:200',
-                'definition.flow.emergency' => 'nullable|boolean', 'definition.flow.nodes.*.form.key' => 'nullable|alpha_dash|max:60', 'definition.flow.nodes.*.auto' => 'nullable|boolean', 'definition.flow.nodes.*.phase_name' => 'nullable|string|max:120',
+                'definition.flow.emergency' => 'nullable|boolean', 'definition.flow.nodes.*.form.key' => 'nullable|alpha_dash|max:60', 'definition.flow.nodes.*.auto' => 'nullable|boolean', 'definition.flow.nodes.*.new_phase' => 'nullable|boolean', 'definition.flow.front_forms' => 'nullable|boolean', 'definition.flow.nodes.*.phase_name' => 'nullable|string|max:120',
                 'definition.flow.notes' => 'nullable|array|max:20', 'definition.flow.notes.*.text' => 'nullable|string|max:500']
             : ['definition.phases' => 'required|array|min:1', 'definition.phases.*.items' => 'nullable|array', 'definition.phases.*.items.*' => 'integer',
                 'definition.phases.*.service_cards' => 'nullable|array', 'definition.phases.*.service_cards.*.key' => 'required|alpha_dash|max:60',

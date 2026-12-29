@@ -92,7 +92,7 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
             : b.kind === 'verif' ? (role === 'check' ? 'Periksa berkas' : role === 'result' ? 'Susun hasil akhir' : role === 'team' ? (pkg?.name ?? 'Tugas tim (pilih…)') : 'Sambungkan dulu')
             : b.kind === 'end' ? 'Hasil akhir'
             : b.kind === 'opd' && b.auto ? 'Hasil dikirim, langsung lanjut'
-            : b.kind === 'opd' ? (opdRole === 'branch' ? `Tunggu OPD di cabang · ${b.form?.components.length ?? 0} isian` : opdRole === 'gate' ? `Jeda seluruh alur · ${b.form?.components.length ?? 0} isian` : `${b.form?.components.length ?? 0} isian`)
+            : b.kind === 'opd' ? `${opdRole === 'gate' ? 'Buka fase baru' : 'Minta data'} · ${b.form?.components.length ?? 0} isian`
             : `${b.form?.components.length ?? 0} isian`;
         const hasBlockingIssue = issues.some((i) => i.node === b.id && i.level !== 'warning');
         return {

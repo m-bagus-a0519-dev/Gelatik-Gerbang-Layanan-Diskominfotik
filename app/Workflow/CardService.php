@@ -102,6 +102,10 @@ class CardService
         if ($showWhen !== 'stage_start') {
             return $cards;
         }
+        // Layanan yang disusun sekarang menanyakan semuanya di formulir OPD (docs/28 R0); versi terbit lama tetap memunculkannya.
+        if (! empty($def->stageDef($s->phase_key, $s->stage_key)['asked_up_front'])) {
+            return $cards->where('kind', '!=', 'request')->values();
+        }
         $fields = $def->fieldsUpTo($s->phase_key);
 
         return $cards->reject(fn (Card $c) => ServiceCards::covers($fields, $c->components ?? []))->values();

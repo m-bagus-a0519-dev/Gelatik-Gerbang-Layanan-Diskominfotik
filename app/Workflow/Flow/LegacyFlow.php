@@ -67,6 +67,9 @@ final class LegacyFlow
     private function opdBox(string $id, int $i, array $p): array
     {
         $box = ['id' => $id, 'kind' => $i === 0 ? 'start' : 'opd', 'phase_name' => $p['name'] ?? ''];
+        if ($i > 0) {
+            $box['new_phase'] = true; // layanan lama berfase tetap berganti fase seperti semula (docs/28 R10)
+        }
         if ($i > 0 && ($p['opened_by'] ?? 'auto') !== 'opd') {
             $box['auto'] = true;
         } elseif ($i > 0) {

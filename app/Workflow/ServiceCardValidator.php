@@ -127,7 +127,7 @@ class ServiceCardValidator
         $issues = [];
         foreach ($phase['stages'] ?? [] as $st) {
             foreach ($packages[$st['package'] ?? '']?->cards ?? [] as $card) {
-                if (! in_array($card->show_when, ['submission', 'stage_start'], true) || $card->kind !== 'request' || ServiceCards::covers($fields, $card->components ?? [])) {
+                if (! in_array($card->show_when, empty($st['asked_up_front']) ? ['submission', 'stage_start'] : ['submission'], true) || $card->kind !== 'request' || ServiceCards::covers($fields, $card->components ?? [])) {
                     continue;
                 }
                 $comps = $card->components ?? [];

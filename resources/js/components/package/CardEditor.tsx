@@ -27,7 +27,7 @@ export function CardEditor({ card, templates, onChange, onRemove }: { card: Card
                 </Field>
                 <Field label="Kapan tampil">
                     <Select value={card.show_when} onChange={(e) => onChange({ show_when: e.target.value })}>
-                        {Object.entries(showWhenLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                        {Object.entries(showWhenLabel).filter(([k]) => k !== 'stage_start' || card.kind === 'info' || card.show_when === k).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </Select>
                 </Field>
                 <Field label="Penjelasan untuk OPD" className="xl:col-span-2"><Textarea rows={2} value={card.description ?? ''} onChange={(e) => onChange({ description: e.target.value })} /></Field>

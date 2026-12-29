@@ -40,7 +40,7 @@ export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, cha
                         { value: 'darurat', label: 'Darurat', description: 'Berkas tidak diperiksa dulu. Tim langsung bekerja dan semua langkah opsional ikut dijalankan.' },
                     ]} />
                 </div>
-                <p className="text-xs text-slate-500">Layanan besar yang perlu OPD melanjutkan di tengah jalan cukup menaruh kotak OPD di tengah alur nanti.</p>
+                <p className="text-xs text-slate-500">Bila perlu meminta data lagi ke OPD di tengah jalan, taruh kotak OPD di tengah alur nanti.</p>
             </fieldset>
             <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                 <h3 className="mb-1 font-semibold text-slate-900">Jalur pengajuan dan batas waktu</h3>

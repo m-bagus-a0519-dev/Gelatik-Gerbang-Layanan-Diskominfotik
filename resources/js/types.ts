@@ -90,6 +90,8 @@ export interface StageDef {
     key: string; team: string; package: string; name: string; optional?: boolean; optional_hint?: string; after?: string[];
     /** Tahap opsional yang mengikuti isian ya/tidak kartu layanan: "kunciKartu.kunciIsian". */
     optional_field?: string | null;
+    /** Disusun sejak docs/28 R0: formulir tugas "saat langkah mulai" tidak muncul sendiri lagi. */
+    asked_up_front?: boolean;
 }
 export interface PhaseDef {
     key: string; name: string; opened_by: 'submission' | 'opd' | 'auto';

@@ -26,9 +26,22 @@ final class PenyusunAlurTest extends TestCase
         Container::setInstance(null);
     }
 
-    public function test_kotak_opd_di_tengah_membagi_alur_dan_verifikasi_hanya_bila_digambar(): void
+    /** docs/28 R10: tanpa pilihan "Layanan dengan banyak fase", kotak OPD di jalur tunggal hanya meminta data. */
+    public function test_kotak_opd_di_tengah_tetap_satu_fase(): void
     {
-        $g = $this->graph(['v1' => 'verif', 't1' => 'team', 't2' => 'team', 'v2' => 'verif', 'o1' => 'opd', 't3' => 'team'],
+        $g = $this->graph(['t1' => 'team', 'o1' => 'opd', 't2' => 'team', 'v1' => 'verif'], ['start>t1', 't1>o1', 'o1>t2', 't2>v1']);
+        $this->assertSame([], $g->errors);
+        $phases = $this->compile($g);
+        $this->assertCount(1, $phases);
+        $this->assertArrayNotHasKey('closing', $phases[0]);
+        $stages = array_column($phases[0]['stages'], null, 'key');
+        $this->assertSame('opd', $stages['o1']['type']);
+        $this->assertSame([['t1'], ['o1']], [$stages['o1']['after'], $stages['t2']['after']]);
+    }
+
+    public function test_pilihan_banyak_fase_membagi_alur_dan_verifikasi_hanya_bila_digambar(): void
+    {
+        $g = $this->graph(['v1' => 'verif', 't1' => 'team', 't2' => 'team', 'v2' => 'verif', 'o1' => 'opd+', 't3' => 'team'],
             ['start>v1', 'v1>t1', 't1>t2', 't2>v2', 'v2>o1', 'o1>t3']);
         $this->assertSame([], $g->errors);
         [$satu, $dua] = $this->compile($g);
@@ -57,6 +70,9 @@ final class PenyusunAlurTest extends TestCase
         $cabang = $this->graph(['t1' => 'team', 'o1' => 'opd', 't2' => 'team'], ['start>t1', 't1>o1', 'o1>t2', 't1>t2']);
         $this->assertSame([], $cabang->errors);
         $this->assertSame('branch', $cabang->opdRoles['o1']);
+        // Fase baru hanya bisa dibuka kotak yang dilewati semua jalur.
+        $fase = $this->graph(['t1' => 'team', 'o1' => 'opd+', 't2' => 'team'], ['start>t1', 't1>o1', 'o1>t2', 't1>t2']);
+        $this->assertSame('o1', $fase->errors[0]['node']);
         // Garis melingkar tetap ditolak.
         $siklus = $this->graph(['t1' => 'team', 'v1' => 'verif', 't2' => 'team'], ['start>t1', 't1>v1', 'v1>t2', 't2>v1']);
         $this->assertNotSame([], $siklus->errors);
@@ -66,7 +82,7 @@ final class PenyusunAlurTest extends TestCase
     {
         $nodes = [['id' => 'start', 'kind' => 'start'] + $start, ['id' => 'end', 'kind' => 'end']];
         foreach ($boxes as $id => $kind) {
-            $nodes[] = ['id' => $id, 'kind' => $kind] + ($kind === 'team' ? ['team' => $id === 't1' ? 'A' : 'B', 'package' => $id === 't1' ? 'a' : 'b'] : []);
+            $nodes[] = ['id' => $id, 'kind' => rtrim($kind, '+')] + (str_ends_with($kind, '+') ? ['new_phase' => true] : []) + ($kind === 'team' ? ['team' => $id === 't1' ? 'A' : 'B', 'package' => $id === 't1' ? 'a' : 'b'] : []);
         }
 
         return new FlowGraph(['nodes' => $nodes, 'edges' => array_map(fn ($l) => array_combine(['from', 'to'], explode('>', $l)), $lines)]);

@@ -36,7 +36,15 @@ class SuntingLayananTest extends WorkflowTestCase
             $this->assertFalse(FlowTranslator::isFlow($old));
             $run = FlowTranslator::run(LegacyFlow::convert($old));
             $this->assertSame([], DefinitionValidator::errors($run['issues']), $s->code);
-            $this->assertEquals($this->essence($old), $this->essence($run['definition']), $s->code);
+            // Formulir tugas yang dulu muncul saat tim mulai ditambahkan di bawah formulir OPD dan dicatat untuk admin website.
+            [$before, $after] = [$this->essence($old), $this->essence($run['definition'])];
+            $notes = implode(' ', array_column($run['definition']['flow']['notes'] ?? [], 'text'));
+            foreach ($before['bagian'] as $i => $p) {
+                foreach (array_splice($after['bagian'][$i][8], count($p[8])) as $added) {
+                    $this->assertStringContainsString($added['label'], $notes, $s->code);
+                }
+            }
+            $this->assertEquals($before, $after, $s->code);
         }
     }
 

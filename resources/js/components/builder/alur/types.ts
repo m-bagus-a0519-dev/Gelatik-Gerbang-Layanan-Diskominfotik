@@ -11,13 +11,14 @@ export interface FlowBox {
     team?: string; package?: string; name?: string; optional?: boolean; optional_hint?: string; optional_field?: string; stall_days?: number;
     /** Kotak OPD: formulir saat mengajukan/melanjutkan, pilihan item, pembuka, penutup. later: hanya di versi terbit lama. */
     /** auto: hasil dikirim lalu bagian berikutnya langsung berjalan, tanpa menunggu OPD. phase_name: nama bagian sesudah kotak ini. */
-    auto?: boolean; phase_name?: string;
+    /** new_phase: pilihan "Layanan dengan banyak fase"; tanpa ini kotak OPD di tengah hanya meminta data. */
+    auto?: boolean; new_phase?: boolean; phase_name?: string;
     title?: string; description?: string; form?: FormDef; later?: FormDef; items?: number[];
     wait?: { remind_days?: number; deadline_days?: number }; result_label?: string; inventory_status?: string;
 }
 export interface FlowLine { from: string; to: string }
-/** emergency: layanan darurat, berkas tidak diperiksa dulu. notes: catatan pengubahan dari penyusun lama. */
-export interface Flow { teams?: string[]; nodes: FlowBox[]; edges: FlowLine[]; emergency?: boolean; notes?: { node: string; text: string }[] }
+/** emergency: layanan darurat, berkas tidak diperiksa dulu. front_forms: formulir lama milik tugas sudah dipindah ke formulir OPD. notes: catatan pengubahan dari penyusun lama. */
+export interface Flow { teams?: string[]; nodes: FlowBox[]; edges: FlowLine[]; emergency?: boolean; front_forms?: boolean; notes?: { node: string; text: string }[] }
 /** Identitas layanan di katalog OPD. */
 export interface ServiceMeta { name: string; description?: string | null; category?: string | null; icon?: string | null }
 export type FlowDefinition = Definition & { flow: Flow };
@@ -32,7 +33,7 @@ export interface Analysis {
 /** Penanda Tim Verifikasi di daftar tim terpilih (bukan kode tim layanan). */
 export const VERIF = '@verif';
 
-export const boxTitle = (b: FlowBox) => (b.kind === 'start' ? 'OPD mengajukan' : b.kind === 'end' ? 'OPD menerima hasil' : b.kind === 'opd' ? (b.auto ? b.phase_name || 'Lanjut otomatis' : b.title || 'OPD melanjutkan') : 'Tim Verifikasi');
+export const boxTitle = (b: FlowBox) => (b.kind === 'start' ? 'OPD mengajukan' : b.kind === 'end' ? 'OPD menerima hasil' : b.kind === 'opd' ? (b.auto ? b.phase_name || 'Lanjut otomatis' : b.title || (b.new_phase ? 'OPD melanjutkan' : 'Minta data OPD')) : 'Tim Verifikasi');
 
 export const nextId = (flow: Flow, prefix: string) => {
     let n = 1;
