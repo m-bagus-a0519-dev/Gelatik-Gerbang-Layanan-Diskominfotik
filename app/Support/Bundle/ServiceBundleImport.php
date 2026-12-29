@@ -81,7 +81,7 @@ final class ServiceBundleImport
     /** Ringkasan untuk layar pratinjau: apa saja isinya dan mana yang sudah ada di portal ini. */
     public function preview(): array
     {
-        $services = Service::with('versions')->whereIn('code', array_column($this->data['services'], 'code'))->get()->keyBy('code');
+        $services = Service::withTrashed()->with('versions')->whereIn('code', array_column($this->data['services'], 'code'))->get()->keyBy('code');
         $row = fn (string $model, array $rows) => (function () use ($model, $rows) {
             $have = $model::whereIn('code', array_column($rows, 'code'))->pluck('code')->all();
 
@@ -90,7 +90,7 @@ final class ServiceBundleImport
 
         return [
             'exported_at' => $this->data['exported_at'] ?? null, 'portal' => $this->data['portal'] ?? null,
-            'services' => array_map(fn ($s) => ['code' => $s['code'], 'name' => $s['name'], 'exists' => $services->has($s['code']),
+            'services' => array_map(fn ($s) => ['code' => $s['code'], 'name' => $s['name'], 'exists' => $services->has($s['code']), 'deleted' => (bool) $services->get($s['code'])?->trashed(),
                 'has_draft' => (bool) $services->get($s['code'])?->versions->contains('status', 'draft')], $this->data['services']),
             'teams' => $row(Team::class, $this->data['teams']),
             'packages' => $row(Package::class, $this->data['packages']),
@@ -105,7 +105,7 @@ final class ServiceBundleImport
      */
     public function run(?array $serviceCodes = null, bool $updateTasks = false): array
     {
-        $serviceCodes ??= array_diff(array_column($this->data['services'], 'code'), Service::pluck('code')->all());
+        $serviceCodes ??= array_diff(array_column($this->data['services'], 'code'), Service::withTrashed()->pluck('code')->all());
         try {
             return DB::transaction(function () use ($serviceCodes, $updateTasks) {
                 $out = ['services' => [], 'teams' => $this->teams(), ...$this->packages($updateTasks)];
@@ -201,7 +201,11 @@ final class ServiceBundleImport
             throw ValidationException::withMessages(['file' => "Alur layanan \"{$s['name']}\" tidak sah: {$problem}"]);
         }
         $checked = FlowTranslator::run($def);
-        $svc = Service::where('code', $s['code'])->first()
+        $svc = Service::withTrashed()->where('code', $s['code'])->first();
+        if ($svc?->trashed()) {
+            throw ValidationException::withMessages(['file' => "Layanan \"{$svc->name}\" ada di Layanan terhapus. Pulihkan dulu, lalu impor lagi."]);
+        }
+        $svc = $svc
             ?? Service::create(array_filter(array_intersect_key($s, array_flip(ServiceBundle::SERVICE_FIELDS)), fn ($v) => $v !== null) + ['is_active' => false]);
         $row = ['definition' => $checked['definition'], 'layout' => is_array($s['layout'] ?? null) ? $s['layout'] : null];
         $draft = ServiceVersion::where('service_id', $svc->id)->where('status', 'draft')->first();

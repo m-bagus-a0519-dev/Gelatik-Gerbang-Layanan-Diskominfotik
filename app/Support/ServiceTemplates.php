@@ -42,7 +42,7 @@ final class ServiceTemplates
         }
         $base = substr($base, 0, 8);
         $code = $base;
-        for ($n = 2; Service::where('code', $code)->exists(); $n++) {
+        for ($n = 2; Service::withTrashed()->where('code', $code)->exists(); $n++) {
             $code = $base.$n;
         }
 

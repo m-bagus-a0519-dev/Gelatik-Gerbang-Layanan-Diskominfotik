@@ -11,6 +11,7 @@ use App\Workflow\CardValueRules;
 use App\Workflow\ComponentRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 /**
@@ -25,7 +26,17 @@ class SubmitServiceRequest extends FormRequest
     {
         $service = $this->route('service');
 
-        return $service instanceof Service && $service->is_active && $service->active_version_id;
+        return $service instanceof Service && ! $service->closedMessage();
+    }
+
+    /** Layanan ditutup atau dihapus saat formulir sedang diisi: kembali ke formulir dengan penjelasan, bukan "tidak berhak". */
+    protected function failedAuthorization(): void
+    {
+        $service = $this->route('service');
+        if ($service instanceof Service && ($message = $service->closedMessage())) {
+            throw ValidationException::withMessages(['title' => $message]);
+        }
+        parent::failedAuthorization();
     }
 
     public function rules(): array

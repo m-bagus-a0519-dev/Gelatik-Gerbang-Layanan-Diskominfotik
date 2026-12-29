@@ -132,7 +132,7 @@ class PackageController extends Controller
     /** Nama layanan terbit yang memakai paket ini. */
     public static function publishedUsers(Package $package): array
     {
-        return ServiceVersion::with('service')->where('status', 'published')->get()
+        return ServiceVersion::with('service')->where('status', 'published')->whereHas('service', fn ($q) => $q->whereNull('deleted_at'))->get()
             ->filter(fn ($v) => in_array($package->code, array_column(Definition::of($v)->allTeamStages(), 'package'), true))
             ->map(fn ($v) => $v->service->name)->unique()->values()->all();
     }

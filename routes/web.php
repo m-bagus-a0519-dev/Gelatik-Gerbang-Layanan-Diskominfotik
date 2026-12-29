@@ -99,8 +99,8 @@ Route::middleware(['auth', 'email.ok'])->group(function () {
 
     // Pengajuan dari surat resmi atas nama OPD (docs/20); hak dicek di App\Support\OnBehalf
     Route::get('/ajukan-surat', [LetterRequestController::class, 'choose']);
-    Route::get('/ajukan-surat/{service:code}/{opd}', [LetterRequestController::class, 'form'])->withoutScopedBindings();
-    Route::post('/ajukan-surat/{service:code}/{opd}', [LetterRequestController::class, 'store'])->withoutScopedBindings();
+    Route::get('/ajukan-surat/{service:code}/{opd}', [LetterRequestController::class, 'form'])->withoutScopedBindings()->withTrashed();
+    Route::post('/ajukan-surat/{service:code}/{opd}', [LetterRequestController::class, 'store'])->withoutScopedBindings()->withTrashed();
     Route::get('/permohonan/{serviceRequest}/surat', [LetterRequestController::class, 'scan']);
     Route::post('/permohonan/{serviceRequest}/tautan', [RequestLinkController::class, 'replace']);
     Route::delete('/permohonan/{serviceRequest}/tautan', [RequestLinkController::class, 'revoke']);
@@ -115,8 +115,8 @@ Route::middleware(['auth', 'email.ok'])->group(function () {
     // OPD
     Route::middleware('role:opd')->group(function () {
         Route::get('/layanan', [RequestController::class, 'catalog']);
-        Route::get('/layanan/{service:code}/ajukan', [RequestController::class, 'apply']);
-        Route::post('/layanan/{service:code}/ajukan', [RequestController::class, 'submit'])->middleware('sandi.baru');
+        Route::get('/layanan/{service:code}/ajukan', [RequestController::class, 'apply'])->withTrashed(); // layanan terhapus: halaman berpenjelasan
+        Route::post('/layanan/{service:code}/ajukan', [RequestController::class, 'submit'])->middleware('sandi.baru')->withTrashed();
     });
 
     // Tindakan tim atas tahap. Rute bagian/penunjukan/draf harus di atas rute umum {action}.
@@ -181,6 +181,8 @@ Route::middleware(['auth', 'email.ok'])->group(function () {
         Route::get('/{service}/versi/{version}/ekspor', [ServiceBuilderController::class, 'export']);
         Route::post('/{service}/versi/{version}/impor', [ServiceBuilderController::class, 'import']);
         Route::delete('/{service}/versi/{version}', [ServiceBuilderController::class, 'discard']);
+        Route::delete('/{service}', [ServiceBuilderController::class, 'destroy']);
+        Route::post('/{service}/pulihkan', [ServiceBuilderController::class, 'restore'])->withTrashed();
         Route::post('/{service}/ubah', [ServiceBuilderController::class, 'change']);
         Route::put('/{service}/jalur', [ServiceBuilderController::class, 'channels']);
         Route::post('/{service}/tampilkan', [ServiceBuilderController::class, 'toggle']);

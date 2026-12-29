@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Service;
+use App\Models\ServiceRequest;
 use App\Models\ServiceVersion;
 use App\Support\BuilderPresenter;
 use App\Support\DefinitionRules;
@@ -28,7 +29,10 @@ class ServiceBuilderController extends Controller
     public function index()
     {
         return Inertia::render('Services/Index', [
-            'services' => Service::with(['versions', 'activeVersion'])->withCount('requests')->orderBy('name')->get()->map(fn ($s) => [
+            'services' => Service::with(['versions', 'activeVersion'])->withCount(['requests',
+                'requests as running_count' => fn ($q) => $q->whereNotIn('status', [...ServiceRequest::CLOSED, 'draft']),
+                'intakes as waiting_intakes' => fn ($q) => $q->whereNull('service_request_id')->where('status', '!=', 'ditutup'),
+            ])->orderBy('name')->get()->map(fn ($s) => [
                 'id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'icon' => $s->icon, 'category' => $s->category, 'description' => $s->description,
                 'is_active' => $s->is_active, 'requests_count' => $s->requests_count,
                 'active_version' => $s->activeVersion?->number,
@@ -37,8 +41,32 @@ class ServiceBuilderController extends Controller
                 'active_id' => $s->active_version_id,
                 'allow_letter' => $s->allow_letter, 'bot_mode' => $s->bot_mode,
                 'emergency' => (($s->activeVersion ?? $s->versions->first())?->definition['verification_mode'] ?? '') === 'auto',
+                'running_count' => $s->running_count, 'waiting_intakes' => $s->waiting_intakes,
             ]),
+            'deleted' => Service::onlyTrashed()->withCount('requests')->orderByDesc('deleted_at')->get()
+                ->map(fn ($s) => $s->only(['id', 'name', 'requests_count']) + ['deleted_at' => $s->deleted_at->toIso8601String()]),
         ]);
+    }
+
+    /** Pindah ke "Layanan terhapus" (docs/28 R1a). Permohonan yang ada tetap berjalan memakai versinya. */
+    public function destroy(Service $service)
+    {
+        DB::transaction(function () use ($service) {
+            $service->update(['is_active' => false]); // setelah dipulihkan tetap tersembunyi sampai ditampilkan lagi
+            $service->delete();
+            Activity::log(null, 'service_deleted', "Layanan dinas {$service->name} dihapus. Permohonan yang ada tetap berjalan.", true);
+        });
+
+        return redirect('/penyusun')->with('success', "Layanan {$service->name} dihapus. Bisa dipulihkan dari Layanan terhapus.");
+    }
+
+    public function restore(Service $service)
+    {
+        abort_unless($service->trashed(), 422);
+        $service->restore();
+        Activity::log(null, 'service_restored', "Layanan dinas {$service->name} dipulihkan, masih disembunyikan dari OPD.", true);
+
+        return redirect('/penyusun')->with('success', "Layanan {$service->name} dipulihkan. ".($service->active_version_id ? 'Tekan Tampilkan agar OPD bisa mengajukan lagi.' : 'Drafnya bisa dilanjutkan.'));
     }
 
     public function store(Request $request)

@@ -1,7 +1,8 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { Download, Eye, EyeOff, PencilLine, Plus, Siren, Upload } from 'lucide-react';
+import { Download, Eye, EyeOff, PencilLine, Plus, Siren, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { ExportDialog, ImportDialog } from '@/components/builder/ServiceBundleDialogs';
+import { DeletedServices, DeleteServiceDialog, type DeletedService } from '@/components/builder/ServiceTrash';
 import { Icon } from '@/components/icons';
 import { Slot } from '@/components/Slot';
 import { Badge } from '@/components/ui/badge';
@@ -16,11 +17,13 @@ import { cn } from '@/lib/utils';
 interface Svc {
     id: number; code: string; name: string; icon: string; category?: string; description?: string; is_active: boolean; requests_count: number;
     active_version?: number | null; phases: number; draft?: { id: number; number: number } | null; active_id?: number | null; allow_letter: boolean; bot_mode: string; emergency: boolean;
+    running_count: number; waiting_intakes: number;
 }
 
-export default function ServicesIndex({ services }: { services: Svc[] }) {
+export default function ServicesIndex({ services, deleted }: { services: Svc[]; deleted: DeletedService[] }) {
     const [open, setOpen] = useState(false);
     const [bundle, setBundle] = useState<'ekspor' | 'impor' | null>(null);
+    const [removing, setRemoving] = useState<Svc | null>(null);
     const form = useForm({ name: '', category: '' });
     return (
         <AppLayout title="Penyusun layanan" active="penyusun">
@@ -53,7 +56,7 @@ export default function ServicesIndex({ services }: { services: Svc[] }) {
                                 </div>
                                 <p className="mt-0.5 truncate text-sm text-slate-500">{s.category ?? 'Tanpa kategori'} — {s.phases} bagian — {s.requests_count} permohonan</p>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 {s.active_version && (
                                     <Button variant="ghost" size="sm" onClick={() => router.post(`/penyusun/${s.id}/tampilkan`, {}, { preserveScroll: true })}>
                                         {s.is_active ? <><EyeOff /> Sembunyikan</> : <><Eye /> Tampilkan</>}
@@ -63,12 +66,15 @@ export default function ServicesIndex({ services }: { services: Svc[] }) {
                                 <Button variant={s.draft ? 'primary' : 'secondary'} size="sm" onClick={() => router.post(`/penyusun/${s.id}/ubah`)}>
                                     <PencilLine /> {s.draft ? 'Lanjutkan draf' : 'Edit'}
                                 </Button>
+                                <Button variant="ghost" size="sm" className="text-rose-700 hover:bg-rose-50" aria-label={`Hapus ${s.name}`} onClick={() => setRemoving(s)}><Trash2 /> Hapus</Button>
                             </div>
                         </li>
                     ))}
                 </ul>
             </Card>
+            <DeletedServices services={deleted} />
 
+            {removing && <DeleteServiceDialog service={removing} onClose={() => setRemoving(null)} />}
             {bundle === 'ekspor' && <ExportDialog services={services} onClose={() => setBundle(null)} />}
             {bundle === 'impor' && <ImportDialog onClose={() => setBundle(null)} />}
             <Dialog open={open} onOpenChange={setOpen} size="lg" title="Layanan dinas baru" description="Sesudah ini: pilih tim, gambar alurnya, lalu isi tiap kotak."
