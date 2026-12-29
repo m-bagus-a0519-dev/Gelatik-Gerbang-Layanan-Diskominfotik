@@ -125,14 +125,14 @@ export default function Catalog({ services }: { services: Svc[] }) {
                                 onClick={() => switchView('split')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'split' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <Columns2 className="size-3.5" /> Split-View
+                                <Columns2 className="size-3.5" /> Daftar dan rincian
                             </button>
                             <button
                                 type="button"
                                 onClick={() => switchView('grid')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'grid' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <LayoutGrid className="size-3.5" /> Grid
+                                <LayoutGrid className="size-3.5" /> Kotak
                             </button>
                         </div>
                     }

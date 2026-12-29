@@ -256,7 +256,7 @@ export default function RequestIndex({ requests, filters, tabCounts = {}, servic
                                 onClick={() => switchView('split')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'split' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <Columns2 className="size-3.5" /> Split-View
+                                <Columns2 className="size-3.5" /> Daftar dan rincian
                             </button>
                             <button
                                 type="button"
