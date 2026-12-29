@@ -41,6 +41,12 @@ final class FlowContentWarnings
                 }
             }
         }
+        foreach ($graph->ofKind('team') as $id) {
+            $task = $packages->get($graph->nodes[$id]['package'] ?? '');
+            if ($task && ! $task->outputs) {
+                $warn($id, "Tugas \"{$task->name}\" belum punya daftar hasil, jadi berkas dari tim tidak ikut terkirim ke OPD dan harus diunggah ulang Tim Verifikasi. Tambahkan hasilnya di menu Tugas tim.");
+            }
+        }
         foreach ($graph->segments as $i => $seg) {
             $source = $graph->nodes[$seg['source']];
             $questions = empty($source['auto']) ? self::questions($source) : [];

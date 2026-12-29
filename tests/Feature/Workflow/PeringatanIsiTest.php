@@ -172,4 +172,30 @@ class PeringatanIsiTest extends WorkflowTestCase
         $this->respondAll($r);
         $this->assertStringContainsString('Tanda tangan kurang', $judul());
     }
+
+    /** Uji 29 Des, F4: tanpa daftar hasil, Tim Verifikasi mengunggah ulang berkas tim. */
+    public function test_tugas_tanpa_daftar_hasil_diperingatkan(): void
+    {
+        $flow = $this->flow([['key' => 'tgl', 'type' => 'date', 'label' => 'Tanggal', 'verify' => true]], ['result_label' => 'Hasil uji']);
+        $this->assertArrayNotHasKey('t1', $this->warnings($flow));
+        Package::where('code', 'kiuf-uji-terpadu')->firstOrFail()->update(['outputs' => []]);
+        $this->assertStringContainsString('belum punya daftar hasil', $this->warnings($flow)['t1']);
+    }
+
+    /** Uji 29 Des, F5: kata kunci disimpan dari penyusun dan sampai ke pencarian katalog. */
+    public function test_kata_kunci_layanan_tersimpan_dan_dibatasi(): void
+    {
+        $this->as('adminweb@spbe.test');
+        $this->post('/penyusun', ['name' => 'Uji kata kunci']);
+        $svc = Service::where('name', 'Uji kata kunci')->firstOrFail();
+        $url = "/penyusun/{$svc->id}/versi/{$svc->versions()->value('id')}";
+        $simpan = fn (string $kata) => $this->put($url, ['definition' => ['flow' => $this->flow([])], 'service' => ['name' => $svc->name, 'keywords' => $kata]]);
+        $simpan(str_repeat('a', 301))->assertSessionHasErrors('service.keywords');
+        $simpan('zoom, vicon')->assertSessionHasNoErrors();
+        $this->assertSame('zoom, vicon', $svc->fresh()->keywords);
+
+        Service::where('code', 'SUB')->update(['keywords' => 'domain, alamat web']);
+        $this->as('opd.bkd@spbe.test');
+        $this->assertSame('domain, alamat web', collect($this->get('/layanan')->assertOk()->inertiaProps('services'))->firstWhere('code', 'SUB')['keywords']);
+    }
 }

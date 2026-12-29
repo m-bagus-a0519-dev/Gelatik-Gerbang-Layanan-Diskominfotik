@@ -161,6 +161,7 @@ class PackageSeeder extends Seeder
         Package::where('code', 'pse-registrasi')->update(['outputs' => [['key' => 'tanda_daftar', 'label' => 'Tanda daftar PSE', 'required' => false, 'official' => true]],
             'inputs' => ['uji-keamanan:laporan']]);
         Package::where('code', 'infra-deploy')->update(['inputs' => ['uji-keamanan:laporan']]);
+        Package::where('code', 'sandi-tte')->update(['outputs' => [['key' => 'surat_keterangan', 'label' => 'Surat keterangan penerbitan sertifikat', 'required' => false, 'official' => true]]]);
     }
 
     /**

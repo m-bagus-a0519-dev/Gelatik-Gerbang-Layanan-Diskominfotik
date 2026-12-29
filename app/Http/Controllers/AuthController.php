@@ -42,7 +42,7 @@ class AuthController extends Controller
             ->orderBy('featured_order')
             ->orderBy('category')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'icon', 'category', 'description', 'estimate_label', 'featured', 'featured_order', 'is_fast']);
+            ->get(['id', 'code', 'name', 'icon', 'category', 'description', 'keywords', 'estimate_label', 'featured', 'featured_order', 'is_fast']);
 
         return Inertia::render('Public/Home', [
             'services' => $services,

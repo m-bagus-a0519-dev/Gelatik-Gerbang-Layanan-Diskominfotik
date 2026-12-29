@@ -3,6 +3,7 @@
 namespace Modules\Agent\Tools;
 
 use App\Models\Service;
+use App\Support\ServiceSearch;
 use Modules\Agent\Support\Caller;
 
 /** cari_layanan: daftar layanan aktif menurut kata kunci. */
@@ -27,8 +28,7 @@ class SearchServices extends Tool
     {
         $w = self::text($args, 'kata');
 
-        return ['layanan' => Service::where('is_active', true)->whereNotNull('active_version_id')
-            ->when($w !== '', fn ($q) => $q->where(fn ($x) => $x->whereLike('name', self::like($w))->orWhereLike('category', self::like($w))->orWhereLike('description', self::like($w))))
+        return ['layanan' => ServiceSearch::apply(Service::where('is_active', true)->whereNotNull('active_version_id'), $w)
             ->orderBy('name')->limit(50)->get()
             ->map(fn (Service $s) => ['kode' => $s->code, 'nama' => $s->name, 'kategori' => $s->category, 'penjelasan' => $s->description, 'perkiraan' => $s->estimate_label])->all()];
     }

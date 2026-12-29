@@ -113,7 +113,7 @@ class ServiceBuilderController extends Controller
         [$rules, $messages, $names] = DefinitionRules::for($request->input('definition'));
         $d = $request->validate([
             'layout' => 'nullable|array',
-            'service.name' => 'required|string|max:200', 'service.description' => 'nullable|string|max:2000',
+            'service.name' => 'required|string|max:200', 'service.description' => 'nullable|string|max:2000', 'service.keywords' => 'nullable|string|max:300',
             'service.estimate_label' => 'nullable|string|max:60',
             'service.category' => 'nullable|string|max:60', 'service.icon' => 'nullable|string|max:40',
         ] + $rules, $messages, $names);
@@ -217,7 +217,7 @@ class ServiceBuilderController extends Controller
 
     public function export(Service $service, ServiceVersion $version)
     {
-        $json = ['format' => 'portal-spbe/layanan-dinas', 'format_version' => 1, 'service' => $service->only(['code', 'name', 'description', 'category', 'icon'])] + $version->definition;
+        $json = ['format' => 'portal-spbe/layanan-dinas', 'format_version' => 1, 'service' => $service->only(['code', 'name', 'description', 'keywords', 'category', 'icon'])] + $version->definition;
 
         return response()->streamDownload(fn () => print (json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
             Str::slug($service->name)."-v{$version->number}.json", ['Content-Type' => 'application/json']);

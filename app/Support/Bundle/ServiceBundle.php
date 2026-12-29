@@ -27,7 +27,7 @@ final class ServiceBundle
 
     public const VERSION = 1;
 
-    public const SERVICE_FIELDS = ['code', 'name', 'description', 'category', 'icon', 'estimate_label', 'is_fast', 'featured', 'featured_order',
+    public const SERVICE_FIELDS = ['code', 'name', 'description', 'keywords', 'category', 'icon', 'estimate_label', 'is_fast', 'featured', 'featured_order',
         'allow_letter', 'bot_mode', 'stall_days', 'require_items'];
 
     public const TEAM_FIELDS = ['code', 'name', 'kind', 'description', 'color', 'bidang'];

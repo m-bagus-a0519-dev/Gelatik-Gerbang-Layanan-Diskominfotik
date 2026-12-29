@@ -23,6 +23,7 @@ export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, cha
             <fieldset disabled={readOnly} className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                 <Field label="Nama layanan" required><Input value={meta.name} placeholder="Mis. Fasilitas rapat daring" onChange={(e) => onChange({ ...meta, name: e.target.value })} /></Field>
                 <Field label="Penjelasan untuk OPD"><Textarea rows={3} value={meta.description ?? ''} placeholder="Penjelasan singkat yang akan dibaca OPD di katalog layanan." onChange={(e) => onChange({ ...meta, description: e.target.value })} /></Field>
+                <Field label="Kata kunci lain (opsional)" hint="Sebutan lain yang mungkin diketik OPD saat mencari. Tidak tampil di katalog."><Input value={meta.keywords ?? ''} maxLength={300} placeholder="Mis. zoom, vicon, rapat online" onChange={(e) => onChange({ ...meta, keywords: e.target.value })} /></Field>
                 <Field label="Kategori (opsional)" hint="Pilih kategori yang sudah ada agar layanan sejenis terkumpul, atau ketik yang baru."><Input list="kategori-layanan" value={meta.category ?? ''} placeholder="Mis. Infrastruktur, Aplikasi, Data" onChange={(e) => onChange({ ...meta, category: e.target.value })} /></Field>
                 <datalist id="kategori-layanan">{categories.map((c) => <option key={c} value={c} />)}</datalist>
                 <div>

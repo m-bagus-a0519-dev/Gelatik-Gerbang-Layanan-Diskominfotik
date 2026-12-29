@@ -140,6 +140,7 @@ class ApplyFormPresenter
                     'icon' => $s->icon,
                     'category' => $s->category,
                     'description' => $s->description,
+                    'keywords' => $s->keywords,
                     'estimate_label' => $s->estimate_label,
                     'is_fast' => (bool) $s->is_fast,
                     'featured' => (bool) $s->featured,

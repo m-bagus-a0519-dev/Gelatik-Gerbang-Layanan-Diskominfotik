@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronRight, Clock, Columns2, LayoutGrid, Search, Siren, X, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { matchesService } from '@/lib/service-search';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,6 +24,7 @@ interface Svc {
     icon: string;
     category: string;
     description: string;
+    keywords?: string | null;
     estimate_label?: string | null;
     is_fast?: boolean;
     featured?: boolean;
@@ -63,11 +65,11 @@ export default function Catalog({ services }: { services: Svc[] }) {
     const emergencySvc = useMemo(() => services.find((s) => s.emergency) ?? null, [services]);
 
     const list = useMemo(() => {
-        const term = q.trim().toLowerCase();
+        const term = q.trim();
         return services.filter(
             (s) =>
                 (!cat || s.category === cat) &&
-                (!term || `${s.name} ${s.description} ${s.category} ${s.code}`.toLowerCase().includes(term)),
+                (!term || matchesService(term, s)),
         );
     }, [services, cat, q]);
 

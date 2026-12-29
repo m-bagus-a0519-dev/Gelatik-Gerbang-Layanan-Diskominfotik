@@ -20,7 +20,7 @@ export interface FlowLine { from: string; to: string }
 /** emergency: layanan darurat, tim teknis bekerja sambil berkas diperiksa. front_forms: formulir lama milik tugas sudah dipindah ke formulir OPD. notes: catatan pengubahan dari penyusun lama. matched: permintaan tugas yang sudah dicocokkan admin (kode tugas => request_mark). */
 export interface Flow { teams?: string[]; nodes: FlowBox[]; edges: FlowLine[]; emergency?: boolean; front_forms?: boolean; matched?: Record<string, string>; notes?: { node: string; text: string }[] }
 /** Identitas layanan di katalog OPD. */
-export interface ServiceMeta { name: string; description?: string | null; category?: string | null; icon?: string | null }
+export interface ServiceMeta { name: string; description?: string | null; keywords?: string | null; category?: string | null; icon?: string | null }
 export type FlowDefinition = Definition & { flow: Flow };
 export type FlowIssue = Issue & { node?: string };
 

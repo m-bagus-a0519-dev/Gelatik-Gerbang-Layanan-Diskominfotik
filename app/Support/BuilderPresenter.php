@@ -34,7 +34,7 @@ final class BuilderPresenter
         $definition = $version->status === 'draft' && FlowTranslator::isFlow($version->definition) ? $checked['definition'] : $version->definition;
 
         return [
-            'service' => $service->only(['id', 'code', 'name', 'description', 'category', 'icon', 'is_active', 'active_version_id', 'allow_letter', 'bot_mode', 'stall_days', 'require_items'])
+            'service' => $service->only(['id', 'code', 'name', 'description', 'keywords', 'category', 'icon', 'is_active', 'active_version_id', 'allow_letter', 'bot_mode', 'stall_days', 'require_items'])
                 + ['stall_default' => StageStats::defaultStallDays()]
                 // Kunci mana saja yang bisa membaca layanan ini bila jalur bot dibuka (docs/20 §1).
                 + ['bot_keys' => ApiKey::where('module', 'layanan')->whereNull('revoked_at')->orderBy('name')->get()

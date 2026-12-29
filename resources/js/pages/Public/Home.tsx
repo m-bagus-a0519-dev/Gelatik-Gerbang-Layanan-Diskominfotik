@@ -11,6 +11,7 @@ import { PwaStatusBars } from '@/components/pwa/PwaStatusBars';
 import { Slot } from '@/components/Slot';
 import { Tapis } from '@/components/Tapis';
 import { Flash } from '@/layouts/Flash';
+import { matchesService } from '@/lib/service-search';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
@@ -75,12 +76,12 @@ export default function PublicHome({
     }, [services]);
 
     const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
+        const q = query.trim();
         return services.filter((s) => {
             const cat = s.category?.trim() || 'Lainnya';
             if (activeCat && cat !== activeCat) return false;
             if (!q) return true;
-            return [s.name, s.description ?? '', cat, s.code].some((v) => v.toLowerCase().includes(q));
+            return matchesService(q, { ...s, category: cat });
         });
     }, [services, query, activeCat]);
 
