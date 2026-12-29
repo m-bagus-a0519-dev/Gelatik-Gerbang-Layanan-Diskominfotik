@@ -6,6 +6,7 @@ use App\Models\FeatureSwitch;
 use App\Models\Package;
 use App\Models\Service;
 use App\Workflow\LegacyTaskMigrator;
+use App\Workflow\TeamTaskRules;
 
 /**
  * Uji docs/09 poin 8 (satu model: Kebutuhan + Hasil kerja):
@@ -28,6 +29,30 @@ class SatuModelPoin8Test extends WorkflowTestCase
         $this->assertSame(['Nama subdomain', null], [$pkg->fresh()->request_detail, $pkg->fresh()->requirements]);
         LegacyTaskMigrator::migrateAll();
         $this->assertSame('Nama subdomain', $pkg->fresh()->request_detail, 'Tulisan tim tidak ditimpa');
+    }
+
+    /** docs/28 N4: Tim Verifikasi tidak punya daftar permintaan umum, dan tulisan yang dikosongkan tim tidak terisi lagi. */
+    public function test_daftar_umum_verifikasi_dikosongkan_tetapi_tulisan_tim_dibiarkan(): void
+    {
+        LegacyTaskMigrator::migrateAll();
+        $ver = Package::where('code', 'ver-berkas')->firstOrFail();
+        $this->assertNull($ver->request_detail);
+        $sub = Package::where('code', 'infra-subdomain')->firstOrFail();
+        $this->assertNotNull($sub->request_detail);
+        $sub->update(['request_detail' => null]);
+        LegacyTaskMigrator::migrateAll();
+        $this->assertNull($sub->fresh()->request_detail, 'Yang dikosongkan tim tetap kosong');
+
+        $migrasi = require database_path('migrations/2026_12_29_000004_clear_general_verification_requests.php');
+        $salinan = TeamTaskRules::textsFrom($ver->needs)['request_detail'];
+        $ver->update(['request_detail' => $salinan]);
+        $migrasi->up();
+        $this->assertNull($ver->fresh()->request_detail);
+        $migrasi->down();
+        $this->assertSame($salinan, $ver->fresh()->request_detail);
+        $ver->update(['request_detail' => 'Tulisan tim sendiri']);
+        $migrasi->up();
+        $this->assertSame('Tulisan tim sendiri', $ver->fresh()->request_detail);
     }
 
     public function test_migrasi_idempoten_dan_snapshot_layanan_terbit_tidak_berubah(): void

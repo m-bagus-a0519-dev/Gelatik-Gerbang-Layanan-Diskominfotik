@@ -1,5 +1,5 @@
 import type { CardDef } from '@/components/package/types';
-import { flowFeature, konsKey, needsVerification, verKey, type PackageInfo, type TeamInfo } from '@/lib/flow';
+import { afterOf, flowFeature, konsKey, needsVerification, verKey, type PackageInfo, type TeamInfo } from '@/lib/flow';
 import { covers, fieldsUpTo } from '@/lib/service-cards';
 import { isDisplay, type CardComponent, type Definition, type PhaseDef, type StageDef } from '@/types';
 
@@ -90,7 +90,15 @@ export function pointFor(def: Definition, teams: TeamInfo[], nodeId: string, vie
     // Cermin ServiceCards::inputsFor: semua tim membaca, kecuali jawaban rahasia (atau sakelar penerima) yang dibatasi tim tertentu.
     const reads = (x: CardComponent) => !(flowFeature('penerima_isian') || (x.secret && x.recipients?.length)) || (x.recipients ?? []).includes(st.team)
         || (!!x.field && (pkg?.cards ?? []).some((c) => c.components.some((y) => y.field === x.field)));
-    const fromOpd = (def.phases.slice(0, pi + 1).flatMap((p) => p.service_cards ?? []).flatMap((c) => c.components))
+    // Formulir Kotak OPD di tengah ikut terbaca bila sudah diisi: yang ada di bagian sebelumnya atau di jalur sebelum langkah ini.
+    const before = new Set<string>();
+    const todo = afterOf(st);
+    for (let k = todo.pop(); k; k = todo.pop()) {
+        const prev = ph.stages.find((s) => s.key === k);
+        if (prev && !before.has(k)) { before.add(k); todo.push(...afterOf(prev)); }
+    }
+    const midForms = def.phases.slice(0, pi + 1).flatMap((p) => p.stages.filter((s) => s.type === 'opd' && (p !== ph || before.has(s.key)))).flatMap((s) => s.form?.components ?? []);
+    const fromOpd = [...def.phases.slice(0, pi + 1).flatMap((p) => p.service_cards ?? []).flatMap((c) => c.components), ...midForms]
         .filter((x) => !isDisplay(x) && reads(x))
         .map((x) => `${x.label}${x.secret ? ' (rahasia)' : ''}`);
     return { ...empty, title: st.name, who: team?.name ?? st.team,

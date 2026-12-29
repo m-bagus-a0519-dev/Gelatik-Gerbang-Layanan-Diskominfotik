@@ -8,7 +8,7 @@ export function TeamStep({ flow, teams, readOnly, onChange }: { flow: Flow; team
     const chosen = flow.teams ?? [VERIF];
     const used = new Set(flow.nodes.map((b) => (b.kind === 'verif' ? VERIF : b.team)));
     const rows = [
-        { code: VERIF, name: 'Tim Verifikasi', note: 'Memeriksa berkas di awal dan mengirim hasil di akhir. Wajib ada.', always: true },
+        { code: VERIF, name: 'Tim Verifikasi', note: 'Wajib di awal (memeriksa berkas) dan di akhir (mengirim hasil).', always: true },
         ...teams.map((t) => ({
             code: t.code, name: t.full_name, always: false,
             note: `${t.packages.length} tugas tim · ${t.admins ? `${t.admins} anggota` : 'belum punya anggota'}`,
@@ -19,7 +19,7 @@ export function TeamStep({ flow, teams, readOnly, onChange }: { flow: Flow; team
         <div className="max-w-3xl space-y-4">
             <div>
                 <h2 className="text-lg font-semibold text-slate-900">Tim apa saja yang terlibat?</h2>
-                <p className="text-sm text-slate-500">Pilih tim yang mengerjakan layanan ini. Tim Verifikasi selalu tersedia di daftar, tapi Anda sendiri yang menaruhnya di alur bila perlu.</p>
+                <p className="text-sm text-slate-500">Pilih tim yang mengerjakan layanan ini. Tim Verifikasi selalu ikut, jadi tidak perlu dipilih.</p>
             </div>
             <fieldset disabled={readOnly} className="grid gap-3 rounded-2xl bg-white p-5 ring-1 ring-slate-200 sm:grid-cols-2">
                 {rows.map((r) => {

@@ -11,7 +11,7 @@ export interface FlowBox {
     team?: string; package?: string; name?: string; optional?: boolean; optional_hint?: string; optional_field?: string; stall_days?: number;
     /** Kotak OPD: formulir saat mengajukan/melanjutkan, pilihan item, pembuka, penutup. later: hanya di versi terbit lama. */
     /** auto: hasil dikirim lalu bagian berikutnya langsung berjalan, tanpa menunggu OPD. phase_name: nama bagian sesudah kotak ini. */
-    /** new_phase: pilihan "Layanan dengan banyak fase"; tanpa ini kotak OPD di tengah hanya meminta data. */
+    /** new_phase: pilihan "Kirim hasil dulu, lalu mulai bagian baru"; tanpa ini kotak OPD di tengah hanya meminta data. */
     auto?: boolean; new_phase?: boolean; phase_name?: string;
     title?: string; description?: string; form?: FormDef; later?: FormDef; items?: number[];
     wait?: { remind_days?: number; deadline_days?: number }; result_label?: string; inventory_status?: string;

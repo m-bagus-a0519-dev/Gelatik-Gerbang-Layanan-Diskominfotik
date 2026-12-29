@@ -6,7 +6,7 @@ namespace App\Workflow\Flow;
  * Gambar alur penyusun (definition.flow): kotak OPD, tim, Tim Verifikasi, dan garisnya.
  * Sesuai docs/09 dan docs/28 R10:
  * - Kotak OPD di tengah hanya meminta data: langkah tipe "opd" di fase yang sama ("branch"), di mana pun letaknya.
- * - Kotak OPD dengan pilihan "Layanan dengan banyak fase" (new_phase) membagi alur menjadi fase ("gate", status Jeda).
+ * - Kotak OPD dengan pilihan "Kirim hasil dulu, lalu mulai bagian baru" (new_phase) membagi alur menjadi fase ("gate", status Jeda).
  * - Kotak Tim Verifikasi di awal segmen = periksa berkas, di ujung = hasil akhir, di tengah = tim biasa.
  */
 final class FlowGraph
@@ -192,7 +192,7 @@ final class FlowGraph
             $wanted = ! empty($this->nodes[$o]['new_phase']);
             $this->opdRoles[$o] = $trunk && $wanted ? 'gate' : 'branch';
             if ($wanted && ! $trunk) {
-                $this->error($o, 'Kotak OPD yang membuka fase baru harus dilewati semua jalur. Sambungkan semua jalur ke kotak ini atau matikan "Layanan dengan banyak fase".');
+                $this->error($o, 'Kotak OPD yang memulai bagian baru harus dilewati semua jalur. Sambungkan semua jalur ke kotak ini atau matikan "Kirim hasil dulu, lalu mulai bagian baru".');
             }
         }
     }
@@ -227,7 +227,7 @@ final class FlowGraph
             [$work, $bounds] = $this->reach($source);
             foreach ($work as $n) {
                 if (isset($owner[$n])) {
-                    $this->error($n, 'Garis melompati kotak OPD yang membuka fase baru: kotak ini dicapai dari dua sisi kotak OPD.');
+                    $this->error($n, 'Garis melompati kotak OPD yang memulai bagian baru: kotak ini dicapai dari dua sisi kotak OPD.');
 
                     return;
                 }
@@ -235,7 +235,7 @@ final class FlowGraph
             }
             $mids = array_values(array_filter($bounds, fn ($b) => $this->isGateOpd($b)));
             if (count($mids) > 1 || ($mids && in_array($mids[0], $done, true))) {
-                $this->error($mids[0], 'Kotak OPD yang membuka fase baru harus berurutan satu per satu.');
+                $this->error($mids[0], 'Kotak OPD yang memulai bagian baru harus berurutan satu per satu.');
 
                 return;
             }

@@ -56,6 +56,8 @@ export function ProgressTrack({
     const size = sizeOf(model);
     const parallel = parallelCounts(model);
     const current = model.nodes.find((n) => n.status === 'in_progress' || ACTIVE_STATUSES.includes(n.status));
+    // Titik hasil memakai nama hasilnya sebagai keterangan, jadi pelaksananya diambil dari langkahnya.
+    const currentTeam = current?.kind === 'kons' ? (current.stage?.team.name ?? 'Tim Verifikasi') : current?.team;
     let seq = 0;
 
     return (
@@ -65,7 +67,7 @@ export function ProgressTrack({
                     <h3 className="text-sm font-semibold text-slate-900">Perjalanan permohonan</h3>
                     <p className="text-xs text-slate-500">
                         {current && !closed
-                            ? `Sekarang: ${current.label}${current.team ? ` di ${current.team}` : ''}`
+                            ? `Sekarang: ${current.label}${currentTeam ? ` di ${currentTeam}` : ''}`
                             : closed
                                 ? 'Permohonan sudah ditutup'
                                 : 'Belum ada langkah yang berjalan'}

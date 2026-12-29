@@ -125,7 +125,7 @@ class KotakOpdTengahTest extends WorkflowTestCase
     public function test_ganti_fase_wajib_didahului_tim_verifikasi(): void
     {
         $this->assertStringContainsString('tepat sebelum kotak ini', $this->messages($this->flow(['new_phase' => true])));
-        $this->assertStringContainsString('membuka fase baru', $this->messages($this->flow(['auto' => true])));
+        $this->assertStringContainsString('memulai bagian baru', $this->messages($this->flow(['auto' => true])));
 
         $run = FlowTranslator::run(['flow' => $this->flow(['new_phase' => true], true)]);
         $this->assertSame([], DefinitionValidator::errors($run['issues']));

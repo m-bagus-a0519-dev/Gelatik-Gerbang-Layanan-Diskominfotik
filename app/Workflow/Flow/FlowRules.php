@@ -3,6 +3,7 @@
 namespace App\Workflow\Flow;
 
 use App\Models\Package;
+use App\Models\Team;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,7 +25,7 @@ final class FlowRules
             $teamCode = $graph->teamCode((string) $id);
             $pkg = $packages->get($node['package'] ?? '');
             if (! $pkg || $pkg->team?->code !== $teamCode) {
-                $who = trim((string) ($node['name'] ?? '')) ?: ($graph->kind((string) $id) === 'verif' ? 'Tim Verifikasi' : ($teamCode ?: (string) $id));
+                $who = trim((string) ($node['name'] ?? '')) ?: ($graph->kind((string) $id) === 'verif' ? 'Tim Verifikasi' : (Team::where('code', $teamCode)->value('name') ?? (string) $id));
                 $issues[] = ['node' => (string) $id, 'stage' => (string) $id, 'message' => "Kotak tim \"{$who}\" belum dipilih tugasnya."];
 
                 continue;
@@ -37,13 +38,13 @@ final class FlowRules
         $results = array_column($graph->segments, 'result', 'close');
         foreach ($graph->ofKind('opd') as $id) {
             if ($graph->isGateOpd($id) && $graph->prevOf($id) !== [$results[$id] ?? null]) {
-                $issues[] = ['node' => $id, 'message' => 'Kotak ini membuka fase baru, jadi hasil fase sebelumnya harus lewat Tim Verifikasi. Taruh kotak Tim Verifikasi tepat sebelum kotak ini, atau matikan "Layanan dengan banyak fase".'];
+                $issues[] = ['node' => $id, 'message' => 'Kotak ini memulai bagian baru, jadi hasil bagian sebelumnya harus lewat Tim Verifikasi. Taruh kotak Tim Verifikasi tepat sebelum kotak ini, atau matikan "Kirim hasil dulu, lalu mulai bagian baru".'];
             }
             if (empty($graph->nodes[$id]['auto'])) {
                 continue;
             }
             if (! $graph->isGateOpd($id)) {
-                $issues[] = ['node' => $id, 'message' => 'Lanjut otomatis hanya bisa untuk kotak OPD yang membuka fase baru. Hapus kotak ini atau nyalakan "Layanan dengan banyak fase".'];
+                $issues[] = ['node' => $id, 'message' => 'Lanjut otomatis hanya bisa untuk kotak OPD yang memulai bagian baru. Hapus kotak ini atau nyalakan "Kirim hasil dulu, lalu mulai bagian baru".'];
             } elseif (! empty($graph->nodes[$id]['form']['components'])) {
                 $issues[] = ['node' => $id, 'level' => 'warning', 'message' => 'Kotak ini lanjut otomatis, jadi formulirnya tidak ditampilkan ke OPD.'];
             }

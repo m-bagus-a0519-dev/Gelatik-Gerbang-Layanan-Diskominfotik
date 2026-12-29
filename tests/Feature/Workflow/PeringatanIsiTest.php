@@ -40,6 +40,16 @@ class PeringatanIsiTest extends WorkflowTestCase
         $this->assertStringContainsString('pilihan bawaan', $w['start']);
     }
 
+    /** docs/28 N5: pesan menyebut nama tim, bukan kodenya. */
+    public function test_kotak_tanpa_tugas_disebut_dengan_nama_tim(): void
+    {
+        $flow = $this->flow([]);
+        $flow['nodes'][2] = ['id' => 't1', 'kind' => 'team', 'team' => 'INFRA-DEP', 'package' => ''];
+        $pesan = implode(' | ', array_column(DefinitionValidator::errors(FlowTranslator::run(['flow' => $flow])['issues']), 'message'));
+        $this->assertStringContainsString('Kotak tim "Sub Tim Infrastruktur dan Deployment" belum dipilih tugasnya.', $pesan);
+        $this->assertStringNotContainsString('INFRA-DEP', $pesan);
+    }
+
     /** docs/28 A6: pertanyaan baru kosong dulu. Draf tersimpan, terbit ditahan di kotak yang benar. */
     public function test_pertanyaan_tanpa_tulisan_menahan_terbit_tetapi_draf_tersimpan(): void
     {

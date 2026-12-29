@@ -26,7 +26,7 @@ final class PenyusunAlurTest extends TestCase
         Container::setInstance(null);
     }
 
-    /** docs/28 R10: tanpa pilihan "Layanan dengan banyak fase", kotak OPD di jalur tunggal hanya meminta data. */
+    /** docs/28 R10: tanpa pilihan "Kirim hasil dulu, lalu mulai bagian baru", kotak OPD di jalur tunggal hanya meminta data. */
     public function test_kotak_opd_di_tengah_tetap_satu_fase(): void
     {
         $g = $this->graph(['t1' => 'team', 'o1' => 'opd', 't2' => 'team', 'v1' => 'verif'], ['start>t1', 't1>o1', 'o1>t2', 't2>v1']);

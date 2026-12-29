@@ -37,7 +37,7 @@ final class FlowUpgrade
 
     /**
      * Dulu setiap kotak OPD yang dilewati semua jalur otomatis berganti fase. Yang didahului Tim Verifikasi tetap berganti
-     * fase lewat pilihan "Layanan dengan banyak fase"; yang lain sekarang hanya meminta data.
+     * fase lewat pilihan "Kirim hasil dulu, lalu mulai bagian baru"; yang lain sekarang hanya meminta data.
      */
     private static function manyPhases(array $flow, int $phases): array
     {

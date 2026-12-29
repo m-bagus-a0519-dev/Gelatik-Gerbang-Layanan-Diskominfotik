@@ -8,6 +8,7 @@ import { ServiceChannels, type ChannelService } from '@/components/builder/Servi
 import { insertBox, insertOnLine, removeBox } from '@/components/builder/alur/insert-box';
 import { NameStep } from '@/components/builder/alur/NameStep';
 import { OpdBoxPanel } from '@/components/builder/alur/OpdBoxPanel';
+import { OpdView } from '@/components/builder/alur/OpdView';
 import { Palette } from '@/components/builder/alur/Palette';
 import { ResultSettings } from '@/components/builder/alur/ResultSettings';
 import { Stepper } from '@/components/builder/alur/Stepper';
@@ -126,12 +127,10 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const warnings = issues.length - errors;
     const published = version.status === 'published' ? 'Sudah terbit' : readOnly ? 'Versi lama, sudah diganti versi yang lebih baru' : undefined;
     const canRunTest = (can_test ?? (definition.phases.length > 0 && errors === 0)) && definition.phases.length > 0;
-    const startBox = flow.nodes.find((b) => b.kind === 'start');
     // Isian ya/tidak yang bisa menentukan langkah opsional (rujukan "kartu.isian" seperti yang dibaca mesin alur).
     const toggles = flow.nodes.filter((b) => (b.kind === 'start' || b.kind === 'opd') && !b.auto)
         .flatMap((b) => (b.form?.components ?? []).filter((c) => c.type === 'toggle').map((c) => ({ value: `${b.form?.key || `f_${b.id}`}.${c.key}`, label: c.label })));
     const notes = (flow.notes ?? []).filter((n) => flow.nodes.some((b) => b.id === n.node));
-    const opdLabels = (startBox?.form?.components ?? []).filter((c) => !['heading', 'info', 'template'].includes(c.type)).map((c) => c.label).filter(Boolean);
 
     return (
         <CardOptionsContext.Provider value={cardOptions}>
@@ -206,9 +205,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                     </div>
                     <div className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                         <h3 className="text-sm font-semibold text-slate-900">Yang dilihat OPD</h3>
-                        <p className="text-sm text-slate-600">
-                            {opdLabels.length ? `Formulir pengajuan berisi: ${opdLabels.join(', ')}.` : 'OPD langsung mengajukan judul permohonan tanpa kolom tambahan di awal.'}
-                        </p>
+                        <OpdView flow={flow} />
                         <h3 className="text-sm font-semibold text-slate-900">Yang diminta tim</h3>
                         <TeamTexts from="start" flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
                         <div className="flex flex-wrap items-center gap-2 pt-1">
