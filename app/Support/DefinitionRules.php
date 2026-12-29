@@ -20,6 +20,9 @@ final class DefinitionRules
         $messages = $names = [];
         foreach ($paths as $p) {
             $rules += [$p.'.description' => 'nullable|string|max:2000', $p.'.components' => 'array', ...ComponentRules::rules($p.'.components.*', true)];
+            if ($flow) {
+                $rules[$p.'.components.*.label'] = 'nullable|string|max:1000'; // draf boleh belum lengkap; FlowRules menahan terbitnya
+            }
             $messages += ComponentRules::messages($p.'.components.*');
             $names += [$p.'.title' => 'judul formulir', $p.'.components.*.label' => 'label isian'];
         }

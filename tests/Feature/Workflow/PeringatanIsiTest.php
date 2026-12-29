@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workflow;
 
+use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\DefinitionValidator;
@@ -37,6 +38,27 @@ class PeringatanIsiTest extends WorkflowTestCase
 
         $w = $this->warnings($this->flow([['key' => 'c', 'type' => 'choice', 'label' => 'Ruang', 'options' => ['Pilihan 1', 'Pilihan 2']]]));
         $this->assertStringContainsString('pilihan bawaan', $w['start']);
+    }
+
+    /** docs/28 A6: pertanyaan baru kosong dulu. Draf tersimpan, terbit ditahan di kotak yang benar. */
+    public function test_pertanyaan_tanpa_tulisan_menahan_terbit_tetapi_draf_tersimpan(): void
+    {
+        $this->as('adminweb@spbe.test');
+        $this->post('/penyusun', ['name' => 'Uji pertanyaan kosong']);
+        $svc = Service::where('name', 'Uji pertanyaan kosong')->firstOrFail();
+        $url = "/penyusun/{$svc->id}/versi/{$svc->versions()->value('id')}";
+        $flow = $this->flow([['key' => 'text_1', 'type' => 'text', 'label' => '', 'required' => true]]);
+
+        $issues = $this->postJson("{$url}/periksa", ['definition' => ['flow' => $flow]])->assertOk()->json('issues');
+        $this->assertSame([['node' => 'start', 'message' => '1 pertanyaan di formulir ini belum ditulis.']], DefinitionValidator::errors($issues));
+        $this->put($url, ['definition' => ['flow' => $flow], 'service' => ['name' => $svc->name]])->assertSessionHasNoErrors();
+        $this->get($url)->assertOk();
+        $this->post("{$url}/terbitkan")->assertSessionHas('error');
+        $this->assertNull($svc->fresh()->active_version_id);
+
+        $flow['nodes'][0]['form']['components'][0]['label'] = 'Nama kegiatan';
+        $this->put($url, ['definition' => ['flow' => $flow], 'service' => ['name' => $svc->name]])->assertSessionHasNoErrors();
+        $this->post("{$url}/terbitkan")->assertSessionHas('success');
     }
 
     public function test_isi_lengkap_tidak_diperingatkan(): void

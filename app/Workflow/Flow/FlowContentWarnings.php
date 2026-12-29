@@ -33,7 +33,7 @@ final class FlowContentWarnings
                     $warn($id, "Pertanyaan \"{$label}\" masih memakai nama bawaan. Tulis pertanyaan yang dibaca OPD.");
                 }
                 if (in_array($c['type'] ?? '', ['choice', 'multi'], true) && array_values($c['options'] ?? []) === self::DEFAULT_OPTIONS) {
-                    $warn($id, "Pertanyaan \"{$label}\" masih memakai pilihan bawaan \"Pilihan 1\" dan \"Pilihan 2\".");
+                    $warn($id, ($label === '' ? 'Satu pertanyaan' : "Pertanyaan \"{$label}\"")." masih memakai pilihan bawaan \"Pilihan 1\" dan \"Pilihan 2\".");
                 }
             }
         }

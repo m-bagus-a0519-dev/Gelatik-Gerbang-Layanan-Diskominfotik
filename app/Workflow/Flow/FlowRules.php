@@ -49,9 +49,13 @@ final class FlowRules
             }
         }
         foreach ($graph->ofKind('start', 'opd') as $id) {
+            $unnamed = empty($graph->nodes[$id]['auto']) ? count(array_filter($graph->nodes[$id]['form']['components'] ?? [], fn ($c) => trim((string) ($c['label'] ?? '')) === '')) : 0;
+            if ($unnamed) {
+                $issues[] = ['node' => $id, 'message' => "{$unnamed} pertanyaan di formulir ini belum ditulis."];
+            }
             foreach ($graph->nodes[$id]['form']['components'] ?? [] as $c) {
                 if (! empty($c['secret']) && empty($c['recipients'])) {
-                    $issues[] = ['node' => $id, 'message' => "Isian rahasia \"{$c['label']}\": pilih tim yang boleh membaca."];
+                    $issues[] = ['node' => $id, 'message' => 'Isian rahasia "'.($c['label'] ?? '').'": pilih tim yang boleh membaca.'];
                 }
             }
         }

@@ -21,7 +21,7 @@ masuk lewat **sakelar fitur**.
 - **Aturan pemeriksaan satu sumber di server** (`DefinitionValidator`, `ServiceCardValidator`, `StageRulesValidator`). Penyusun memanggil `POST /penyusun/{service}/versi/{version}/periksa` (hook `components/builder/alur/useFlowCheck.ts`, aturan gambarnya di `app/Workflow/Flow/`). Jangan menulis ulang aturan di TypeScript.
 - **Fitur dibekukan di balik sakelar (default nonaktif):** `gabungkan_kartu`, `penerima_isian` (nonaktif = isian terbaca semua tim alur), `opsional_ikut_isian`, `pengingat_titik_tunggu`, `panduan_ai`, `aksi_inventaris`. Uji mesin menyalakannya di `WorkflowTestCase`; uji peramban memakai `switch_on()` dari `common.py`.
 - **Tindakan tahap:** satu tombol utama per keadaan + menu "Minta tindakan OPD", "Koordinasi internal", "Hentikan" (`StageActions.tsx`, `ui/menu-button.tsx`). Di halaman permohonan hanya satu tombol "Hentikan permohonan".
-- Pengaturan isian jarang dipakai (jenis/ukuran berkas, tampil bila, isian baku, prefill) terlipat di "Pengaturan lanjutan".
+- Pengaturan isian jarang dipakai (jenis/ukuran berkas, tampil bila, isian baku, prefill) terlipat di satu tempat, "Pengaturan lain".
 - Versi layanan diberi label Draf / Aktif / Lama; "Terbitkan ulang" menjadi tautan "Perbarui dokumen".
 
 ## Prinsip pengawasan berlapis oleh manusia (21 Des) — wajib dibaca

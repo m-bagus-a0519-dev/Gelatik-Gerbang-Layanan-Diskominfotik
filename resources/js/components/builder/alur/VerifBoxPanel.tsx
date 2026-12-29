@@ -30,7 +30,7 @@ export function VerifBoxPanel({ box, flow, analysis, readOnly, onChange, onOpen 
                             <p className="text-xs text-slate-500">Centang jawaban OPD yang perlu dicek. Daftarnya tampil di atas tombol "Berkas lengkap".</p>
                             {questions.map((c) => (
                                 <div key={c.key} className="space-y-1.5">
-                                    <Checkbox label={c.label || '(Tanpa label)'} checked={!!c.verify} onChange={(v) => patch(c.key, { verify: v })} />
+                                    <Checkbox label={c.label || 'Pertanyaan belum ditulis'} checked={!!c.verify} onChange={(v) => patch(c.key, { verify: v })} />
                                     {c.verify && (
                                         <Input value={c.verify_hint ?? ''} maxLength={500} aria-label={`Petunjuk pemeriksaan: ${c.label}`} placeholder="Petunjuk, mis. ditandatangani kepala dinas"
                                             onChange={(e) => patch(c.key, { verify_hint: e.target.value || null })} />

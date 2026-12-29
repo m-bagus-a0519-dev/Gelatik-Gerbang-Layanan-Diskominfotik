@@ -57,6 +57,8 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
         if (frame.current) seen.observe(frame.current);
         return () => { clearTimeout(t); seen.disconnect(); };
     }, [fitView]);
+    // Kotak baru bisa jatuh di luar layar; tampilkan lagi seluruh alur setelah kotaknya terukur.
+    useEffect(() => { const t = setTimeout(() => fitView({ padding: 0.15, maxZoom: 1 }), 120); return () => clearTimeout(t); }, [flow.nodes.length, fitView]);
     const [line, setLine] = useState<string | null>(null);
     const [nodes, setNodes, onNodesChange] = useNodesState<Node<BoxData>>([]);
 

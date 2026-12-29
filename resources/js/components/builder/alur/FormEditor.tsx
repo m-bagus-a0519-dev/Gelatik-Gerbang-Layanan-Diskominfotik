@@ -1,18 +1,16 @@
-import { ChevronUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronUp, Lock, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ComponentRow } from '@/components/package/ComponentRow';
 import { move, patchAt, type TemplateDef } from '@/components/package/types';
 import { Badge } from '@/components/ui/badge';
 import { CheckGroup } from '@/components/ui/check-group';
-import { Field, Input, Select } from '@/components/ui/form';
+import { Field, Input } from '@/components/ui/form';
 import { componentLabel } from '@/lib/utils';
 import type { CardComponent, ComponentType } from '@/types';
+import { AddQuestion } from './AddQuestion';
 import type { FormDef } from './types';
 
-const PRIMARY_TYPES: ComponentType[] = ['text', 'upload', 'choice', 'date'];
-const OTHER_TYPES = (Object.keys(componentLabel) as ComponentType[]).filter((t) => !PRIMARY_TYPES.includes(t));
-
-/** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap dan Lanjutan (Rahasia). Tanda Diperiksa diatur di kotak Tim Verifikasi. */
+/** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap. Pertanyaan baru wajib diisi OPD kecuali dimatikan (docs/28 E1). Tanda Diperiksa diatur di kotak Tim Verifikasi. */
 export function FormEditor({ form, templates, teams, checkable, taken, readOnly, onChange }: {
     form: FormDef; templates: TemplateDef[]; teams: { code: string; name: string }[]; checkable: boolean;
     /** Kunci isian yang sudah dipakai formulir lain di kotak yang sama. */
@@ -25,7 +23,7 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
         while ([...taken, ...form.components.map((c) => c.key)].includes(`${t}_${n}`)) n++;
         const nextIdx = form.components.length;
         set([...form.components, {
-            key: `${t}_${n}`, type: t, label: componentLabel[t], required: false, options: t === 'choice' || t === 'multi' ? ['Pilihan 1', 'Pilihan 2'] : undefined,
+            key: `${t}_${n}`, type: t, label: '', required: t !== 'heading' && t !== 'info', options: t === 'choice' || t === 'multi' ? ['Pilihan 1', 'Pilihan 2'] : undefined,
             ...(t === 'table' ? { columns: [{ key: 'nama', label: 'Nama', type: 'text' as const }, { key: 'keterangan', label: 'Keterangan', type: 'text' as const }] } : {}),
         }]);
         setEditing(nextIdx);
@@ -42,7 +40,7 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
                     return (
                         <div key={c.key || k} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-slate-900">{c.label || '(Tanpa label)'}</p>
+                                <p className={c.label ? 'truncate text-sm font-medium text-slate-900' : 'text-sm font-medium text-rose-700'}>{c.label || 'Pertanyaan belum ditulis'}</p>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                                     <span>{componentLabel[c.type] ?? c.type}</span>
                                     {c.required && <Badge tone="slate">Wajib</Badge>}
@@ -70,43 +68,28 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
                             onChange={(patch) => set(patchAt(form.components, k, patch))}
                             onMove={(d) => { set(move(form.components, k, d)); setEditing(k + d); }}
                             onRemove={() => { set(form.components.filter((_, n) => n !== k)); setEditing(null); }}
-                            extra={(
-                                <details className="mt-2" open={!!c.secret}>
-                                    <summary className="cursor-pointer text-xs font-medium text-brand-700">Lanjutan</summary>
-                                    <div className="mt-2 space-y-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
-                                        {['text', 'note', 'url'].includes(c.type) ? (
-                                            <label className="flex items-center gap-2 text-xs text-slate-700">
-                                                <input type="checkbox" className="accent-brand-800" checked={!!c.secret} onChange={(e) => set(patchAt(form.components, k, { secret: e.target.checked, recipients: [] }))} />
-                                                <Lock className="size-3.5 text-slate-500" /> Rahasia
-                                            </label>
-                                        ) : <p className="text-xs text-slate-500">Rahasia hanya untuk isian teks atau tautan.</p>}
-                                        {c.secret && (
-                                            <>
-                                                <p className="text-xs font-medium text-slate-600">Tim yang boleh membaca</p>
-                                                {teams.length ? (
-                                                    <CheckGroup label="Tim pembaca" value={(c.recipients ?? []).map((x) => names[x] ?? x)} options={teams.map((t) => t.name)}
-                                                        onChange={(v) => set(patchAt(form.components, k, { recipients: v.map((n) => codes[n]) }))} />
-                                                ) : <p className="text-xs text-amber-700">Pasang kotak tim di alur dulu agar bisa dipilih di sini.</p>}
-                                            </>
-                                        )}
-                                    </div>
-                                </details>
+                            extra={['text', 'note', 'url'].includes(c.type) && (
+                                <div className="space-y-2">
+                                    <label className="flex items-center gap-2 text-xs text-slate-700">
+                                        <input type="checkbox" className="accent-brand-800" checked={!!c.secret} onChange={(e) => set(patchAt(form.components, k, { secret: e.target.checked, recipients: [] }))} />
+                                        <Lock className="size-3.5 text-slate-500" /> Rahasia
+                                    </label>
+                                    {c.secret && (
+                                        <>
+                                            <p className="text-xs font-medium text-slate-600">Tim yang boleh membaca</p>
+                                            {teams.length ? (
+                                                <CheckGroup label="Tim pembaca" value={(c.recipients ?? []).map((x) => names[x] ?? x)} options={teams.map((t) => t.name)}
+                                                    onChange={(v) => set(patchAt(form.components, k, { recipients: v.map((n) => codes[n]) }))} />
+                                            ) : <p className="text-xs text-amber-700">Pasang kotak tim di alur dulu agar bisa dipilih di sini.</p>}
+                                        </>
+                                    )}
+                                </div>
                             )} />
                     </div>
                 );
             })}
-            {!readOnly && (
-                <Select aria-label="Tambah isian" value="" onChange={(e) => e.target.value && add(e.target.value as ComponentType)}>
-                    <option value="">+ Tambah isian…</option>
-                    <optgroup label="Paling sering dipakai">
-                        {PRIMARY_TYPES.map((t) => <option key={t} value={t}>{componentLabel[t]}</option>)}
-                    </optgroup>
-                    <optgroup label="Lainnya">
-                        {OTHER_TYPES.map((t) => <option key={t} value={t}>{componentLabel[t]}</option>)}
-                    </optgroup>
-                </Select>
-            )}
-            {!form.components.length && <p className="flex items-center gap-1.5 text-xs text-slate-500"><Plus className="size-3.5" /> Belum ada isian.</p>}
+            {!form.components.length && <p className="text-sm text-slate-500">Belum ada pertanyaan.</p>}
+            {!readOnly && <AddQuestion onAdd={add} />}
         </fieldset>
     );
 }

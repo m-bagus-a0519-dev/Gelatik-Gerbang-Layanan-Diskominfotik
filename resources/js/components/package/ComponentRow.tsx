@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input, Select, Textarea } from '@/components/ui/form';
+import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { componentLabel } from '@/lib/utils';
 import type { CardComponent, ComponentType } from '@/types';
 import { ComponentSettings } from './ComponentSettings';
@@ -30,18 +30,19 @@ export function ComponentRow({ c, templates, onChange, onMove, onRemove, extra, 
                 </div>
             </div>
             {c.type === 'info' ? (
-                <Textarea className="mt-2" rows={2} value={c.label} placeholder="Teks info untuk OPD" aria-label="Teks info"
+                <Textarea className="mt-2" rows={2} value={c.label ?? ''} placeholder="Teks info untuk OPD" aria-label="Teks info"
                     onChange={(e) => onChange({ label: e.target.value, key: c.key || 'info' })} />
             ) : (
-                <Input className="mt-2" value={c.label} placeholder={display ? 'Judul bagian' : 'Label yang dibaca OPD'} aria-label="Label komponen"
-                    onChange={(e) => onChange({ label: e.target.value, key: c.key || slug(e.target.value) })} />
+                <Field className="mt-2" label={display ? 'Judul bagian' : 'Pertanyaan untuk OPD'} required={!display}>
+                    <Input value={c.label ?? ''} placeholder={display ? 'mis. Data kegiatan' : 'mis. Nama kegiatan'} autoFocus={!c.label}
+                        onChange={(e) => onChange({ label: e.target.value, key: c.key || slug(e.target.value) })} />
+                </Field>
             )}
             {!display && (
                 <Input className="mt-2" value={c.hint ?? ''} placeholder="Bantuan untuk OPD (opsional, tampil kecil di bawah kolom)"
                     onChange={(e) => onChange({ hint: e.target.value || null })} />
             )}
-            <ComponentSettings c={c} templates={templates} onChange={onChange} siblings={siblings} />
-            {!display && extra}
+            <ComponentSettings c={c} templates={templates} onChange={onChange} siblings={siblings} extra={extra} />
         </div>
     );
 }

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { BuilderHeader } from '@/components/builder/alur/BuilderHeader';
 import { FlowCanvas } from '@/components/builder/alur/FlowCanvas';
 import { ServiceChannels, type ChannelService } from '@/components/builder/ServiceChannels';
+import { insertBox } from '@/components/builder/alur/insert-box';
 import { NameStep } from '@/components/builder/alur/NameStep';
 import { OpdBoxPanel } from '@/components/builder/alur/OpdBoxPanel';
 import { Palette } from '@/components/builder/alur/Palette';
@@ -101,10 +102,10 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const addBox = (what: string, x?: number, y?: number) => {
         const kind = what === VERIF ? 'verif' : what === '@opd' ? 'opd' : 'team';
         const id = nextId(flow, kind === 'verif' ? 'v' : kind === 'opd' ? 'o' : 't');
-        const n = flow.nodes.length - 2;
         const tasks = teams.find((t) => t.code === what)?.packages ?? [];
-        const box: FlowBox = { id, kind, x: x ?? 460 + (n % 4) * 56, y: y ?? 50 + Math.floor(n / 4) * 90 + (n % 4) * 24, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
-        change({ ...flow, nodes: [...flow.nodes, box] });
+        const box: FlowBox = { id, kind, x: x ?? 0, y: y ?? 0, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
+        // Diseret = ditaruh bebas, garisnya ditarik sendiri; tombol + = langsung tersambung di urutan terakhir.
+        change(x === undefined ? insertBox(flow, box) : { ...flow, nodes: [...flow.nodes, box] });
     };
 
     const save = (then?: () => void) =>
