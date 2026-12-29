@@ -103,6 +103,8 @@ export interface PhaseDef {
     closing?: 'verification' | 'team';
     /** Penyusun alur: kotak Tim Verifikasi ada di awal bagian ini. */
     verify?: boolean;
+    /** Layanan darurat sejak docs/28 R2: berkas tetap diperiksa, bersamaan dengan tim teknis. */
+    verify_always?: boolean;
     /** Titik tunggu: pengingat ke OPD dan batas waktu (hari). */
     wait?: { remind_days?: number; deadline_days?: number };
 }

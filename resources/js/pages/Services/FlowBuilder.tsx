@@ -102,7 +102,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
         const id = nextId(flow, kind === 'verif' ? 'v' : kind === 'opd' ? 'o' : 't');
         const n = flow.nodes.length - 2;
         const tasks = teams.find((t) => t.code === what)?.packages ?? [];
-        const box: FlowBox = { id, kind, x: x ?? 180 + (n % 4) * 56, y: y ?? 50 + Math.floor(n / 4) * 90 + (n % 4) * 24, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
+        const box: FlowBox = { id, kind, x: x ?? 460 + (n % 4) * 56, y: y ?? 50 + Math.floor(n / 4) * 90 + (n % 4) * 24, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
         change({ ...flow, nodes: [...flow.nodes, box] });
     };
 
@@ -180,7 +180,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                             {box?.kind === 'verif' && analysis.roles[box.id] !== 'team' && (
                                 <><PanelHeader context="Kotak Tim Verifikasi" title={analysis.roles[box.id] === 'result' ? 'Susun hasil akhir' : 'Periksa berkas'} />
                                 <p className="px-4 pb-4 text-sm text-slate-600">
-                                    Tepat sesudah kotak OPD: memeriksa berkas sebelum tim bekerja. Di ujung segmen: menyusun hasil akhir. Di antara dua tim: berjalan sebagai langkah tim biasa dengan Tugas tim sendiri.
+                                    Tepat sesudah OPD mengajukan: memeriksa berkas. Tepat sebelum OPD menerima hasil: mengirim hasil. Keduanya wajib ada sebelum layanan terbit. Di antara dua tim: langkah tim biasa dengan tugasnya sendiri.
                                 </p></>
                             )}
                         </aside>
@@ -195,6 +195,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                                 <ul className="space-y-1.5 border-b border-slate-100 bg-emerald-50/40 px-4 py-3 text-xs text-emerald-800">
                                     <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 shrink-0" /> Semua kotak di alur sudah tersambung</li>
                                     <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 shrink-0" /> Setiap kotak tim sudah memiliki tugas</li>
+                                    <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 shrink-0" /> Tim Verifikasi ada di awal dan di akhir</li>
                                     <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 shrink-0" /> Ada jalur dari OPD mengajukan sampai OPD menerima hasil</li>
                                 </ul>
                             )}

@@ -44,7 +44,7 @@ export function buildGraph(def: Definition, opts: {
         nodes.push({ id: entryKey(pk), type: 'stage', parentId: groupId, extent: 'parent', position: saved[entryKey(pk)] ?? { x: PAD_X, y: PAD_TOP }, draggable: false, connectable: true,
             data: { kind: 'entry', label: pi === 0 ? 'Pengajuan OPD' : phase.opened_by === 'opd' ? (phase.opening_card?.title || 'Dibuka OPD') : 'Otomatis bila lulus', phase: pk } });
         nodes.push({ id: verKey(pk), type: 'stage', parentId: groupId, extent: 'parent', position: pos(verKey(pk), 0, 0), deletable: false,
-            data: { kind: 'ver', label: 'Verifikasi berkas', sub: def.verification_mode === 'auto' ? 'Diloloskan otomatis (darurat)' : needsVerification(def, phase) ? 'Tim Verifikasi' : 'Dilewati: tidak ada isian diperiksa', phase: pk, status: status(verKey(pk)), stageKey: verKey(pk) } });
+            data: { kind: 'ver', label: 'Verifikasi berkas', sub: def.verification_mode === 'auto' && !phase.verify_always ? 'Diloloskan otomatis (darurat)' : needsVerification(def, phase) ? 'Tim Verifikasi' : 'Dilewati: tidak ada isian diperiksa', phase: pk, status: status(verKey(pk)), stageKey: verKey(pk) } });
         edges.push(edge(entryKey(pk), verKey(pk), { fixed: true }));
 
         Object.entries(byLevel).forEach(([l, list]) => {

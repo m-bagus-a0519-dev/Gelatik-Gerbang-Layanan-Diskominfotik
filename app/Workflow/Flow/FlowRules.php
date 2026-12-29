@@ -33,11 +33,7 @@ final class FlowRules
                 $issues[] = ['node' => (string) $id, 'stage' => (string) $id, 'message' => "\"{$pkg->name}\" opsional: isi keterangan kapan langkah ini dipilih atau dilewati."];
             }
         }
-        if (! empty($flow['emergency'])) {
-            foreach (array_filter(array_column($graph->segments, 'check')) as $id) {
-                $issues[] = ['node' => (string) $id, 'level' => 'warning', 'message' => 'Layanan darurat: pemeriksaan berkas di awal dilewati, tim langsung bekerja.'];
-            }
-        }
+        $issues = [...$issues, ...self::verification($graph, ! empty($flow['emergency']))];
         $results = array_column($graph->segments, 'result', 'close');
         foreach ($graph->ofKind('opd') as $id) {
             if ($graph->isGateOpd($id) && $graph->prevOf($id) !== [$results[$id] ?? null]) {
@@ -57,6 +53,38 @@ final class FlowRules
                 if (! empty($c['secret']) && empty($c['recipients'])) {
                     $issues[] = ['node' => $id, 'message' => "Isian rahasia \"{$c['label']}\": pilih tim yang boleh membaca."];
                 }
+            }
+        }
+
+        return $issues;
+    }
+
+    /**
+     * Tim Verifikasi wajib memeriksa berkas di awal dan mengirim hasil di akhir (docs/28 R2, keputusan pemilik). Menahan terbit
+     * saja; draf dan uji jalan tetap boleh. Layanan darurat: pemeriksaan berjalan bersamaan dengan tim teknis.
+     */
+    private static function verification(FlowGraph $graph, bool $emergency): array
+    {
+        if (! $graph->segments) {
+            return []; // gambarnya sendiri belum sah
+        }
+        [$first, $last] = [$graph->segments[0], $graph->segments[count($graph->segments) - 1]];
+        $issues = [];
+        if ($first['check'] === null) {
+            $issues[] = ['node' => $first['source'], 'message' => 'Belum ada Tim Verifikasi di awal. Taruh kotaknya tepat sesudah "OPD mengajukan" untuk memeriksa berkas.'];
+        }
+        if ($last['result'] === null) {
+            $issues[] = ['node' => $last['close'], 'message' => 'Belum ada Tim Verifikasi di akhir. Taruh kotaknya tepat sebelum "OPD menerima hasil" untuk mengirim hasil.'];
+        }
+        if (! $emergency) {
+            return $issues;
+        }
+        if ($first['teams'] && ! array_filter($first['teams'], fn ($t) => $graph->prevOf($t) === [$first['source']])) {
+            $issues[] = ['node' => $first['source'], 'level' => 'warning', 'message' => 'Layanan darurat, tetapi semua tim masih menunggu berkas diperiksa. Tarik garis dari "OPD mengajukan" langsung ke tim teknis supaya bekerja bersamaan.'];
+        }
+        foreach ($graph->nodes[$first['source']]['form']['components'] ?? [] as $c) {
+            if (($c['field'] ?? null) === 'surat_permohonan' && ! empty($c['required'])) {
+                $issues[] = ['node' => $first['source'], 'level' => 'warning', 'message' => "Layanan darurat: \"{$c['label']}\" masih wajib diisi. Matikan wajibnya supaya surat boleh menyusul."];
             }
         }
 

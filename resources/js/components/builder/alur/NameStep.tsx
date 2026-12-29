@@ -8,7 +8,7 @@ import type { ServiceMeta } from './types';
 /** Ikon navigasi aplikasi; tidak ditawarkan sebagai ikon layanan. */
 const navIcons = ['home', 'inbox', 'user-cog', 'toggle-right', 'scroll-text', 'workflow', 'users', 'package', 'layout-grid', 'image', 'archive', 'key-round'];
 
-/** Langkah 1: nama layanan, penjelasan untuk OPD, ikon, dan apakah berkas diperiksa dulu. */
+/** Langkah 1: nama layanan, penjelasan untuk OPD, ikon, dan apakah layanannya darurat. */
 export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, channels }: {
     meta: ServiceMeta; emergency: boolean; readOnly: boolean; onChange: (m: ServiceMeta) => void; onEmergency: (v: boolean) => void; channels: ReactNode;
 }) {
@@ -36,8 +36,8 @@ export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, cha
                 <div>
                     <p className="mb-2 text-sm font-medium text-slate-700">Jenis layanan</p>
                     <ChoiceGroup layout="stack" label="Jenis layanan" value={emergency ? 'darurat' : 'biasa'} onChange={(v) => onEmergency(v === 'darurat')} options={[
-                        { value: 'biasa', label: 'Biasa', description: 'Berkas diperiksa Tim Verifikasi bila kotaknya ditaruh sesudah OPD mengajukan.' },
-                        { value: 'darurat', label: 'Darurat', description: 'Berkas tidak diperiksa dulu. Tim langsung bekerja dan semua langkah opsional ikut dijalankan.' },
+                        { value: 'biasa', label: 'Biasa', description: 'Tim Verifikasi memeriksa berkas dulu, lalu tim bekerja.' },
+                        { value: 'darurat', label: 'Darurat', description: 'Tim teknis langsung bekerja sambil Tim Verifikasi memeriksa berkas. Di alur, tarik garis dari OPD mengajukan ke keduanya. Surat boleh menyusul.' },
                     ]} />
                 </div>
                 <p className="text-xs text-slate-500">Bila perlu meminta data lagi ke OPD di tengah jalan, taruh kotak OPD di tengah alur nanti.</p>

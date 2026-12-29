@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 final class FlowCompiler
 {
     /** @param Collection<string, Package> $packages menurut kode */
-    public function __construct(private FlowGraph $graph, private Collection $packages) {}
+    public function __construct(private FlowGraph $graph, private Collection $packages, private bool $emergency = false) {}
 
     /** @return list<array> fase mesin */
     public function phases(): array
@@ -45,6 +45,10 @@ final class FlowCompiler
             'stages' => array_map(fn ($id) => $this->graph->kind($id) === 'opd' ? $this->opdStage($id, $seg) : $this->stage($id, $seg), $stageIds),
             'verify' => $seg['check'] !== null,
         ];
+        // Darurat: kotak Tim Verifikasi tetap memeriksa. Versi terbit lama tidak punya tanda ini dan tetap diloloskan otomatis.
+        if ($phase['verify'] && $this->emergency) {
+            $phase['verify_always'] = true;
+        }
         if ($i > 0 && ! $auto) {
             $phase['opening_card'] = array_filter(['title' => $title ?: 'Lanjutkan permohonan', 'description' => $source['description'] ?? null]);
             if (! empty($source['wait'])) {

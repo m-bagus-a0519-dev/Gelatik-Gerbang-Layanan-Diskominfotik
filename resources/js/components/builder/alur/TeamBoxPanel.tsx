@@ -56,7 +56,8 @@ export function TeamBoxPanel({ box, team, teams, toggles, readOnly, onChange, on
                             {teams.map((t) => <option key={t.code} value={t.code}>{t.full_name}</option>)}
                         </Select>
                     </Field>
-                    <Checkbox label="Opsional" description="Koordinator tim (atau Tim Verifikasi bila ada) dapat melewati langkah ini bila tidak diperlukan." checked={!!box.optional} onChange={(v) => onChange(v ? { optional: true } : { optional: false, optional_field: undefined })} />
+                    {/* Opsional tidak ditawarkan lagi (docs/28 R8); hanya tampil di kotak lama agar bisa dimatikan. */}
+                    {box.optional && <Checkbox label="Opsional (versi lama)" description="Matikan supaya langkah ini selalu dijalankan. Bila sesekali tidak perlu, tim cukup menyelesaikannya dengan catatan." checked onChange={(v) => onChange(v ? { optional: true } : { optional: undefined, optional_hint: undefined, optional_field: undefined })} />}
                     {box.optional && <Field label="Kapan dipilih / dilewati" required><Input value={box.optional_hint ?? ''} onChange={(e) => onChange({ optional_hint: e.target.value })} /></Field>}
                     {box.optional && (toggles.length > 0 || box.optional_field) && (
                         <Field label="Mengikuti jawaban OPD" hint="Pilihan awal mengikuti isian ya/tidak di formulir OPD; tim tetap bisa mengubahnya.">

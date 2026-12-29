@@ -144,6 +144,9 @@ class Definition
      */
     public function needsVerification(array $phase): bool
     {
+        if (! empty($phase['verify_always'])) {
+            return true; // layanan darurat yang disusun sejak docs/28 R2: diperiksa sambil tim teknis bekerja
+        }
         if ($this->verificationMode() === 'auto' || ($phase['verify'] ?? null) === false) {
             return false;
         }

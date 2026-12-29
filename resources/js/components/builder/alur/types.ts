@@ -17,7 +17,7 @@ export interface FlowBox {
     wait?: { remind_days?: number; deadline_days?: number }; result_label?: string; inventory_status?: string;
 }
 export interface FlowLine { from: string; to: string }
-/** emergency: layanan darurat, berkas tidak diperiksa dulu. front_forms: formulir lama milik tugas sudah dipindah ke formulir OPD. notes: catatan pengubahan dari penyusun lama. */
+/** emergency: layanan darurat, tim teknis bekerja sambil berkas diperiksa. front_forms: formulir lama milik tugas sudah dipindah ke formulir OPD. notes: catatan pengubahan dari penyusun lama. */
 export interface Flow { teams?: string[]; nodes: FlowBox[]; edges: FlowLine[]; emergency?: boolean; front_forms?: boolean; notes?: { node: string; text: string }[] }
 /** Identitas layanan di katalog OPD. */
 export interface ServiceMeta { name: string; description?: string | null; category?: string | null; icon?: string | null }

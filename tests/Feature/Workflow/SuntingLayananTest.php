@@ -44,7 +44,18 @@ class SuntingLayananTest extends WorkflowTestCase
                     $this->assertStringContainsString($added['label'], $notes, $s->code);
                 }
             }
+            // Tim Verifikasi yang belum ada dipasangkan di awal dan akhir (docs/28 R2), juga dicatat.
+            [$first, $last] = [0, count($before['bagian']) - 1];
+            if (! $before['bagian'][$first][6]) {
+                $this->assertStringContainsString('ditambahkan di awal', $notes, $s->code);
+                $before['bagian'][$first][6] = true;
+            }
+            if ($before['bagian'][$last][3] === 'team') {
+                $this->assertStringContainsString('ditambahkan di akhir', $notes, $s->code);
+                $before['bagian'][$last][3] = null;
+            }
             $this->assertEquals($before, $after, $s->code);
+            $this->assertEquals($this->essence($old)['bagian'][$first][6], (new Definition(FlowTranslator::run(LegacyFlow::convert($old, false))['definition']))->needsVerification(FlowTranslator::run(LegacyFlow::convert($old, false))['definition']['phases'][0]), 'Melihat versi terbit: apa adanya');
         }
     }
 
@@ -81,6 +92,7 @@ class SuntingLayananTest extends WorkflowTestCase
         $this->post("/penyusun/{$svc->id}/versi/{$draft->id}/terbitkan")->assertSessionHas('success');
         $r = $this->submit('INS');
         $this->assertSame('diproses', $r->fresh()->status, 'Layanan darurat tetap langsung diproses');
+        $this->assertSame(['ready', 'ready'], [$this->st($r, 'f1.ver')->status, $this->st($r, 'tanggap')->status], 'Diperiksa bersamaan');
     }
 
     /** Kotak "langsung lanjut": hasil bagian kedua dikirim, lalu bagian ketiga berjalan tanpa menunggu OPD. */

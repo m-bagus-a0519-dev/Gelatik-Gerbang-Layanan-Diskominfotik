@@ -14,14 +14,14 @@ use Illuminate\Validation\ValidationException;
 /** docs/28 R10: kotak OPD di tengah hanya meminta data; ganti fase dipilih admin; formulir tugas pindah ke formulir depan. */
 class KotakOpdTengahTest extends WorkflowTestCase
 {
-    /** OPD → DNS → kotak OPD → rapat → hasil akhir Tim Verifikasi. */
+    /** OPD → Tim Verifikasi → DNS → kotak OPD → rapat → hasil akhir Tim Verifikasi. */
     private function flow(array $opd = [], bool $verif = false): array
     {
         $team = fn (string $id, string $team, string $package) => ['id' => $id, 'kind' => 'team', 'team' => $team, 'package' => $package];
-        $path = ['start', 't1', ...($verif ? ['v0'] : []), 'o1', 't2', 'v1'];
+        $path = ['start', 'awal', 't1', ...($verif ? ['v0'] : []), 'o1', 't2', 'v1'];
 
         return ['front_forms' => true, 'nodes' => [
-            ['id' => 'start', 'kind' => 'start'], $team('t1', 'INFRA-DEP', 'infra-subdomain'),
+            ['id' => 'start', 'kind' => 'start'], ['id' => 'awal', 'kind' => 'verif'], $team('t1', 'INFRA-DEP', 'infra-subdomain'),
             ...($verif ? [['id' => 'v0', 'kind' => 'verif']] : []),
             ['id' => 'o1', 'kind' => 'opd', 'title' => 'Konfirmasi alamat', 'form' => ['components' => [['key' => 'alamat', 'type' => 'text', 'label' => 'Alamat final', 'required' => true]]]] + $opd,
             $team('t2', 'INFRA-DEP', 'infra-rapat'), ['id' => 'v1', 'kind' => 'verif'], ['id' => 'end', 'kind' => 'end'],
@@ -36,6 +36,15 @@ class KotakOpdTengahTest extends WorkflowTestCase
         $svc->activeVersion->update(['definition' => $run['definition'], 'package_snapshot' => PackageSet::take($run['definition'])]);
 
         return $svc;
+    }
+
+    private function verified(string $code): ServiceRequest
+    {
+        $r = $this->submit($code);
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f1.ver'));
+
+        return $r;
     }
 
     private function messages(array $flow): string
@@ -54,7 +63,7 @@ class KotakOpdTengahTest extends WorkflowTestCase
     public function test_jalur_tunggal_hanya_menunggu_data_tanpa_menerbitkan_hasil(): void
     {
         $this->publish($this->flow());
-        $r = $this->submit('SUB');
+        $r = $this->verified('SUB');
         $this->work($r, 't1');
 
         $this->assertSame(1, $r->phases()->count());
@@ -80,7 +89,7 @@ class KotakOpdTengahTest extends WorkflowTestCase
     public function test_pengembalian_melewati_kotak_opd(): void
     {
         $this->publish($this->flow());
-        $r = $this->submit('SUB');
+        $r = $this->verified('SUB');
         $this->work($r, 't1');
         $this->respondAll($r, 'o1');
 
@@ -155,7 +164,7 @@ class KotakOpdTengahTest extends WorkflowTestCase
     public function test_opd_diingatkan_berkala_lalu_tim_verifikasi_diberi_tahu(): void
     {
         $this->publish($this->flow(['wait' => ['remind_days' => 3, 'deadline_days' => 6]]));
-        $r = $this->submit('SUB');
+        $r = $this->verified('SUB');
         $this->work($r, 't1');
         $log = fn () => \App\Models\Activity::where('service_request_id', $r->id)->where('action', 'wait_overdue')->count();
         $counts = [];

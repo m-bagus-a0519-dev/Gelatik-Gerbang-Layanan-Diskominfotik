@@ -17,12 +17,13 @@ final class FlowTranslator
         return is_array($definition['flow'] ?? null);
     }
 
-    /** Draf layanan baru: hanya kotak awal dan akhir, belum ada garis. Tim Verifikasi selalu tersedia di daftar. */
+    /** Draf layanan baru: Tim Verifikasi sudah terpasang di awal dan di akhir (docs/28 R2); admin mengisi tim di antaranya. */
     public static function blank(): array
     {
         return ['verification_mode' => 'manual', 'phases' => [], 'flow' => ['front_forms' => true, 'teams' => ['@verif'], 'nodes' => [
-            ['id' => 'start', 'kind' => 'start', 'x' => 0, 'y' => 160], ['id' => 'end', 'kind' => 'end', 'x' => 720, 'y' => 160],
-        ], 'edges' => []]];
+            ['id' => 'start', 'kind' => 'start', 'x' => 0, 'y' => 160], ['id' => 'v1', 'kind' => 'verif', 'x' => 250, 'y' => 160],
+            ['id' => 'v2', 'kind' => 'verif', 'x' => 900, 'y' => 160], ['id' => 'end', 'kind' => 'end', 'x' => 1150, 'y' => 160],
+        ], 'edges' => [['from' => 'start', 'to' => 'v1'], ['from' => 'v2', 'to' => 'end']]]];
     }
 
     /** @return array{definition: array, issues: list<array>, analysis: ?array, can_test?: bool} */
@@ -36,7 +37,7 @@ final class FlowTranslator
         $flow = FlowUpgrade::run($definition);
         $graph = new FlowGraph($flow);
         $packages = Package::with('team', 'items', 'cards')->whereIn('code', array_filter(array_column($graph->nodes, 'package')))->get()->keyBy('code');
-        $compiled = ['verification_mode' => empty($flow['emergency']) ? 'manual' : 'auto', 'phases' => (new FlowCompiler($graph, $packages))->phases(), 'flow' => $flow];
+        $compiled = ['verification_mode' => empty($flow['emergency']) ? 'manual' : 'auto', 'phases' => (new FlowCompiler($graph, $packages, ! empty($flow['emergency'])))->phases(), 'flow' => $flow];
 
         $ruleIssues = FlowRules::check($graph, $packages, $flow);
         $issues = [...$graph->errors, ...$ruleIssues];

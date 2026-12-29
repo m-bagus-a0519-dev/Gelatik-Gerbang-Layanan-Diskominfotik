@@ -182,6 +182,8 @@ ambang "lama tidak bergerak" dari prop `stalledDays` (keduanya dari `config/work
 - **Layanan dinas** = fase → tahap. Setiap fase otomatis punya Verifikasi (`{fase}.ver`) dan Konsolidasi (`{fase}.kons`).
   `after` = garis "setelah". Format lengkap di `docs/02-mesin-alur.md`.
 - Status tahap: `waiting → ready → in_progress ⇄ waiting_opd → done`; `skipped`, `review`, `stopped`.
+- **Tim Verifikasi wajib** di awal dan akhir layanan sebelum terbit (docs/28 R2, pengecualian yang disetujui pemilik dari larangan mengunci
+  pilihan admin; `FlowRules::verification`). Darurat: `verify_always`, diperiksa bersamaan dengan tim teknis.
 - **Verifikasi fase** hanya berjalan bila perlu (`Definition::needsVerification`): ada isian `verify`, kartu `ver_cards` lama, atau tahap opsional
   tanpa `optional_field`; fase bentuk lama selalu diperiksa. Titik resmi = konsolidasi (atau `closing: team`), titik tunggu = fase `opened_by: opd`.
 - **Paket berversi**: mesin alur membaca kartu/item/keluaran lewat `Definition::of($version)->packages()` (salinan saat terbit).

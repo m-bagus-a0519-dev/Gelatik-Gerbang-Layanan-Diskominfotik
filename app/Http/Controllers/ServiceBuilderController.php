@@ -56,7 +56,7 @@ class ServiceBuilderController extends Controller
     {
         abort_unless($version->service_id === $service->id, 404);
 
-        $version->definition = LegacyFlow::convert($version->definition); // hanya untuk tampilan, tidak disimpan
+        $version->definition = LegacyFlow::convert($version->definition, $version->status === 'draft'); // hanya untuk tampilan, tidak disimpan
 
         return Inertia::render('Services/FlowBuilder', BuilderPresenter::props($service, $version));
     }

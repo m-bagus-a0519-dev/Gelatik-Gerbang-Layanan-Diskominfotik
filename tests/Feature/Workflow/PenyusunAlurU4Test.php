@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\Service;
 use App\Models\ServiceVersion;
 use App\Workflow\Flow\FlowTranslator;
+use App\Workflow\PackageSet;
 
 /** U4 & docs/09 (poin 3–6): penyusun gambar alur, validasi bertingkat, opsional tanpa verifikasi, dan izin admin web. */
 class PenyusunAlurU4Test extends WorkflowTestCase
@@ -127,19 +128,19 @@ class PenyusunAlurU4Test extends WorkflowTestCase
         $this->assertSame('responded', $card->fresh()->status);
     }
 
-    /** Poin 3: layanan tanpa Tim Verifikasi dengan langkah opsional bisa terbit; koordinator melewati → langkah berikutnya siap; anggota biasa ditolak. */
+    /** Poin 3: versi terbit lama tanpa Tim Verifikasi dan berlangkah opsional tetap berjalan; koordinator melewati → langkah berikutnya siap; anggota biasa ditolak. */
     public function test_opsional_tanpa_verifikasi_dilewati_koordinator(): void
     {
-        [$svc, , $url] = $this->create();
+        [$svc, $v] = $this->create();
         $flow = ['nodes' => [
             ['id' => 'start', 'kind' => 'start', 'x' => 0, 'y' => 0],
             ['id' => 't1', 'kind' => 'team', 'x' => 1, 'y' => 0, 'team' => 'KIUF', 'package' => 'kiuf-uji-terpadu', 'optional' => true, 'optional_hint' => 'Bila perlu uji'],
             ['id' => 't2', 'kind' => 'team', 'x' => 2, 'y' => 0, 'team' => 'PSE', 'package' => 'pse-registrasi'],
             ['id' => 'end', 'kind' => 'end', 'x' => 3, 'y' => 0],
         ], 'edges' => [['from' => 'start', 'to' => 't1'], ['from' => 't1', 'to' => 't2']]];
-
-        $this->save($url, $flow)->assertSessionHasNoErrors();
-        $this->post("{$url}/terbitkan")->assertSessionHas('success');
+        $def = FlowTranslator::run(['flow' => $flow])['definition'];
+        $v->update(['definition' => $def, 'status' => 'published', 'package_snapshot' => PackageSet::take($def)]);
+        $svc->update(['active_version_id' => $v->id, 'is_active' => true]);
 
         $r = $this->submit($svc->fresh()->code);
         $t1 = $this->st($r, 't1');
@@ -194,13 +195,16 @@ class PenyusunAlurU4Test extends WorkflowTestCase
             ['id' => 't1', 'kind' => 'team', 'x' => 1, 'y' => 0, 'team' => 'PSE', 'package' => 'pse-registrasi'],
             ['id' => 'v1', 'kind' => 'verif', 'x' => 2, 'y' => 0, 'package' => 'ver-berkas'],
             ['id' => 't2', 'kind' => 'team', 'x' => 3, 'y' => 0, 'team' => 'INFRA-DEP', 'package' => 'infra-subdomain'],
+            ['id' => 'awal', 'kind' => 'verif'], ['id' => 'akhir', 'kind' => 'verif'],
             ['id' => 'end', 'kind' => 'end', 'x' => 4, 'y' => 0],
-        ], 'edges' => [['from' => 'start', 'to' => 't1'], ['from' => 't1', 'to' => 'v1'], ['from' => 'v1', 'to' => 't2']]];
+        ], 'edges' => [['from' => 'start', 'to' => 'awal'], ['from' => 'awal', 'to' => 't1'], ['from' => 't1', 'to' => 'v1'], ['from' => 'v1', 'to' => 't2'], ['from' => 't2', 'to' => 'akhir']]];
 
         $this->save($url, $flow)->assertSessionHasNoErrors();
         $this->post("{$url}/terbitkan")->assertSessionHas('success');
 
         $r = $this->submit($svc->fresh()->code);
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f1.ver'));
         $this->assertSame('ready', $this->st($r, 't1')->status);
         $this->assertSame('waiting', $this->st($r, 'v1')->status);
         $this->assertSame('team', $this->st($r, 'v1')->type);
@@ -229,17 +233,19 @@ class PenyusunAlurU4Test extends WorkflowTestCase
             ['id' => 'o1', 'kind' => 'opd', 'x' => 2, 'y' => 0, 'title' => 'Konfirmasi cabang A', 'form' => ['components' => [['key' => 'catatan', 'type' => 'text', 'label' => 'Catatan cabang', 'required' => true]]]],
             ['id' => 't2', 'kind' => 'team', 'x' => 3, 'y' => 0, 'team' => 'INFRA-DEP', 'package' => 'infra-subdomain'],
             ['id' => 't3', 'kind' => 'team', 'x' => 1, 'y' => 120, 'team' => 'SANDI', 'package' => 'sandi-tte'],
-            ['id' => 'v_end', 'kind' => 'verif', 'x' => 4, 'y' => 60],
+            ['id' => 'awal', 'kind' => 'verif'], ['id' => 'v_end', 'kind' => 'verif', 'x' => 4, 'y' => 60],
             ['id' => 'end', 'kind' => 'end', 'x' => 5, 'y' => 60],
         ], 'edges' => [
-            ['from' => 'start', 'to' => 't1'], ['from' => 't1', 'to' => 'o1'], ['from' => 'o1', 'to' => 't2'], ['from' => 't2', 'to' => 'v_end'],
-            ['from' => 'start', 'to' => 't3'], ['from' => 't3', 'to' => 'v_end'],
+            ['from' => 'start', 'to' => 'awal'], ['from' => 'awal', 'to' => 't1'], ['from' => 't1', 'to' => 'o1'], ['from' => 'o1', 'to' => 't2'], ['from' => 't2', 'to' => 'v_end'],
+            ['from' => 'awal', 'to' => 't3'], ['from' => 't3', 'to' => 'v_end'],
         ]];
 
         $this->save($url, $flow)->assertSessionHasNoErrors();
         $this->post("{$url}/terbitkan")->assertSessionHas('success');
 
         $r = $this->submit($svc->fresh()->code);
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f1.ver'));
         $this->assertSame('diproses', $r->fresh()->status);
         $this->assertSame('opd', $this->st($r, 'o1')->type);
 
