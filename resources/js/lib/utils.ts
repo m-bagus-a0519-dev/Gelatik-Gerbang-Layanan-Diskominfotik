@@ -85,7 +85,7 @@ export const showWhenLabel: Record<string, string> = {
 };
 export const componentLabel: Record<string, string> = {
     note: 'Isian panjang', text: 'Isian singkat', upload: 'Unggah file', choice: 'Pilih satu', multi: 'Pilih beberapa',
-    date: 'Tanggal', number: 'Angka', url: 'Tautan (URL)', toggle: 'Ya / tidak', table: 'Tabel isian', heading: 'Judul bagian', info: 'Teks info',
+    date: 'Tanggal', time: 'Jam', number: 'Angka', url: 'Tautan (URL)', email: 'Email', toggle: 'Ya / tidak', table: 'Tabel isian', heading: 'Judul bagian', info: 'Teks info',
 };
 export const openedByLabel: Record<string, string> = { submission: 'Dibuka oleh pengajuan', opd: 'Dibuka OPD', auto: 'Otomatis bila lulus' };
 

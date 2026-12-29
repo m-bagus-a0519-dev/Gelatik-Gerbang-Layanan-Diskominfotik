@@ -61,6 +61,16 @@ class PackageComponentTest extends TestCase
         $this->assertSame('date', Card::where('title', 'Uji komponen')->firstOrFail()->components[0]['type']);
     }
 
+    /** docs/28 A7 */
+    public function test_jenis_jam_dan_email_disimpan(): void
+    {
+        $jenis = fn () => Card::where('title', 'Uji komponen')->latest('id')->firstOrFail()->components[0];
+        $this->simpan(['key' => 'jam', 'label' => 'Jam mulai', 'type' => 'time'])->assertSessionHasNoErrors();
+        $this->assertSame('time', $jenis()['type']);
+        $this->simpan(['key' => 'surel', 'label' => 'Email', 'type' => 'email', 'prefill' => 'user_email'])->assertSessionHasNoErrors();
+        $this->assertSame(['email', 'user_email'], [$jenis()['type'], $jenis()['prefill']]);
+    }
+
     public function test_jenis_multi_disimpan_dengan_opsi(): void
     {
         $this->simpan(['key' => 'layanan', 'label' => 'Layanan', 'type' => 'multi', 'options' => ['Domain', 'Data']])->assertSessionHasNoErrors();

@@ -9,8 +9,10 @@ import type { ServiceMeta } from './types';
 const navIcons = ['home', 'inbox', 'user-cog', 'toggle-right', 'scroll-text', 'workflow', 'users', 'package', 'layout-grid', 'image', 'archive', 'key-round'];
 
 /** Langkah 1: nama layanan, penjelasan untuk OPD, ikon, dan apakah layanannya darurat. */
-export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, channels }: {
+export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, channels, categories }: {
     meta: ServiceMeta; emergency: boolean; readOnly: boolean; onChange: (m: ServiceMeta) => void; onEmergency: (v: boolean) => void; channels: ReactNode;
+    /** Kategori yang sudah dipakai layanan lain, sebagai saran. */
+    categories: string[];
 }) {
     return (
         <div className="max-w-xl space-y-4">
@@ -21,7 +23,8 @@ export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, cha
             <fieldset disabled={readOnly} className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                 <Field label="Nama layanan" required><Input value={meta.name} placeholder="Mis. Fasilitas rapat daring" onChange={(e) => onChange({ ...meta, name: e.target.value })} /></Field>
                 <Field label="Penjelasan untuk OPD"><Textarea rows={3} value={meta.description ?? ''} placeholder="Penjelasan singkat yang akan dibaca OPD di katalog layanan." onChange={(e) => onChange({ ...meta, description: e.target.value })} /></Field>
-                <Field label="Kategori (opsional)"><Input value={meta.category ?? ''} placeholder="Mis. Infrastruktur, Aplikasi, Data" onChange={(e) => onChange({ ...meta, category: e.target.value })} /></Field>
+                <Field label="Kategori (opsional)" hint="Pilih kategori yang sudah ada agar layanan sejenis terkumpul, atau ketik yang baru."><Input list="kategori-layanan" value={meta.category ?? ''} placeholder="Mis. Infrastruktur, Aplikasi, Data" onChange={(e) => onChange({ ...meta, category: e.target.value })} /></Field>
+                <datalist id="kategori-layanan">{categories.map((c) => <option key={c} value={c} />)}</datalist>
                 <div>
                     <p className="mb-1.5 text-sm font-medium text-slate-700">Ikon</p>
                     <div className="flex flex-wrap gap-1.5">
@@ -40,7 +43,6 @@ export function NameStep({ meta, emergency, readOnly, onChange, onEmergency, cha
                         { value: 'darurat', label: 'Darurat', description: 'Tim teknis langsung bekerja sambil Tim Verifikasi memeriksa berkas. Di alur, tarik garis dari OPD mengajukan ke keduanya. Surat boleh menyusul.' },
                     ]} />
                 </div>
-                <p className="text-xs text-slate-500">Bila perlu meminta data lagi ke OPD di tengah jalan, taruh kotak OPD di tengah alur nanti.</p>
             </fieldset>
             <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                 <h3 className="mb-1 font-semibold text-slate-900">Jalur pengajuan dan batas waktu</h3>

@@ -72,6 +72,8 @@ final class BuilderPresenter
                     'cards' => $p->cards->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'description' => $c->description, 'kind' => $c->kind, 'show_when' => $c->show_when, 'components' => $c->components ?? []])->values(),
                 ])->values(),
             ],
+            // Saran kategori di langkah 1 (docs/28 A9), agar salah ketik tidak membuat kategori baru.
+            'categories' => Service::whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category'),
             'issues' => $checked['issues'],
             'analysis' => $checked['analysis'],
             'canTest' => $checked['can_test'] ?? false,

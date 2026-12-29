@@ -92,6 +92,20 @@ class PeringatanIsiTest extends WorkflowTestCase
         return collect($page['stages'])->firstWhere('key', $key);
     }
 
+    /** docs/28 A9: kategori yang sudah dipakai ditawarkan sekali saja; milik layanan terhapus tidak ikut. */
+    public function test_penyusun_menawarkan_kategori_yang_sudah_ada(): void
+    {
+        $svc = Service::where('code', 'SUB')->firstOrFail();
+        Service::where('code', 'PSE')->firstOrFail()->update(['category' => 'Hanya PSE']);
+        $this->as('adminweb@spbe.test');
+        $kategori = fn () => $this->get("/penyusun/{$svc->id}/versi/{$svc->active_version_id}")->inertiaProps('categories');
+        $ada = $kategori();
+        $this->assertContains('Hanya PSE', $ada);
+        $this->assertSame(array_values(array_unique($ada)), $ada);
+        Service::where('code', 'PSE')->firstOrFail()->delete();
+        $this->assertNotContains('Hanya PSE', $kategori());
+    }
+
     public function test_tim_verifikasi_melihat_jawaban_dan_petunjuknya_opd_tidak(): void
     {
         $r = $this->submit('SUB');

@@ -23,6 +23,7 @@ export function Palette({ chosen, teams, onAdd }: { chosen: string[]; teams: Tea
                 </div>
             ))}
             <p className="text-xs text-slate-500">Tombol + menaruh kotak di urutan terakhir dan menyambungkannya. Untuk alur bercabang, seret kotaknya ke kanvas lalu tarik garis dari titik kanan satu kotak ke titik kiri kotak lain. Klik garis untuk menghapusnya.</p>
+            <p className="text-xs text-slate-500">Bila perlu meminta data lagi ke OPD di tengah jalan, taruh Kotak OPD di antara dua tim.</p>
         </div>
     );
 }

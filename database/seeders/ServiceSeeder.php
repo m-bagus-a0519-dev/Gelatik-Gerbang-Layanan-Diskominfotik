@@ -102,7 +102,7 @@ class ServiceSeeder extends Seeder
                     ['key' => 'narasumber', 'type' => 'table', 'label' => 'Narasumber yang perlu hak tuan rumah', 'required' => false, 'max_rows' => 10, 'recipients' => ['INFRA-DEP'],
                         'columns' => [['key' => 'nama', 'label' => 'Nama', 'type' => 'text'], ['key' => 'email', 'label' => 'Email', 'type' => 'text']]],
                     ['key' => 'rekam', 'type' => 'toggle', 'label' => 'Rapat perlu direkam', 'required' => true, 'recipients' => ['INFRA-DEP']],
-                    ['key' => 'email_rekaman', 'type' => 'text', 'label' => 'Email penerima rekaman', 'required' => true, 'recipients' => ['INFRA-DEP'],
+                    ['key' => 'email_rekaman', 'type' => 'email', 'label' => 'Email penerima rekaman', 'required' => true, 'recipients' => ['INFRA-DEP'],
                         'show_if' => ['key' => 'rekam', 'value' => true]],
                 ]]],
                 'stages' => [['key' => 'siapkan', 'team' => 'INFRA-DEP', 'package' => 'infra-rapat', 'name' => 'Siapkan ruang rapat', 'after' => ['ver']]],

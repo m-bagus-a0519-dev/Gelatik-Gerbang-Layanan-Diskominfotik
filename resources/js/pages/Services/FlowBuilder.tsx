@@ -36,10 +36,11 @@ interface Props {
     version: { id: number; number: number; status: string; definition: FlowDefinition };
     versions: { id: number; number: number; status: string; published_at?: string | null }[];
     teams: TeamInfo[]; verTeam?: TeamInfo; inventoryStatuses: string[]; issues: FlowIssue[]; analysis: Analysis; canTest?: boolean; cardOptions: CardOptions; templates: TemplateDef[];
+    categories?: string[];
     packageChanges: { code: string; name: string; used: number; current: number }[];
 }
 
-export default function FlowBuilder({ service, version, versions, teams, verTeam, inventoryStatuses, issues: initialIssues, analysis: initialAnalysis, canTest: initialCanTest, cardOptions, templates, packageChanges = [] }: Props) {
+export default function FlowBuilder({ service, version, versions, teams, verTeam, inventoryStatuses, issues: initialIssues, analysis: initialAnalysis, canTest: initialCanTest, cardOptions, templates, packageChanges = [], categories = [] }: Props) {
     const { features } = usePage<SharedProps>().props;
     setFlowFeatures(features);
     const readOnly = version.status !== 'draft';
@@ -123,6 +124,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const patch = (p: Partial<FlowBox>) => box && change(patchBox(flow, box.id, p));
     const errors = blocking(issues).length;
     const warnings = issues.length - errors;
+    const published = version.status === 'published' ? 'Sudah terbit' : readOnly ? 'Versi lama, sudah diganti versi yang lebih baru' : undefined;
     const canRunTest = (can_test ?? (definition.phases.length > 0 && errors === 0)) && definition.phases.length > 0;
     const startBox = flow.nodes.find((b) => b.kind === 'start');
     // Isian ya/tidak yang bisa menentukan langkah opsional (rujukan "kartu.isian" seperti yang dibaca mesin alur).
@@ -135,6 +137,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
         <CardOptionsContext.Provider value={cardOptions}>
         <AppLayout title={`Penyusun: ${meta.name}`} active="penyusun" wide>
             <BuilderHeader serviceId={service.id} version={version} versions={versions} name={meta.name} dirty={dirty} readOnly={readOnly} canDiscard={!!service.active_version_id} onSave={() => save()} />
+            <div className="mb-4"><Stepper step={step} onStep={setStep} /></div>
             {notes.length > 0 && !readOnly && (
                 <div className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
                     <p className="font-semibold">Yang berbeda dari versi terbit, periksa sebelum menerbitkan:</p>
@@ -146,9 +149,8 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                     Tugas tim berubah sejak versi ini terbit: {packageChanges.map((c) => c.name).join(', ')}. Formulir yang terbit tidak berubah sendiri; tekan Edit, periksa kotak OPD, lalu terbitkan.
                 </p>
             )}
-            <div className="mb-4"><Stepper step={step} onStep={setStep} /></div>
 
-            {step === 1 && <NameStep meta={meta} emergency={!!flow.emergency} onEmergency={(v) => change({ ...flow, emergency: v || undefined })} readOnly={readOnly} onChange={(m) => { setMeta(m); setDirty(true); }} channels={<ServiceChannels service={service} />} />}
+            {step === 1 && <NameStep meta={meta} emergency={!!flow.emergency} onEmergency={(v) => change({ ...flow, emergency: v || undefined })} readOnly={readOnly} onChange={(m) => { setMeta(m); setDirty(true); }} categories={categories} channels={<ServiceChannels service={service} />} />}
             {step === 2 && <TeamStep flow={flow} teams={teams} readOnly={readOnly} onChange={(codes) => change({ ...flow, teams: codes })} />}
             {(step === 3 || step === 4) && (
                 <div className={step === 3 ? 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[220px_minmax(0,1fr)]' : 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]'}>
@@ -157,7 +159,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                         <FlowCanvas flow={flow} analysis={analysis} issues={issues} teams={teams} verTeam={verTeam} readOnly={readOnly} selected={selected} canUndo={history.length > 0} onUndo={undo} onChange={change} onSelect={setSelected} onDropBox={addBox} onRequestRemove={requestRemove} />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs text-slate-500">
-                                {checking ? 'Memeriksa…' : failed ? 'Gagal memeriksa ke server. Coba simpan atau periksa koneksi.' : errors ? `${errors} hal perlu diperbaiki sebelum terbit (lihat langkah 5).` : warnings ? `Alur siap diterbitkan, ada ${warnings} peringatan (lihat langkah 5).` : 'Alur siap diterbitkan.'}
+                                {checking ? 'Memeriksa…' : failed ? 'Gagal memeriksa ke server. Coba simpan atau periksa koneksi.' : published ? `${published}.` : errors ? `${errors} hal perlu diperbaiki sebelum terbit (lihat langkah 5).` : warnings ? `Alur siap diterbitkan, ada ${warnings} peringatan (lihat langkah 5).` : 'Alur siap diterbitkan.'}
                             </p>
                             {step === 3 && selected && (
                                 <Button size="sm" variant="secondary" onClick={() => setStep(4)}><SlidersHorizontal className="size-3.5" /> Atur isi kotak terpilih</Button>
@@ -199,7 +201,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                                     <li className="flex items-center gap-2"><CheckCircle2 className="size-3.5 shrink-0" /> Ada jalur dari OPD mengajukan sampai OPD menerima hasil</li>
                                 </ul>
                             )}
-                            <IssueList issues={issues} onPick={(i: FlowIssue) => { if (i.node) { setSelected(i.node); setStep(4); } else setStep(i.message.includes('anggota') ? 2 : 3); }} />
+                            <IssueList issues={issues} published={published} onPick={(i: FlowIssue) => { if (i.node) { setSelected(i.node); setStep(4); } else setStep(i.message.includes('anggota') ? 2 : 3); }} />
                         </div>
                     </div>
                     <div className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
@@ -213,7 +215,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                             <Button variant="secondary" onClick={() => setTesting(true)} disabled={!canRunTest}><PlayCircle /> Uji jalan</Button>
                             {!readOnly && <Button variant="accent" onClick={() => setConfirmPublish(true)} disabled={checking || failed || errors > 0}><Rocket /> Terbitkan layanan</Button>}
                         </div>
-                        <p className="text-xs text-slate-500">Setelah terbit, versi ini menjadi Aktif. Perubahan berikutnya dibuat sebagai Draf baru.</p>
+                        <p className="text-xs text-slate-500">{readOnly ? 'Untuk mengubah layanan ini, tekan Edit di atas. Perubahan dibuat sebagai draf dan berlaku setelah diterbitkan.' : 'Setelah terbit, versi ini menjadi Aktif. Perubahan berikutnya dibuat sebagai draf baru.'}</p>
                     </div>
                 </div>
             )}

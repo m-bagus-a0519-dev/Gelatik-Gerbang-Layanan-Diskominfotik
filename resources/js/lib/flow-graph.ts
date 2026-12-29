@@ -4,7 +4,7 @@ import { afterOf, entryKey, konsKey, levels, needsVerification, verKey, type Sta
 
 /** Tata letak diagram alur (React Flow): node per tahap dan garis antar tahap, untuk penyusun dan peta permohonan. */
 
-const COL_W = 230;
+const COL_W = 264; // kotak selebar 192, sisanya agar garis antar kotak terlihat (docs/28 A8)
 const ROW_H = 92;
 const PAD_X = 36;
 const PAD_TOP = 52;
@@ -35,16 +35,16 @@ export function buildGraph(def: Definition, opts: {
         const height = PAD_TOP + rows * ROW_H + 10;
         const groupId = `phase:${pk}`;
         nodes.push({
-            id: groupId, type: 'phase', position: { x: 0, y }, data: { kind: 'entry', label: phase.name, phase: pk, sub: `Fase ${pi + 1}`, openedBy: phase.opened_by } as StageNodeData,
+            id: groupId, type: 'phase', position: { x: 0, y }, data: { kind: 'entry', label: phase.name, phase: pk, sub: `Bagian ${pi + 1}`, openedBy: phase.opened_by } as StageNodeData,
             style: { width, height }, draggable: false, selectable: false,
         });
         const pos = (key: string, level: number, row: number) => saved[key] ?? { x: PAD_X + (level + 1) * COL_W, y: PAD_TOP + row * ROW_H };
         const status = (k: string) => opts.statuses?.[k];
 
         nodes.push({ id: entryKey(pk), type: 'stage', parentId: groupId, extent: 'parent', position: saved[entryKey(pk)] ?? { x: PAD_X, y: PAD_TOP }, draggable: false, connectable: true,
-            data: { kind: 'entry', label: pi === 0 ? 'Pengajuan OPD' : phase.opened_by === 'opd' ? (phase.opening_card?.title || 'Dibuka OPD') : 'Otomatis bila lulus', phase: pk } });
+            data: { kind: 'entry', label: pi === 0 ? 'OPD mengajukan' : phase.opened_by === 'opd' ? (phase.opening_card?.title || 'Dibuka OPD') : 'Otomatis bila lulus', phase: pk } });
         nodes.push({ id: verKey(pk), type: 'stage', parentId: groupId, extent: 'parent', position: pos(verKey(pk), 0, 0), deletable: false,
-            data: { kind: 'ver', label: 'Verifikasi berkas', sub: def.verification_mode === 'auto' && !phase.verify_always ? 'Diloloskan otomatis (darurat)' : needsVerification(def, phase) ? 'Tim Verifikasi' : 'Dilewati: tidak ada isian diperiksa', phase: pk, status: status(verKey(pk)), stageKey: verKey(pk) } });
+            data: { kind: 'ver', label: 'Pemeriksaan berkas', sub: def.verification_mode === 'auto' && !phase.verify_always ? 'Diloloskan otomatis (darurat)' : needsVerification(def, phase) ? 'Tim Verifikasi' : 'Dilewati', phase: pk, status: status(verKey(pk)), stageKey: verKey(pk) } });
         edges.push(edge(entryKey(pk), verKey(pk), { fixed: true }));
 
         Object.entries(byLevel).forEach(([l, list]) => {
@@ -53,7 +53,7 @@ export function buildGraph(def: Definition, opts: {
                 const team = opts.teams?.[s.team];
                 nodes.push({
                     id: s.key, type: 'stage', parentId: groupId, extent: 'parent', position: pos(s.key, level, level === 0 ? i + 1 : i),
-                    data: { kind: 'team', label: s.name || 'Tahap baru', sub: team?.name ?? 'Pilih tim', color: team?.color, optional: s.optional, phase: pk, status: status(s.key), issue: opts.issues?.has(s.key), stageKey: s.key },
+                    data: { kind: 'team', label: s.name || 'Langkah baru', sub: s.type === 'opd' ? 'OPD mengisi data' : team?.name ?? 'Pilih tim', color: team?.color, optional: s.optional, phase: pk, status: status(s.key), issue: opts.issues?.has(s.key), stageKey: s.key },
                 });
                 afterOf(s).forEach((a) => {
                     if (a === '@start') edges.push(edge(entryKey(pk), s.key, {}));
@@ -97,7 +97,7 @@ function edge(source: string, target: string, o: { auto?: boolean; fixed?: boole
         id: `${source}->${target}`, source, target, type: 'smoothstep', label: o.label,
         deletable: !o.auto && !o.fixed, selectable: !o.auto && !o.fixed,
         animated: false,
-        style: o.auto ? { stroke: '#94a3b8', strokeDasharray: '4 4' } : { stroke: '#475569' },
+        style: { stroke: '#475569' },
         labelStyle: { fontSize: 11, fill: '#64748b' }, labelBgStyle: { fill: '#f8fafc' },
         data: { auto: o.auto, fixed: o.fixed },
     };

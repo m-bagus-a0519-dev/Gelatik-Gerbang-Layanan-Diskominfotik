@@ -59,7 +59,7 @@ export interface Paginated<T> {
 /** Nilai satu isian kartu yang dikirim OPD: teks, ya/tidak, atau daftar pilihan (jenis pilih beberapa). */
 export type CardValue = string | boolean | string[] | Record<string, string>[];
 
-export type ComponentType = 'note' | 'text' | 'upload' | 'choice' | 'multi' | 'date' | 'number' | 'url' | 'toggle' | 'table' | 'heading' | 'info';
+export type ComponentType = 'note' | 'text' | 'upload' | 'choice' | 'multi' | 'date' | 'time' | 'number' | 'url' | 'email' | 'toggle' | 'table' | 'heading' | 'info';
 /** Komponen tampilan saja (judul bagian, teks info): tidak punya nilai dan tidak diisi OPD. */
 export const DISPLAY_TYPES: ComponentType[] = ['heading', 'info'];
 export const isDisplay = (c: { type: string }) => (DISPLAY_TYPES as string[]).includes(c.type);
@@ -92,6 +92,8 @@ export interface StageDef {
     optional_field?: string | null;
     /** Disusun sejak docs/28 R0: formulir tugas "saat langkah mulai" tidak muncul sendiri lagi. */
     asked_up_front?: boolean;
+    /** Kotak OPD di tengah alur (docs/28 R10): OPD mengisi formulirnya sendiri, tanpa tim dan tugas. */
+    type?: 'team' | 'opd'; form?: ServiceCardDef;
 }
 export interface PhaseDef {
     key: string; name: string; opened_by: 'submission' | 'opd' | 'auto';

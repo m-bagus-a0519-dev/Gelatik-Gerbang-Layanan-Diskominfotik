@@ -101,6 +101,8 @@ abstract class WorkflowTestCase extends TestCase
             'choice' => $c['options'][0],
             'multi' => array_slice($c['options'], 0, 2),
             'date' => '2026-12-15',
+            'time' => '09:00',
+            'email' => 'nama@contoh.go.id',
             'number' => $c['min'] ?? 1,
             'url' => 'https://contoh.lampungprov.go.id',
             'toggle' => true,

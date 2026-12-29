@@ -113,7 +113,7 @@ export const flowFeature = (key: string) => flowFeatures.includes(key);
 /** Apakah fase diperiksa Tim Verifikasi (cermin Definition::needsVerification). */
 export function needsVerification(def: Definition, phase: PhaseDef): boolean {
     if (phase.verify_always) return true;
-    if (def.verification_mode === 'auto') return false;
+    if (def.verification_mode === 'auto' || phase.verify === false) return false;
     if (phase.verify || phase.service_cards === undefined || (phase.ver_cards ?? []).length) return true;
     if (phase.service_cards.some((c) => c.components.some((x) => x.verify))) return true;
     return phase.stages.some((s) => s.optional && (!s.optional_field || !flowFeature('opsional_ikut_isian')));

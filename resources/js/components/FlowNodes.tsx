@@ -23,7 +23,7 @@ export function StageNode({ data, selected }: NodeProps<Node<StageNodeData>>) {
     const st = data.status ? stageStatus[data.status] : null;
     if (data.kind === 'entry') {
         return (
-            <div className="flex w-36 items-center gap-2 rounded-full bg-brand-900 px-3 py-2 text-xs font-semibold text-white shadow-soft">
+            <div className="flex w-44 items-center gap-2 rounded-full bg-brand-900 px-3 py-2 text-xs font-semibold text-white shadow-soft">
                 <Play className="size-3.5 shrink-0 fill-gold-400 text-gold-400" />
                 <span className="truncate">{data.label}</span>
                 <Handle type="source" position={Position.Right} className="!bg-gold-400" />

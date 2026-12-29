@@ -28,7 +28,7 @@ export function ComponentSettings({ c, templates, onChange, siblings = [], extra
                 {c.type === 'upload' && <UploadLimits c={c} onChange={onChange} />}
                 <div className="mt-2 space-y-3 pb-1">
                     <ShowIfSetting c={c} siblings={siblings} onChange={onChange} />
-                    {(c.type === 'text' || c.type === 'note') && (
+                    {(c.type === 'text' || c.type === 'note' || c.type === 'email') && (
                         <Field label="Terisi otomatis dari akun" hint="OPD tetap bisa mengubahnya.">
                             <Select value={c.prefill ?? ''} onChange={(e) => onChange({ prefill: e.target.value || null })}>
                                 <option value="">Tidak, OPD mengisi sendiri</option>

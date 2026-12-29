@@ -50,6 +50,8 @@ export function ComponentInput({ c, value, file, kept, onValue, onFile, error }:
             {c.type === 'note' && <Textarea value={text} onChange={(e) => onValue(e.target.value)} rows={3} />}
             {c.type === 'text' && <Input value={text} autoComplete={c.secret ? 'off' : undefined} onChange={(e) => onValue(e.target.value)} />}
             {c.type === 'date' && <Input type="date" className="w-auto" value={text} onChange={(e) => onValue(e.target.value)} />}
+            {c.type === 'time' && <Input type="time" className="w-auto" value={text} onChange={(e) => onValue(e.target.value)} />}
+            {c.type === 'email' && <Input type="email" placeholder="nama@contoh.go.id" value={text} onChange={(e) => onValue(e.target.value)} />}
             {c.type === 'url' && <Input type="url" placeholder="https://" value={text} onChange={(e) => onValue(e.target.value)} />}
             {c.type === 'number' && (
                 <div className="flex items-center gap-2">

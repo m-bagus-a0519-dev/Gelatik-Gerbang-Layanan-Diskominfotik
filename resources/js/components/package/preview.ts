@@ -18,6 +18,8 @@ export function sampleValue(c: CardComponent): unknown {
         case 'choice': return c.options?.[0] ?? '';
         case 'multi': return (c.options ?? []).slice(0, 2);
         case 'date': return '2026-12-15';
+        case 'time': return '09:00';
+        case 'email': return 'nama@contoh.go.id';
         case 'number': return c.min ?? 1;
         case 'url': return 'https://contoh.lampungprov.go.id';
         case 'toggle': return true;
