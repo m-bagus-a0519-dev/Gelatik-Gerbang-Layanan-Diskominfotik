@@ -59,7 +59,8 @@ class PenyusunAlurU4Test extends WorkflowTestCase
     {
         [$svc, $v, $url] = $this->create();
         $res = $this->postJson("{$url}/periksa", ['definition' => ['flow' => $this->flow()]])->assertOk();
-        $this->assertSame([], $res->json('issues'));
+        $this->assertSame([], \App\Workflow\DefinitionValidator::errors($res->json('issues')));
+        $this->assertStringNotContainsString('Kebutuhan', implode(' ', array_column($res->json('issues'), 'message')));
         $this->save($url, $this->flow())->assertSessionHasNoErrors();
         $this->post("{$url}/terbitkan")->assertSessionHas('success');
 

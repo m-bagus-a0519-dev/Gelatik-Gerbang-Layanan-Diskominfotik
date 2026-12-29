@@ -13,6 +13,7 @@ import { Stepper } from '@/components/builder/alur/Stepper';
 import { TeamBoxPanel } from '@/components/builder/alur/TeamBoxPanel';
 import { TeamStep } from '@/components/builder/alur/TeamStep';
 import { TeamTexts } from '@/components/builder/alur/TeamTexts';
+import { VerifBoxPanel } from '@/components/builder/alur/VerifBoxPanel';
 import { nextId, patchBox, removeBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue, type ServiceMeta } from '@/components/builder/alur/types';
 import { useFlowCheck } from '@/components/builder/alur/useFlowCheck';
 import { IssueList } from '@/components/builder/IssueList';
@@ -120,6 +121,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const box = flow.nodes.find((b) => b.id === selected);
     const patch = (p: Partial<FlowBox>) => box && change(patchBox(flow, box.id, p));
     const errors = blocking(issues).length;
+    const warnings = issues.length - errors;
     const canRunTest = (can_test ?? (definition.phases.length > 0 && errors === 0)) && definition.phases.length > 0;
     const startBox = flow.nodes.find((b) => b.kind === 'start');
     // Isian ya/tidak yang bisa menentukan langkah opsional (rujukan "kartu.isian" seperti yang dibaca mesin alur).
@@ -154,7 +156,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                         <FlowCanvas flow={flow} analysis={analysis} issues={issues} teams={teams} verTeam={verTeam} readOnly={readOnly} selected={selected} canUndo={history.length > 0} onUndo={undo} onChange={change} onSelect={setSelected} onDropBox={addBox} onRequestRemove={requestRemove} />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs text-slate-500">
-                                {checking ? 'Memeriksa…' : failed ? 'Gagal memeriksa ke server. Coba simpan atau periksa koneksi.' : errors ? `${errors} hal perlu diperbaiki sebelum terbit (lihat langkah 5).` : 'Alur siap diterbitkan.'}
+                                {checking ? 'Memeriksa…' : failed ? 'Gagal memeriksa ke server. Coba simpan atau periksa koneksi.' : errors ? `${errors} hal perlu diperbaiki sebelum terbit (lihat langkah 5).` : warnings ? `Alur siap diterbitkan, ada ${warnings} peringatan (lihat langkah 5).` : 'Alur siap diterbitkan.'}
                             </p>
                             {step === 3 && selected && (
                                 <Button size="sm" variant="secondary" onClick={() => setStep(4)}><SlidersHorizontal className="size-3.5" /> Atur isi kotak terpilih</Button>
@@ -178,10 +180,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                                 </fieldset>
                             )}
                             {box?.kind === 'verif' && analysis.roles[box.id] !== 'team' && (
-                                <><PanelHeader context="Kotak Tim Verifikasi" title={analysis.roles[box.id] === 'result' ? 'Susun hasil akhir' : 'Periksa berkas'} />
-                                <p className="px-4 pb-4 text-sm text-slate-600">
-                                    Tepat sesudah OPD mengajukan: memeriksa berkas. Tepat sebelum OPD menerima hasil: mengirim hasil. Keduanya wajib ada sebelum layanan terbit. Di antara dua tim: langkah tim biasa dengan tugasnya sendiri.
-                                </p></>
+                                <VerifBoxPanel box={box} flow={flow} analysis={analysis} readOnly={readOnly} onChange={change} onOpen={setSelected} />
                             )}
                         </aside>
                     )}
@@ -227,7 +226,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                 description="Permohonan baru akan memakai versi ini. Permohonan yang sedang berjalan tetap memakai versi sebelumnya."
                 footer={<><Button variant="ghost" onClick={() => setConfirmPublish(false)}>Batal</Button><Button variant="accent" onClick={doPublish}><Rocket /> Terbitkan</Button></>}
             >
-                <p className="text-sm text-slate-600">Pastikan alur dan formulir OPD sudah sesuai dengan kebutuhan layanan.</p>
+                <p className="text-sm text-slate-600">{warnings ? `Masih ada ${warnings} peringatan di daftar pemeriksaan. Anda tetap bisa menerbitkan.` : 'Pastikan alur dan formulir OPD sudah sesuai dengan kebutuhan layanan.'}</p>
             </Dialog>
             <Dialog open={!!confirmRemoveId} onOpenChange={(v) => !v && setConfirmRemoveId(null)} title="Hapus kotak ini?"
                 description="Kotak ini sudah memiliki pengaturan tugas atau isian formulir."

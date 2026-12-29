@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature\Workflow;
+
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Workflow\DefinitionValidator;
+use App\Workflow\Flow\FlowTranslator;
+
+/** docs/28 A2, A3, B4: peringatan isi yang terlewat, dan daftar cek Tim Verifikasi. */
+class PeringatanIsiTest extends WorkflowTestCase
+{
+    private function flow(array $components, array $end = []): array
+    {
+        return ['front_forms' => true, 'nodes' => [
+            ['id' => 'start', 'kind' => 'start', 'form' => ['components' => $components]], ['id' => 'v1', 'kind' => 'verif'],
+            ['id' => 't1', 'kind' => 'team', 'team' => 'KIUF', 'package' => 'kiuf-uji-terpadu'], ['id' => 'v2', 'kind' => 'verif'],
+            ['id' => 'end', 'kind' => 'end'] + $end,
+        ], 'edges' => [['from' => 'start', 'to' => 'v1'], ['from' => 'v1', 'to' => 't1'], ['from' => 't1', 'to' => 'v2'], ['from' => 'v2', 'to' => 'end']]];
+    }
+
+    /** @return array<string, string> pesan peringatan menurut kotaknya */
+    private function warnings(array $flow): array
+    {
+        $issues = FlowTranslator::run(['flow' => $flow])['issues'];
+        $this->assertSame([], DefinitionValidator::errors($issues), 'Peringatan isi tidak menahan terbit');
+
+        return array_column($issues, 'message', 'node');
+    }
+
+    public function test_isi_yang_terlewat_diperingatkan_di_kotaknya(): void
+    {
+        $w = $this->warnings($this->flow([['key' => 'text_1', 'type' => 'text', 'label' => 'Isian singkat']]));
+        $this->assertStringContainsString('nama bawaan', $w['start']);
+        $this->assertStringContainsString('ditandai untuk diperiksa', $w['v1']);
+        $this->assertStringContainsString('Nama hasil', $w['end']);
+
+        $w = $this->warnings($this->flow([['key' => 'c', 'type' => 'choice', 'label' => 'Ruang', 'options' => ['Pilihan 1', 'Pilihan 2']]]));
+        $this->assertStringContainsString('pilihan bawaan', $w['start']);
+    }
+
+    public function test_isi_lengkap_tidak_diperingatkan(): void
+    {
+        $w = $this->warnings($this->flow([['key' => 'tgl', 'type' => 'date', 'label' => 'Tanggal', 'verify' => true]], ['result_label' => 'Tautan rapat']));
+        $this->assertSame([], array_intersect_key($w, array_flip(['start', 'v1', 'end'])));
+    }
+
+    public function test_kotak_minta_data_tanpa_pertanyaan_diperingatkan(): void
+    {
+        $flow = $this->flow([['key' => 'tgl', 'type' => 'date', 'label' => 'Tanggal', 'verify' => true]], ['result_label' => 'Hasil uji']);
+        $flow['nodes'][] = ['id' => 'o1', 'kind' => 'opd'];
+        $flow['edges'][1] = ['from' => 'v1', 'to' => 'o1'];
+        $flow['edges'][] = ['from' => 'o1', 'to' => 't1'];
+        $messages = array_column(FlowTranslator::run(['flow' => $flow])['issues'], 'message', 'node');
+        $this->assertStringContainsString('belum punya pertanyaan', $messages['o1']);
+    }
+
+    public function test_formulir_kosong_diperingatkan_kecuali_opd_memilih_kebutuhan(): void
+    {
+        $flow = $this->flow([]);
+        $this->assertStringContainsString('hanya akan mengisi judul', $this->warnings($flow)['start']);
+        $flow['nodes'][2] = ['id' => 't1', 'kind' => 'team', 'team' => 'INFRA-DEP', 'package' => 'infra-subdomain'];
+        $this->assertArrayNotHasKey('start', $this->warnings($flow));
+    }
+
+    private function langkah(ServiceRequest $r, string $email, string $key): array
+    {
+        $page = $this->actingAs(User::where('email', $email)->firstOrFail())->get("/permohonan/{$r->id}")->assertOk()->viewData('page')['props'];
+
+        return collect($page['stages'])->firstWhere('key', $key);
+    }
+
+    public function test_tim_verifikasi_melihat_jawaban_dan_petunjuknya_opd_tidak(): void
+    {
+        $r = $this->submit('SUB');
+        $inputs = $this->langkah($r, 'verifikasi@spbe.test', 'f1.ver')['inputs'];
+        $surat = collect($inputs)->flatMap(fn ($g) => $g['components'])->firstWhere('key', 'surat');
+        $this->assertTrue($surat['verify']);
+        $this->assertStringContainsString('Kepala Perangkat Daerah', $surat['verify_hint']);
+        $this->assertSame('a.pdf', $surat['value']['name']);
+
+        $this->assertSame([], $this->langkah($r, 'opd.bkd@spbe.test', 'f1.ver')['inputs']);
+        $this->get("/permohonan/{$r->id}")->assertDontSee('perihal sesuai layanan yang diajukan');
+    }
+
+    public function test_perbaikan_berkas_ikut_tampil_di_daftar_cek(): void
+    {
+        $r = $this->submit('SUB');
+        $this->as('verifikasi@spbe.test');
+        $this->e->returnToOpd($this->st($r, 'f1.ver'), 'Tanda tangan kurang', true);
+        $judul = fn () => implode(' | ', array_column($this->langkah($r, 'verifikasi@spbe.test', 'f1.ver')['inputs'], 'card'));
+        $this->assertStringNotContainsString('Tanda tangan kurang', $judul());
+        $this->respondAll($r);
+        $this->assertStringContainsString('Tanda tangan kurang', $judul());
+    }
+}

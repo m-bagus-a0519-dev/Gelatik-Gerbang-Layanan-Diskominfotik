@@ -1,4 +1,4 @@
-import { ChevronUp, Lock, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { ChevronUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ComponentRow } from '@/components/package/ComponentRow';
 import { move, patchAt, type TemplateDef } from '@/components/package/types';
@@ -12,7 +12,7 @@ import type { FormDef } from './types';
 const PRIMARY_TYPES: ComponentType[] = ['text', 'upload', 'choice', 'date'];
 const OTHER_TYPES = (Object.keys(componentLabel) as ComponentType[]).filter((t) => !PRIMARY_TYPES.includes(t));
 
-/** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap dan Lanjutan (Rahasia / Diperiksa). */
+/** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap dan Lanjutan (Rahasia). Tanda Diperiksa diatur di kotak Tim Verifikasi. */
 export function FormEditor({ form, templates, teams, checkable, taken, readOnly, onChange }: {
     form: FormDef; templates: TemplateDef[]; teams: { code: string; name: string }[]; checkable: boolean;
     /** Kunci isian yang sudah dipakai formulir lain di kotak yang sama. */
@@ -71,15 +71,9 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
                             onMove={(d) => { set(move(form.components, k, d)); setEditing(k + d); }}
                             onRemove={() => { set(form.components.filter((_, n) => n !== k)); setEditing(null); }}
                             extra={(
-                                <details className="mt-2" open={!!c.secret || !!c.verify}>
+                                <details className="mt-2" open={!!c.secret}>
                                     <summary className="cursor-pointer text-xs font-medium text-brand-700">Lanjutan</summary>
                                     <div className="mt-2 space-y-2 rounded-lg bg-white p-2.5 ring-1 ring-slate-200">
-                                        {checkable && (
-                                            <label className="flex items-center gap-2 text-xs text-slate-700">
-                                                <input type="checkbox" className="accent-brand-800" checked={!!c.verify} onChange={(e) => set(patchAt(form.components, k, { verify: e.target.checked }))} />
-                                                <ShieldCheck className="size-3.5 text-amber-600" /> Diperiksa Tim Verifikasi
-                                            </label>
-                                        )}
                                         {['text', 'note', 'url'].includes(c.type) ? (
                                             <label className="flex items-center gap-2 text-xs text-slate-700">
                                                 <input type="checkbox" className="accent-brand-800" checked={!!c.secret} onChange={(e) => set(patchAt(form.components, k, { secret: e.target.checked, recipients: [] }))} />

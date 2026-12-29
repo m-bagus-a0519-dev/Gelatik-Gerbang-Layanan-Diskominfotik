@@ -27,7 +27,7 @@ export type FlowIssue = Issue & { node?: string };
 export interface Analysis {
     roles: Record<string, 'check' | 'result' | 'team'>;
     opd_roles?: Record<string, 'gate' | 'branch'>;
-    segments: { source: string; close: string; teams: string[]; opds?: string[]; checked: boolean }[];
+    segments: { source: string; close: string; teams: string[]; opds?: string[]; check?: string | null; checked: boolean }[];
 }
 
 /** Penanda Tim Verifikasi di daftar tim terpilih (bukan kode tim layanan). */

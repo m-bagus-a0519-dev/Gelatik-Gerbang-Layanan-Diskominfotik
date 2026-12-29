@@ -65,6 +65,15 @@ final class CardPresenter
         return $out;
     }
 
+    /** Jawaban OPD yang diperiksa Tim Verifikasi di bagian itu: formulir layanan, formulir pembuka, dan perbaikan berkas (docs/28 B4). */
+    public static function verificationInputs(RequestStage $s, ServiceRequest $r, User $u): array
+    {
+        return $r->cards->where('request_stage_id', $s->id)->where('kind', 'request')->whereIn('purpose', ['service', 'opening', 'perbaikan'])->whereNotNull('responded_at')
+            ->map(fn ($ci) => ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                'components' => collect($ci->components ?? [])->reject(fn ($c) => ComponentRules::isDisplay($c))->map(fn ($c) => self::component($c, $ci, $r, $u, []))->values()->all()])
+            ->filter(fn ($g) => $g['components'])->values()->all();
+    }
+
     /** Isian kartu layanan untuk tahap tim (penerima atau isian baku paketnya), dikelompokkan per kartu. */
     public static function stageInputs(RequestStage $s, ServiceRequest $r, User $u): array
     {

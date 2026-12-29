@@ -39,7 +39,7 @@ final class FlowTranslator
         $packages = Package::with('team', 'items', 'cards')->whereIn('code', array_filter(array_column($graph->nodes, 'package')))->get()->keyBy('code');
         $compiled = ['verification_mode' => empty($flow['emergency']) ? 'manual' : 'auto', 'phases' => (new FlowCompiler($graph, $packages, ! empty($flow['emergency'])))->phases(), 'flow' => $flow];
 
-        $ruleIssues = FlowRules::check($graph, $packages, $flow);
+        $ruleIssues = [...FlowRules::check($graph, $packages, $flow), ...FlowContentWarnings::check($graph, $packages)];
         $issues = [...$graph->errors, ...$ruleIssues];
         if (! DefinitionValidator::errors($issues)) {
             $defIssues = array_map(fn ($i) => $i + FlowRules::locate($graph, $i), (new DefinitionValidator)->validate($compiled));
@@ -56,7 +56,7 @@ final class FlowTranslator
         return [
             'roles' => (object) $graph->verifRoles,
             'opd_roles' => (object) $graph->opdRoles,
-            'segments' => array_map(fn ($s) => ['source' => $s['source'], 'close' => $s['close'], 'teams' => $s['teams'], 'opds' => $s['opds'], 'checked' => $s['check'] !== null], $graph->segments),
+            'segments' => array_map(fn ($s) => ['source' => $s['source'], 'close' => $s['close'], 'teams' => $s['teams'], 'opds' => $s['opds'], 'check' => $s['check'], 'checked' => $s['check'] !== null], $graph->segments),
         ];
     }
 }

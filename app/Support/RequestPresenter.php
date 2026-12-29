@@ -113,7 +113,12 @@ class RequestPresenter
                 'can_act' => $can || $actions !== [],
                 'actions' => $actions,
                 'work' => StageWorkPresenter::for($s, $r, $u, $can),
-                'inputs' => $u->role === Role::Opd || $s->type !== 'team' ? [] : CardPresenter::stageInputs($s, $r, $u),
+                'inputs' => match (true) {
+                    $isOpd => [],
+                    $s->type === 'team' => CardPresenter::stageInputs($s, $r, $u),
+                    $s->type === 'verification' => CardPresenter::verificationInputs($s, $r, $u),
+                    default => [],
+                },
                 'texts' => $isOpd || $s->type !== 'team' ? null : Handover::texts($r, $s),
                 // Keluaran tahap ini dan keluaran tim lain yang dibutuhkan paketnya (serah terima antartim), hanya internal.
                 'outputs' => $isOpd ? [] : OutputPresenter::ofStage($r, $s),
