@@ -47,6 +47,9 @@ class DashboardController extends Controller
                         ->map(fn ($c) => ['title' => $c->title, 'team' => $c->stage?->team?->name, 'since' => $c->created_at->toIso8601String()])->values(),
                 ])->values(),
                 'recent' => (clone $mine)->with($with)->latest('updated_at')->limit(6)->get()->map(fn ($r) => RequestPresenter::summary($r) + ['estimate' => StageStats::remainingLabel($r)])->values(),
+                // Hasil yang baru terbit tetap terlihat di Beranda selama dua minggu (docs/28 B7).
+                'finished' => (clone $mine)->with($with)->where('status', 'selesai')->where('completed_at', '>=', now()->subDays(14))->latest('completed_at')->limit(3)->get()
+                    ->map(fn ($r) => RequestPresenter::summary($r) + ['completed_at' => $r->completed_at?->toIso8601String()])->values(),
                 'intakes' => Intakes::waitingFor($u),
                 'announcements' => $this->opdAnnouncements($u),
                 'services' => Service::where('is_active', true)->whereNotNull('active_version_id')->orderByDesc('featured')->orderBy('featured_order')->orderBy('name')->get(['id', 'code', 'name', 'icon', 'category', 'description', 'estimate_label', 'is_fast']),

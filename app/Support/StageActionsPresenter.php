@@ -58,7 +58,10 @@ class StageActionsPresenter
             if (in_array($s->status, ['in_progress', 'waiting_opd'], true)) {
                 $set = Definition::of($r->version)->packages();
                 $cards = $s->package ? $set->cards($s->package->code, ['manual', 'stage_start']) : collect();
-                $a[] = ['type' => 'show_card', 'cards' => $cards->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'kind' => $c->kind])->values()->all()];
+                // Tugas tanpa formulir tambahan: tim memakai pesan, yang bisa dibalas OPD dengan tulisan atau berkas (docs/28 B3).
+                if ($cards->isNotEmpty()) {
+                    $a[] = ['type' => 'show_card', 'cards' => $cards->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'kind' => $c->kind])->values()->all()];
+                }
                 $a[] = ['type' => 'message'];
                 if ($r->items->where('stage_key', $s->stage_key)->isNotEmpty()) {
                     $a[] = ['type' => 'decide_items'];

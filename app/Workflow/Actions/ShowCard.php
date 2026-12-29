@@ -29,7 +29,7 @@ class ShowCard
             }
 
             $ci = $this->cards->instantiate($r, $s, $card, ['message' => $message]);
-            Activity::log($r, 'card_shown', "Kartu \"{$card->title}\" dari {$s->team->name} ditampilkan ke OPD.");
+            Activity::log($r, 'card_shown', "Formulir \"{$card->title}\" dari {$s->team->name} ditampilkan ke OPD.");
             $this->cards->syncWaitingOpd($s);
             CardShown::dispatch($r, $s, $ci);
 

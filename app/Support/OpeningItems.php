@@ -32,7 +32,7 @@ final class OpeningItems
         foreach ($items as $i => $it) {
             $item = $phase ? ItemOffer::find($def, $phase, (int) $it['package_item_id'], (string) $it['stage_key']) : null;
             if (! $item) {
-                $errors["items.{$i}"] = 'Item tidak ditawarkan di fase ini.';
+                $errors["items.{$i}"] = 'Item tidak ditawarkan di bagian ini.';
 
                 continue;
             }

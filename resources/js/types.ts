@@ -38,6 +38,8 @@ export interface SharedProps {
 
 export interface RequestSummary {
     id: number; ticket_no: string | null; title: string; status: string; status_label: string;
+    /** Status untuk lencana: sama dengan status, kecuali semua langkah aktif sedang menunggu OPD. */
+    display_status?: string;
     is_emergency?: boolean; is_stalled?: boolean;
     can_inquire?: boolean; inquiry_teams?: { id: number; name: string }[];
     service: { id: number; name: string; icon: string; code: string };
@@ -73,6 +75,8 @@ export interface CardComponent {
     need?: string; accept?: string[] | null; max_kb?: number | null;
     /** Khusus kartu layanan: tim penerima, tanda periksa Tim Verifikasi, rahasia. */
     recipients?: string[]; verify?: boolean; verify_hint?: string | null; secret?: boolean;
+    /** Jawabannya dipakai sebagai judul permohonan (App\Workflow\TitleQuestion). */
+    as_title?: boolean;
     /** Tabel isian berulang: kolom dan batas baris. */
     columns?: { key: string; label: string; type: 'text' | 'number' | 'date' }[]; max_rows?: number | null;
     /** Isian bersyarat: tampil bila isian lain di kartu yang sama bernilai tertentu. */

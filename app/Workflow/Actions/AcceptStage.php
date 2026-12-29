@@ -31,7 +31,7 @@ class AcceptStage
             StageParts::ensure($s, $r);
             foreach ($this->cards->packageCards($s, 'stage_start') as $card) {
                 $ci = $this->cards->instantiate($r, $s, $card);
-                Activity::log($r, 'card_shown', "Kartu \"{$card->title}\" dari {$s->team->name} ditampilkan ke OPD.");
+                Activity::log($r, 'card_shown', "Formulir \"{$card->title}\" dari {$s->team->name} ditampilkan ke OPD.");
                 CardShown::dispatch($r, $s, $ci);
             }
             $this->startCards->show($s);

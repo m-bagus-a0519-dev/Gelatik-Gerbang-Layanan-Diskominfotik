@@ -137,6 +137,19 @@ class ApiModuleTest extends WorkflowTestCase
         $this->assertSame(2, ServiceRequest::where('channel', 'bot')->count());
     }
 
+    public function test_judul_boleh_kosong_bila_ada_pertanyaan_judul(): void
+    {
+        $s = Service::where('code', 'SUB')->firstOrFail();
+        $def = $s->activeVersion->definition;
+        $def['phases'][0]['service_cards'][0]['components'][] = ['key' => 'nama', 'type' => 'text', 'label' => 'Nama kegiatan', 'required' => true, 'as_title' => true];
+        $s->activeVersion->update(['definition' => $def]);
+        $k = $this->key(3);
+        $this->assertFalse($this->api($k)->getJson('/api/v1/layanan/SUB')->assertOk()->json('data.judul_wajib'));
+        $this->send($k, ['judul' => null])->assertStatus(422)->assertJsonValidationErrors('isian.s_surat.nama');
+        $this->send($k, ['judul' => null, 'isian' => ['s_surat' => ['ringkasan' => 'Jadwal bus', 'nama' => 'Terminal terpadu']]])->assertCreated();
+        $this->assertSame('Terminal terpadu', ServiceRequest::where('channel', 'bot')->latest('id')->value('title'));
+    }
+
     public function test_isian_diperiksa_seperti_formulir_web(): void
     {
         $k = $this->key(3);

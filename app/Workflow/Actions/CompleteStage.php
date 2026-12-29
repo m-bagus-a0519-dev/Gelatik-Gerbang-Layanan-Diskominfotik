@@ -29,7 +29,7 @@ class CompleteStage
         DB::transaction(function () use ($s, $note, $infoStatus, $infoMessage, $outputs, $viaParts) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s, 'Tahap belum dikerjakan.');
+            $this->guard->started($s, 'Langkah ini belum dikerjakan.');
             if (! $viaParts && $s->hasParts()) {
                 $this->guard->fail('stage', 'Tugas ini dibagi ke sub-tim. Selesaikan bagian-bagiannya; tugas selesai otomatis bila semua bagian selesai.');
             }

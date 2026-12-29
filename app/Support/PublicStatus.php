@@ -75,7 +75,7 @@ final class PublicStatus
             $r->status === 'selesai' => [$results->isNotEmpty() ? 'Hasil Anda sudah tersedia' : 'Permohonan selesai', null],
             $r->status === 'tidak_dilanjutkan' => ['Permohonan ditutup', 'Hasil yang sudah dikirim tetap berlaku.'],
             $r->status === 'perbaikan' => ['Berkas perlu diperbaiki', 'Tim Verifikasi akan menghubungi Anda.'],
-            $r->status === 'jeda' => ['Menunggu Anda melanjutkan', 'Tim Verifikasi akan menghubungi Anda untuk tahap berikutnya.'],
+            $r->status === 'jeda' => ['Menunggu Anda melanjutkan', 'Tim Verifikasi akan menghubungi Anda untuk bagian berikutnya.'],
             $r->stages->contains('status', 'waiting_opd') => ['Menunggu data dari Anda', 'Tim Verifikasi akan menghubungi Anda.'],
             $r->status === 'verifikasi' => ['Berkas sedang diperiksa', 'Simpan tautan ini. Hasilnya nanti muncul di halaman yang sama.'],
             default => ['Permohonan sedang dikerjakan', 'Simpan tautan ini. Hasilnya nanti muncul di halaman yang sama.'],

@@ -37,9 +37,9 @@ class CloseByTeam
             'note' => $infos->implode("\n\n") ?: 'Diselesaikan oleh tim.', 'sent_by' => auth()->id() ?? 0,
         ]);
         Consolidate::attachOfficialOutputs($r->id, $kons->phase_key, $result);
-        $kons->update(['status' => 'done', 'started_at' => now(), 'completed_at' => now(), 'handover_note' => 'Ditutup oleh tim (tanpa konsolidasi Tim Verifikasi).']);
+        $kons->update(['status' => 'done', 'started_at' => now(), 'completed_at' => now(), 'handover_note' => 'Ditutup oleh tim (tanpa pemeriksaan akhir Tim Verifikasi).']);
         $phaseName = RequestPhase::where('service_request_id', $r->id)->where('phase_key', $kons->phase_key)->value('name');
-        Activity::log($r, 'result_sent', "Fase \"{$phaseName}\" ditutup oleh tim. Hasil: \"{$result->title}\".");
+        Activity::log($r, 'result_sent', "Bagian \"{$phaseName}\" ditutup oleh tim. Hasil: \"{$result->title}\".");
         PhaseCompleted::dispatch($r, $kons->phase_key, $result);
         $this->phases->closeAndContinue($r->fresh(), $kons->phase_key);
     }

@@ -3,6 +3,7 @@
 namespace App\Workflow\Flow;
 
 use App\Workflow\ComponentRules;
+use App\Workflow\TitleQuestion;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,6 +32,9 @@ final class FlowContentWarnings
                 $label = trim((string) ($c['label'] ?? ''));
                 if (in_array($label, self::DEFAULT_LABELS, true)) {
                     $warn($id, "Pertanyaan \"{$label}\" masih memakai nama bawaan. Tulis pertanyaan yang dibaca OPD.");
+                }
+                if (! empty($c['as_title']) && ! TitleQuestion::usable($c)) {
+                    $warn($id, "Jawaban \"{$label}\" belum bisa menjadi judul permohonan. Pertanyaannya harus wajib, selalu tampil, dan tidak rahasia. Sementara itu OPD mengisi judul sendiri.");
                 }
                 if (in_array($c['type'] ?? '', ['choice', 'multi'], true) && array_values($c['options'] ?? []) === self::DEFAULT_OPTIONS) {
                     $warn($id, ($label === '' ? 'Satu pertanyaan' : "Pertanyaan \"{$label}\"")." masih memakai pilihan bawaan \"Pilihan 1\" dan \"Pilihan 2\".");

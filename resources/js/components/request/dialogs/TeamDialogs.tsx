@@ -63,19 +63,17 @@ export function CompleteDialog({ stage, action, onClose }: { stage: StageData; a
 export function ShowCardDialog({ stage, action, onClose }: { stage: StageData; action: ActionOf<'show_card'>; onClose: () => void }) {
     const form = useForm({ card_id: action.cards[0]?.id ?? 0, message: '' });
     return (
-        <FormDialog onClose={onClose} title="Minta data atau formulir ke OPD" description="Kartu disusun admin tim di paket layanan. Pesan teknis opsional ditampilkan di atas kartu."
-            submitLabel="Munculkan" processing={form.processing} disabled={!form.data.card_id}
+        <FormDialog onClose={onClose} title="Kirim formulir ke OPD" description="Formulir ini disiapkan pengelola tugas tim. Pesan Anda tampil di atasnya."
+            submitLabel="Kirim formulir" processing={form.processing} disabled={!form.data.card_id}
             onSubmit={() => form.post(`/tahap/${stage.id}/show-card`, { preserveScroll: true, onSuccess: onClose })}>
-            {action.cards.length === 0 ? <p className="text-sm text-slate-500">Tugas tim ini belum punya formulir tambahan.</p> : (
-                <div className="space-y-4">
-                    <Field label="Formulir">
-                        <Select value={form.data.card_id} onChange={(e) => form.setData('card_id', Number(e.target.value))}>
-                            {action.cards.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.kind === 'info' ? 'informasi' : 'permintaan'})</option>)}
-                        </Select>
-                    </Field>
-                    <Field label="Pesan teknis untuk OPD"><Textarea value={form.data.message} onChange={(e) => form.setData('message', e.target.value)} /></Field>
-                </div>
-            )}
+            <div className="space-y-4">
+                <Field label="Formulir">
+                    <Select value={form.data.card_id} onChange={(e) => form.setData('card_id', Number(e.target.value))}>
+                        {action.cards.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.kind === 'info' ? 'informasi' : 'permintaan'})</option>)}
+                    </Select>
+                </Field>
+                <Field label="Pesan untuk OPD (opsional)"><Textarea value={form.data.message} onChange={(e) => form.setData('message', e.target.value)} /></Field>
+            </div>
         </FormDialog>
     );
 }
@@ -83,12 +81,12 @@ export function ShowCardDialog({ stage, action, onClose }: { stage: StageData; a
 export function MessageDialog({ stage, onClose }: { stage: StageData; onClose: () => void }) {
     const form = useForm({ message: '', needs_reply: true });
     return (
-        <FormDialog onClose={onClose} title="Pesan teknis ke OPD" description="Untuk hal teknis yang tidak tertampung di formulir. Tim Verifikasi bisa melihat pesan ini."
+        <FormDialog onClose={onClose} title="Pesan ke OPD" description="Untuk bertanya atau meminta data dan berkas. Tim Verifikasi bisa melihat pesan ini."
             submitLabel="Kirim pesan" processing={form.processing} disabled={!form.data.message.trim()}
             onSubmit={() => form.post(`/tahap/${stage.id}/message`, { preserveScroll: true, onSuccess: onClose })}>
             <div className="space-y-4">
                 <Field label="Pesan" required><Textarea rows={4} value={form.data.message} onChange={(e) => form.setData('message', e.target.value)} /></Field>
-                <Checkbox checked={form.data.needs_reply} onChange={(v) => form.setData('needs_reply', v)} label="Minta balasan dari OPD" description="Tahap menunggu OPD sampai balasan masuk." />
+                <Checkbox checked={form.data.needs_reply} onChange={(v) => form.setData('needs_reply', v)} label="Minta balasan dari OPD" description="OPD bisa melampirkan berkas. Langkah ini menunggu sampai balasan masuk." />
             </div>
         </FormDialog>
     );

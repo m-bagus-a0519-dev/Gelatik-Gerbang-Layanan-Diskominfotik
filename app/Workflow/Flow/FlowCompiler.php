@@ -39,7 +39,7 @@ final class FlowCompiler
             'key' => 'f'.($i + 1),
             'name' => trim($source['phase_name'] ?? '') ?: ($i === 0 ? 'Pengajuan' : ($title ?: 'Lanjutan '.($i + 1))),
             'opened_by' => $i === 0 ? 'submission' : ($auto ? 'auto' : 'opd'),
-            'result_label' => ($close['result_label'] ?? null) ?: ($last ? 'Hasil akhir' : 'Hasil tahap '.($i + 1)),
+            'result_label' => ($close['result_label'] ?? null) ?: ($last ? 'Hasil akhir' : 'Hasil bagian '.($i + 1)),
             'service_cards' => $auto ? [] : $this->formCards($source, $seg['check'] !== null),
             'items' => $this->items($source, $seg['teams']),
             'stages' => array_map(fn ($id) => $this->graph->kind($id) === 'opd' ? $this->opdStage($id, $seg) : $this->stage($id, $seg), $stageIds),

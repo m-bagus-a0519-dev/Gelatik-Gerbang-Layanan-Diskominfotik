@@ -67,7 +67,7 @@ export function buildTrack(def: Definition, stages: StageData[], teamNames: Reco
         ph.stages.forEach((s: StageDef) => {
             const st = byKey[s.key];
             phaseNode({
-                key: s.key, kind: 'team', label: s.name || 'Tahap baru', team: st?.type === 'opd' ? 'OPD' : (st?.team.name ?? teamNames[s.team ?? ''] ?? s.team), teamColor: st?.type === 'opd' ? 'sky' : st?.team.color,
+                key: s.key, kind: 'team', label: s.name || 'Langkah baru', team: st?.type === 'opd' ? 'OPD' : (st?.team.name ?? teamNames[s.team ?? ''] ?? s.team), teamColor: st?.type === 'opd' ? 'sky' : st?.team.color,
                 status: st?.status ?? 'waiting', optional: s.optional, col: offset + 1 + (lv[s.key] ?? 1), stage: st,
             });
             afterOf(s).forEach((a) => edges.push({ from: a === '@start' ? entryKey(ph.key) : a === 'ver' ? verKey(ph.key) : a, to: s.key, auto: false }));

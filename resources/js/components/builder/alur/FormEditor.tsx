@@ -11,8 +11,10 @@ import { AddQuestion } from './AddQuestion';
 import type { FormDef } from './types';
 
 /** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap. Pertanyaan baru wajib diisi OPD kecuali dimatikan (docs/28 E1). Tanda Diperiksa diatur di kotak Tim Verifikasi. */
-export function FormEditor({ form, templates, teams, checkable, taken, readOnly, onChange }: {
+export function FormEditor({ form, templates, teams, checkable, titleable = false, taken, readOnly, onChange }: {
     form: FormDef; templates: TemplateDef[]; teams: { code: string; name: string }[]; checkable: boolean;
+    /** Formulir pengajuan: satu jawaban singkat boleh dijadikan judul permohonan. */
+    titleable?: boolean;
     /** Kunci isian yang sudah dipakai formulir lain di kotak yang sama. */
     taken: string[]; readOnly: boolean; onChange: (f: FormDef) => void;
 }) {
@@ -28,6 +30,8 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
         }]);
         setEditing(nextIdx);
     };
+    // Hanya satu judul; jawabannya harus selalu ada dan terbaca semua tim (App\Workflow\TitleQuestion).
+    const setTitle = (k: number, on: boolean) => set(form.components.map((x, n) => (n === k && on ? { ...x, as_title: true, required: true, secret: false, recipients: [], show_if: null } : { ...x, as_title: undefined })));
     const codes = Object.fromEntries(teams.map((t) => [t.name, t.code]));
     const names = Object.fromEntries(teams.map((t) => [t.code, t.name]));
 
@@ -46,6 +50,7 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
                                     {c.required && <Badge tone="slate">Wajib</Badge>}
                                     {c.verify && checkable && <Badge tone="amber">Diperiksa</Badge>}
                                     {c.secret && <Badge tone="red">Rahasia</Badge>}
+                                    {c.as_title && <Badge tone="brand">Judul permohonan</Badge>}
                                 </div>
                             </div>
                             {!readOnly && (
@@ -70,6 +75,12 @@ export function FormEditor({ form, templates, teams, checkable, taken, readOnly,
                             onRemove={() => { set(form.components.filter((_, n) => n !== k)); setEditing(null); }}
                             extra={['text', 'note', 'url'].includes(c.type) && (
                                 <div className="space-y-2">
+                                    {titleable && c.type === 'text' && (
+                                        <label className="flex items-center gap-2 text-xs text-slate-700">
+                                            <input type="checkbox" className="accent-brand-800" checked={!!c.as_title} onChange={(e) => setTitle(k, e.target.checked)} />
+                                            Pakai jawabannya sebagai judul permohonan
+                                        </label>
+                                    )}
                                     <label className="flex items-center gap-2 text-xs text-slate-700">
                                         <input type="checkbox" className="accent-brand-800" checked={!!c.secret} onChange={(e) => set(patchAt(form.components, k, { secret: e.target.checked, recipients: [] }))} />
                                         <Lock className="size-3.5 text-slate-500" /> Rahasia

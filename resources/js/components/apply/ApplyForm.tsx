@@ -7,19 +7,19 @@ import { ItemsStep } from './ItemsStep';
 import { LetterStep, withLetterScan } from './LetterStep';
 import { ReviewStep } from './ReviewStep';
 import { StepRail } from './StepRail';
-import { emptyLetter, initialCardValues, validateStep, type ApplyData, type Catalogs, type Group, type IntakeData, type LetterData, type StepKey, type SubmissionCard } from './types';
+import { emptyLetter, initialCardValues, titleOf, validateStep, type ApplyData, type Catalogs, type Group, type IntakeData, type LetterData, type StepKey, type SubmissionCard, type TitleFrom } from './types';
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { forgetDraft, readDraft, saveDraft } from '@/lib/apply-draft';
 
 /**
- * Formulir pengajuan layanan, bertahap: surat permohonan dan dokumen → kebutuhan → tinjau dan kirim. Dipakai OPD dan
+ * Formulir pengajuan layanan, bertahap: isi formulir → kebutuhan → tinjau dan kirim. Dipakai OPD dan
  * petugas yang mengajukan dari surat resmi (letter = langkah tambahan "Surat dan kontak"). Memegang state formulir;
  * isi tiap langkah ada di berkas *Step.
  */
 
 export interface ApplyFormProps {
-    service: { id: number; code: string; name: string; description: string; icon: string; emergency: boolean; require_items: boolean; phases: { name: string; opened_by: string; result_label?: string }[] };
+    service: { id: number; code: string; name: string; description: string; icon: string; emergency: boolean; require_items: boolean; title_from?: TitleFrom | null; phases: { name: string; opened_by: string; result_label?: string }[] };
     itemGroups: Group[]; cards: SubmissionCard[]; catalogs: Catalogs;
     /** Isi awal dari titipan bot milik akun ini. */
     intake?: IntakeData | null;
@@ -32,7 +32,7 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
     // Urutan dari uji 14 Des: OPD mulai dari surat permohonan, baru memilih kebutuhan.
     const steps = ([
         { key: 'surat', label: 'Surat dan kontak', show: !!letter },
-        { key: 'kartu', label: letter ? 'Formulir layanan' : cards.some((c) => c.service) ? 'Surat dan dokumen' : 'Dokumen', show: true },
+        { key: 'kartu', label: 'Isi formulir', show: true },
         { key: 'item', label: 'Kebutuhan', show: itemGroups.length > 0 },
         { key: 'kirim', label: 'Tinjau dan kirim', show: true },
     ] as { key: StepKey; label: string; show: boolean }[]).filter((s) => s.show);
@@ -68,13 +68,13 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
     // K-1: pesan galat hilang begitu isiannya diperbaiki (tanpa memunculkan galat baru sebelum Lanjut ditekan).
     useEffect(() => {
         if (!Object.keys(local).length) return;
-        const now = validateStep(cur, form.data, itemById, cards, service.require_items);
+        const now = validateStep(cur, form.data, itemById, cards, service.require_items, !service.title_from);
         const kept = Object.fromEntries(Object.entries(local).filter(([k]) => k in now).map(([k]) => [k, now[k]]));
         if (Object.keys(kept).length !== Object.keys(local).length) setLocal(kept);
     }, [form.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const next = () => {
-        const e = validateStep(cur, form.data, itemById, cards, service.require_items);
+        const e = validateStep(cur, form.data, itemById, cards, service.require_items, !service.title_from);
         setLocal(e);
         if (!Object.keys(e).length) setStep(step + 1);
     };
@@ -121,19 +121,19 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
                 {service.emergency && (
                     <div className="flex gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-800 ring-1 ring-rose-200">
                         <Siren className="size-5 shrink-0" />
-                        <p>Layanan darurat: berkas diloloskan otomatis supaya tim bisa langsung bertindak. Isi seringkas mungkin.</p>
+                        <p>Layanan darurat: tim langsung bertindak tanpa menunggu pemeriksaan berkas. Isi seringkas mungkin.</p>
                     </div>
                 )}
 
                 {cur === 'surat' && <LetterStep data={form.data.letter!} onChange={setLetter} errors={errors} />}
                 {cur === 'kartu' && (
-                    <CardsStep cards={cards} data={form.data} onTitle={(v) => form.setData('title', v)} onValue={setCardValue} onFile={setCardFile} errors={errors} />
+                    <CardsStep cards={cards} askTitle={!service.title_from} data={form.data} onTitle={(v) => form.setData('title', v)} onValue={setCardValue} onFile={setCardFile} errors={errors} />
                 )}
                 {cur === 'item' && (
                     <ItemsStep items={form.data.items} onItems={(v) => form.setData('items', v)} groups={itemGroups} itemById={itemById} catalogs={catalogs} errors={errors} required={service.require_items} />
                 )}
                 {cur === 'kirim' && (
-                    <ReviewStep data={form.data} cards={cards} catalogs={catalogs} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />
+                    <ReviewStep data={{ ...form.data, title: titleOf(form.data, service.title_from) }} cards={cards} catalogs={catalogs} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />
                 )}
 
                 <div className="flex items-center justify-between">

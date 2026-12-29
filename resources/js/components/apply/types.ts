@@ -25,6 +25,9 @@ export type KeptFiles = Record<string, Record<string, { name: string; size: numb
 export interface IntakeData { id: number; ticket: string; title: string; items: Omit<Chosen, 'uid'>[]; cards: Record<string, Record<string, CardValue>>; files: KeptFiles }
 /** Daftar katalog per sumber (data_api, aplikasi, aplikasi_opd). */
 export type Catalogs = Record<string, CatalogEntry[]>;
+/** Pertanyaan yang jawabannya menjadi judul permohonan, bila admin menandainya. */
+export interface TitleFrom { card: string; key: string }
+export const titleOf = (d: ApplyData, from?: TitleFrom | null): string => (from ? String(d.cards[from.card]?.[from.key] ?? '') : d.title);
 export type StepKey = 'surat' | 'kartu' | 'item' | 'kirim';
 
 /** Nilai awal isian otomatis (mis. nama pengaju) untuk kartu pengajuan. */
@@ -40,7 +43,7 @@ export function initialCardValues(cards: SubmissionCard[]): Record<string, Recor
  * Pemeriksaan awal sebelum pindah langkah. Server tetap memeriksa ulang (SubmitServiceRequest);
  * ini hanya supaya OPD tahu kekurangannya lebih cepat. Mengembalikan peta galat (kosong = lolos).
  */
-export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number, ItemDef>, cards: SubmissionCard[], requireItems = false): Record<string, string> {
+export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number, ItemDef>, cards: SubmissionCard[], requireItems = false, askTitle = true): Record<string, string> {
     const e: Record<string, string> = {};
     if (key === 'surat' && d.letter) {
         const l = d.letter;
@@ -51,7 +54,7 @@ export function validateStep(key: StepKey, d: ApplyData, itemById: Record<number
         if (l.contact_email.trim() && !/^\S+@\S+\.\S+$/.test(l.contact_email.trim())) e['letter.contact_email'] = 'Alamat email tidak sah.';
         if (!l.contact_email.trim() && !l.contact_phone.trim()) e['letter.contact_email'] = 'Isi email atau nomor HP kontak.';
     }
-    if (key === 'kartu' && !d.title.trim()) e.title = 'Beri judul permohonan.';
+    if (key === 'kartu' && askTitle && !d.title.trim()) e.title = 'Beri judul permohonan.';
     if (key === 'item') {
         if (requireItems && !d.items.length) e.items = 'Pilih minimal satu kebutuhan.';
         d.items.forEach((c) => itemById[c.package_item_id]?.fields.forEach((f) => {

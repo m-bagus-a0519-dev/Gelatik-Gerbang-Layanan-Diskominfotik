@@ -26,7 +26,7 @@ class Consolidate
         DB::transaction(function () use ($kons, $title, $file, $link, $note) {
             $r = $this->guard->lock($kons);
             $this->guard->type($kons, 'consolidation');
-            $this->guard->status($kons, ['ready'], 'Konsolidasi belum siap: masih ada langkah yang berjalan.');
+            $this->guard->status($kons, ['ready'], 'Hasil akhir belum siap: masih ada langkah yang berjalan.');
             if ($kons->notice === 'menunggu_tinjauan') {
                 $this->guard->fail('stage', 'Masih menunggu jawaban tim yang Anda minta memperbaiki.');
             }
@@ -42,7 +42,7 @@ class Consolidate
             self::attachOfficialOutputs($r->id, $kons->phase_key, $result);
             $kons->update(['status' => 'done', 'completed_at' => now(), 'started_at' => $kons->started_at ?? now(), 'handover_note' => $note]);
             $phaseName = RequestPhase::where('service_request_id', $r->id)->where('phase_key', $kons->phase_key)->value('name');
-            Activity::log($r, 'result_sent', "Hasil resmi \"{$result->title}\" dikirim. Fase \"{$phaseName}\" selesai.");
+            Activity::log($r, 'result_sent', "Hasil resmi \"{$result->title}\" dikirim. Bagian \"{$phaseName}\" selesai.");
 
             PhaseCompleted::dispatch($r, $kons->phase_key, $result);
             $this->phases->closeAndContinue($r->fresh(), $kons->phase_key);

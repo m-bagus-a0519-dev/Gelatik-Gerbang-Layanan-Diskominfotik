@@ -18,7 +18,7 @@ export function CardEditor({ card, templates, onChange, onRemove }: { card: Card
     return (
         <Card className="p-5">
             <div className="grid gap-4 xl:grid-cols-2">
-                <Field label="Judul kartu" className="xl:col-span-2"><Input value={card.title} onChange={(e) => onChange({ title: e.target.value })} /></Field>
+                <Field label="Judul formulir" className="xl:col-span-2"><Input value={card.title} onChange={(e) => onChange({ title: e.target.value })} /></Field>
                 <Field label="Jenis">
                     <Select value={card.kind} onChange={(e) => onChange({ kind: e.target.value as CardDef['kind'] })}>
                         <option value="request">Permintaan: OPD mengisi</option>
@@ -48,7 +48,7 @@ export function CardEditor({ card, templates, onChange, onRemove }: { card: Card
                 </div>
             </div>
             <div className="mt-5 flex justify-end border-t border-slate-100 pt-3">
-                <Button variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={onRemove}><Trash2 /> Hapus kartu</Button>
+                <Button variant="ghost" size="sm" className="text-rose-600 hover:bg-rose-50" onClick={onRemove}><Trash2 /> Hapus formulir</Button>
             </div>
         </Card>
     );

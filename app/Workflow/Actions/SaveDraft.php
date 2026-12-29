@@ -20,7 +20,7 @@ class SaveDraft
         DB::transaction(function () use ($s, $partKey, $data) {
             $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s, 'Mulai kerjakan tahap ini lebih dulu.');
+            $this->guard->started($s, 'Mulai kerjakan langkah ini lebih dulu.');
             $draft = ['note' => $data['note'] ?? null, 'info_status' => $data['info_status'] ?? null, 'info_message' => $data['info_message'] ?? null,
                 'links' => array_filter($data['links'] ?? []), 'texts' => array_filter($data['texts'] ?? []), 'saved_by' => auth()->user()?->name, 'saved_at' => now()->toIso8601String()];
             if ($partKey === null) {

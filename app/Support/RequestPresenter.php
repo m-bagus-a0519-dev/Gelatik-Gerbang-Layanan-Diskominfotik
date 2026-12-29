@@ -29,6 +29,7 @@ class RequestPresenter
             'title' => $r->title,
             'status' => $r->status,
             'status_label' => $r->statusLabel(),
+            'display_status' => $r->displayStatus(),
             'is_emergency' => ($r->version->definition['verification_mode'] ?? 'manual') === 'auto',
             'is_stalled' => StageStats::isStalled($r),
             'service' => ['id' => $r->service->id, 'name' => $r->service->name, 'icon' => $r->service->icon, 'code' => $r->service->code],

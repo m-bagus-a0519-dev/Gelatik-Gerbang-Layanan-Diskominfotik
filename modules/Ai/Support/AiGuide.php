@@ -72,7 +72,7 @@ class AiGuide
             $name = self::cell($t->fullName()).($t->workers_count ? '' : ' (belum ada anggota)');
             $w("| `{$t->code}` | {$name} | {$pk} | {$cards} | {$items} |");
         }
-        $w('', 'Tim bertanda "belum ada anggota" belum bisa mengerjakan tahap. Sebutkan di catatan bila Anda memakainya.', '');
+        $w('', 'Tim bertanda "belum ada anggota" belum bisa mengerjakan langkah. Sebutkan di catatan bila Anda memakainya.', '');
 
         $w('## Format keluaran', '', '```json', json_encode($example, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), '```', '');
 
@@ -96,7 +96,7 @@ class AiGuide
         $stages = $picks->map(fn ($x, $i) => array_filter([
             'key' => 'tahap_'.chr(97 + $i), 'team' => $x[0], 'package' => $x[1]->code, 'name' => $x[1]->name,
             'after' => $i === 0 ? ['ver'] : ['tahap_a'],
-            'optional' => $i === 1 ? true : null, 'optional_hint' => $i === 1 ? 'Kapan tahap ini dipilih' : null,
+            'optional' => $i === 1 ? true : null, 'optional_hint' => $i === 1 ? 'Kapan langkah ini dipilih' : null,
         ], fn ($v) => $v !== null))->all();
 
         return [

@@ -29,8 +29,8 @@ export function StageActions({ stage, onDecideItems }: { stage: StageData; onDec
     const item = (t: Action['type'], label: string, hint: string, icon: ReactNode, danger = false) =>
         get(t) ? [{ label, hint, icon, danger, onSelect: () => setOpen(t) }] : [];
     const toOpd = [
-        ...item('message', 'Pesan atau klarifikasi', 'OPD membaca pesan di halaman permohonan.', <MessageSquare />),
-        ...item('show_card', 'Minta data atau berkas', 'Munculkan formulir tambahan untuk OPD, mis. perbaikan temuan.', <LayoutPanelTop />),
+        ...item('message', 'Pesan atau klarifikasi', 'OPD bisa membalas dengan tulisan atau berkas.', <MessageSquare />),
+        ...item('show_card', 'Kirim formulir', 'Formulir yang sudah disiapkan di tugas tim ini, mis. perbaikan temuan.', <LayoutPanelTop />),
         ...item('return_to_opd', 'Kembalikan berkas', 'OPD memperbaiki berkas pengajuan; status menjadi Perbaikan.', <Undo2 />),
     ];
     const internal = [

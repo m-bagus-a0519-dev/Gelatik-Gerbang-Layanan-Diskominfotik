@@ -83,9 +83,9 @@ class TeamController extends Controller
         $team->memberships()->where('role', 'anggota')->update(['is_package_manager' => false]);
         $team->memberships()->where('role', 'anggota')->whereIn('user_id', $ids)->update(['is_package_manager' => true]);
         $names = $team->members()->wherePivot('is_package_manager', true)->pluck('name')->implode(', ');
-        Activity::log(null, 'package_managers', "Pengelola paket {$team->name}: ".($names ?: 'semua anggota (tidak ada yang ditunjuk)').'.', true);
+        Activity::log(null, 'package_managers', "Pengelola tugas tim {$team->name}: ".($names ?: 'semua anggota (tidak ada yang ditunjuk)').'.', true);
 
-        return back()->with('success', $names ? "Pengelola paket: {$names}." : 'Semua anggota kembali boleh mengelola paket.');
+        return back()->with('success', $names ? "Pengelola tugas tim: {$names}." : 'Semua anggota kembali boleh mengelola tugas tim.');
     }
 
     public static function canAssignManagers($u, Team $t): bool

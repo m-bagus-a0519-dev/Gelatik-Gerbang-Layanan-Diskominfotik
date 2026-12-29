@@ -36,10 +36,10 @@ class CloseCard
             $who = $user->isSuperadmin() && ! in_array($stage->team_id, $user->teamScopeIds(), true)
                 ? "superadmin {$user->name} untuk {$stage->team->name}"
                 : $user->name;
-            Activity::log($r, 'card_closed', "Kartu \"{$ci->title}\" ditutup oleh {$who} tanpa jawaban OPD. Alasan: {$reason}");
+            Activity::log($r, 'card_closed', "Formulir \"{$ci->title}\" ditutup oleh {$who} tanpa jawaban OPD. Alasan: {$reason}");
             // Pertanyaan tinjauan ulang yang ditutup kembali ke tim untuk diputuskan, sama seperti saat OPD menjawab.
             $ci->purpose === 'tanya_opd' ? $stage->update(['status' => 'review']) : $this->cards->syncWaitingOpd($stage);
-            Notifier::opd($r, "Kartu ditutup: {$ci->title}", "Tim tidak lagi menunggu jawaban Anda untuk kartu ini. Alasan: {$reason}", push: 'Formulir ditutup tim');
+            Notifier::opd($r, "Formulir ditutup: {$ci->title}", "Tim tidak lagi menunggu jawaban Anda untuk formulir ini. Alasan: {$reason}", push: 'Formulir ditutup tim');
         });
     }
 }

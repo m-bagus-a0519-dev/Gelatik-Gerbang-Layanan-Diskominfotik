@@ -43,7 +43,7 @@ class StageScheduler
             }
             if ($s->optional && $s->selected === false) {
                 $s->update(['status' => 'skipped', 'completed_at' => now()]);
-                Activity::log($r, 'stage_skipped', "Tahap \"{$s->name}\" dilewati (opsional, tidak dipilih).", true);
+                Activity::log($r, 'stage_skipped', "Langkah \"{$s->name}\" dilewati (opsional, tidak dipilih).", true);
 
                 return true;
             }
@@ -86,7 +86,7 @@ class StageScheduler
             'purpose' => 'opd_stage',
             'service_card_key' => $form['key'] ?? ('f_'.$s->stage_key),
         ]);
-        Activity::log($r, 'card_shown', "Menunggu OPD mengisi formulir \"{$ci->title}\" pada cabang \"{$s->name}\".");
+        Activity::log($r, 'card_shown', "Menunggu OPD mengisi formulir \"{$ci->title}\" di langkah \"{$s->name}\".");
         CardShown::dispatch($r, $s, $ci);
     }
 

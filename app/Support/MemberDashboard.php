@@ -7,6 +7,7 @@ use App\Models\Inquiry;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Workflow\Actions\CloseByTeam;
 
 /**
  * Presenter beranda anggota tim (docs/16 §6):
@@ -41,7 +42,9 @@ final class MemberDashboard
             ->limit(25)->get()->map($row)->values();
 
         $waitingOpd = (clone $myStages)->where('status', 'waiting_opd')->limit(10)->get()->map($row)->values();
-        $upcoming = (clone $myStages)->with('request.stages')->where('status', 'waiting')->limit(8)->get()
+        // Hasil akhir bagian yang ditutup tim bukan giliran Tim Verifikasi (docs/28 B7).
+        $upcoming = (clone $myStages)->with(['request.stages', 'request.version'])->where('status', 'waiting')->limit(40)->get()
+            ->reject(fn (RequestStage $s) => CloseByTeam::applies($s))->take(8)
             ->map(fn (RequestStage $s) => $row($s) + ['estimate' => StageStats::estimateForWaiting($s)])->values();
 
         $inquiries = Inquiry::with(['request', 'sender', 'team'])

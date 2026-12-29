@@ -50,7 +50,7 @@ class StageGuard
     }
 
     /** Tahap sudah dimulai (bukan sekadar siap). */
-    public function started(RequestStage $s, string $message = 'Mulai kerjakan tahap ini lebih dulu.'): void
+    public function started(RequestStage $s, string $message = 'Mulai kerjakan langkah ini lebih dulu.'): void
     {
         $this->status($s, self::STARTED, $message);
     }

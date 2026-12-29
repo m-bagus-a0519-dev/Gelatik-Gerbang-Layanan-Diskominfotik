@@ -79,7 +79,7 @@ export default function RequestShow(p: RequestDetail) {
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                             <span className="font-semibold tabular-nums text-slate-700">{r.ticket_no}</span>
-                            <RequestStatusBadge status={r.status} />
+                            <RequestStatusBadge status={r.display_status ?? r.status} />
                             {r.verification_mode === 'auto' && <Badge tone="red">Layanan darurat</Badge>}
                             {r.letter && <Badge tone="sky">{r.letter.source === 'bot' ? 'Lewat bot' : 'Dari surat resmi'}</Badge>}
                         </div>

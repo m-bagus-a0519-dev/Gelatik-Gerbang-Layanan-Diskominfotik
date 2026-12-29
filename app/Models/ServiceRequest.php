@@ -141,8 +141,26 @@ class ServiceRequest extends Model
         return in_array($this->status, self::CLOSED, true);
     }
 
+    /**
+     * Status untuk lencana (docs/28 B7): "menunggu_opd" bila semua langkah aktif menunggu OPD, supaya tidak terbaca "Diproses tim".
+     * Butuh relasi stages yang sudah dimuat; status tersimpan tidak berubah.
+     */
+    public function displayStatus(): string
+    {
+        if (! in_array($this->status, ['verifikasi', 'diproses'], true) || ! $this->relationLoaded('stages')) {
+            return $this->status;
+        }
+        $active = $this->stages->filter->isActive();
+
+        return $active->isNotEmpty() && $active->every(fn ($s) => $s->status === 'waiting_opd') ? 'menunggu_opd' : $this->status;
+    }
+
     public function statusLabel(): string
     {
+        if ($this->displayStatus() === 'menunggu_opd') {
+            return 'Menunggu OPD';
+        }
+
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 

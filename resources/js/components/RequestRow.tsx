@@ -86,7 +86,7 @@ export function RequestRow({ r, showOpd = true }: { r: RequestSummary; showOpd?:
                 )}
             </div>
             <div className="col-start-2 flex items-center justify-between gap-2 md:col-start-auto md:flex-col md:items-end md:justify-center">
-                <RequestStatusBadge status={r.status} />
+                <RequestStatusBadge status={r.display_status ?? r.status} />
                 <span className="text-xs text-slate-400">{timeAgo(r.updated_at)}</span>
             </div>
         </Link>
@@ -164,7 +164,7 @@ export function OpdRequestCard({ r }: { r: RequestSummary }) {
                     <span className="font-semibold tabular-nums text-ink">{r.ticket_no ?? 'Draf'}</span>
                     <span className="truncate">· {r.service.name}</span>
                 </span>
-                <RequestStatusBadge status={r.status} />
+                <RequestStatusBadge status={r.display_status ?? r.status} />
             </div>
             <div>
                 <p className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{r.title}</p>

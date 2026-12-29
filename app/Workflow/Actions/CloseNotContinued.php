@@ -30,8 +30,8 @@ class CloseNotContinued
             CardInstance::where('service_request_id', $r->id)->where('status', 'open')->update(['status' => 'closed', 'close_reason' => $reason]);
             RequestPhase::where('service_request_id', $r->id)->where('status', 'waiting_opd')->update(['status' => 'stopped']);
             $r->update(['status' => 'tidak_dilanjutkan', 'completed_at' => now()]);
-            Activity::log($r, 'not_continued', "Permohonan ditutup: fase berikutnya tidak dilanjutkan. Alasan: {$reason}");
-            Notifier::opd($r, 'Permohonan ditutup', "Fase berikutnya tidak dilanjutkan. Hasil resmi sebelumnya tetap berlaku. Alasan: {$reason}");
+            Activity::log($r, 'not_continued', "Permohonan ditutup: bagian berikutnya tidak dilanjutkan. Alasan: {$reason}");
+            Notifier::opd($r, 'Permohonan ditutup', "Bagian berikutnya tidak dilanjutkan. Hasil resmi sebelumnya tetap berlaku. Alasan: {$reason}");
         });
     }
 }

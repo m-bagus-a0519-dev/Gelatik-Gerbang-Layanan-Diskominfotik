@@ -48,7 +48,7 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
                 </PanelSection>
             )}
             {!box.auto && <PanelSection title={box.kind === 'start' ? 'Formulir pengajuan' : newPhase ? 'Formulir saat OPD melanjutkan' : 'Data yang diminta dari OPD'}>
-                <FormEditor form={form} templates={templates} teams={chosenTeams} checkable={!!segment?.checked} taken={later.components.map((c) => c.key)} readOnly={readOnly} onChange={(f) => onChange({ form: f })} />
+                <FormEditor form={form} templates={templates} teams={chosenTeams} titleable={box.kind === 'start'} checkable={!!segment?.checked} taken={later.components.map((c) => c.key)} readOnly={readOnly} onChange={(f) => onChange({ form: f })} />
             </PanelSection>}
             {!!later.components.length && (
                 <PanelSection title="Ditanyakan saat tim mulai (versi lama)">

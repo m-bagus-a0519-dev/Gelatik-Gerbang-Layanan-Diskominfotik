@@ -42,8 +42,8 @@ class RespondCard
                 }
             }
             Activity::log($r, 'card_responded', $user === null || $user->role === Role::Opd
-                ? 'OPD merespons kartu "'.$ci->title.'"'.($user ? '.' : ' lewat '.($r->apiKey?->name ?? 'bot').'.')
-                : "Kartu \"{$ci->title}\" diisi oleh {$user->name} atas nama OPD.");
+                ? 'OPD mengisi formulir "'.$ci->title.'"'.($user ? '.' : ' lewat '.($r->apiKey?->name ?? 'bot').'.')
+                : "Formulir \"{$ci->title}\" diisi oleh {$user->name} atas nama OPD.");
             $stage = $ci->stage;
 
             match ($ci->purpose) {

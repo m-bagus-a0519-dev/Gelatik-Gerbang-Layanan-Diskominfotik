@@ -19,11 +19,11 @@ final class ServiceTemplates
             'service_cards' => [$surat], 'items' => [], 'stages' => $stages] + $extra;
 
         return ['verification_mode' => 'manual', 'phases' => match ($code) {
-            'A' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Tahap tim', 'after' => ['ver']]])],
-            'B' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Tahap tim 1', 'after' => ['ver']], ['key' => 'tahap_2', 'team' => '', 'package' => '', 'name' => 'Tahap tim 2', 'after' => ['tahap_1']]])],
-            'C' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Tahap paralel 1', 'after' => ['ver']], ['key' => 'tahap_2', 'team' => '', 'package' => '', 'name' => 'Tahap paralel 2', 'after' => ['ver']]])],
-            'D' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Tahap tim', 'after' => ['ver']]]),
-                ['key' => 'f2', 'name' => 'Fase lanjutan', 'opened_by' => 'opd', 'opening_card' => ['title' => 'Lanjutkan ke fase berikutnya'], 'result_label' => 'Hasil akhir', 'items' => [], 'stages' => []]],
+            'A' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Langkah tim', 'after' => ['ver']]])],
+            'B' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Langkah tim 1', 'after' => ['ver']], ['key' => 'tahap_2', 'team' => '', 'package' => '', 'name' => 'Langkah tim 2', 'after' => ['tahap_1']]])],
+            'C' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Langkah paralel 1', 'after' => ['ver']], ['key' => 'tahap_2', 'team' => '', 'package' => '', 'name' => 'Langkah paralel 2', 'after' => ['ver']]])],
+            'D' => [$f1([['key' => 'tahap_1', 'team' => '', 'package' => '', 'name' => 'Langkah tim', 'after' => ['ver']]]),
+                ['key' => 'f2', 'name' => 'Bagian lanjutan', 'opened_by' => 'opd', 'opening_card' => ['title' => 'Lanjutkan ke bagian berikutnya'], 'result_label' => 'Hasil akhir', 'items' => [], 'stages' => []]],
             default => [$f1([])],
         }];
     }

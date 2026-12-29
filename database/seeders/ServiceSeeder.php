@@ -94,7 +94,7 @@ class ServiceSeeder extends Seeder
                 'key' => 'f1', 'name' => 'Penyediaan rapat', 'opened_by' => 'submission', 'closing' => 'team', 'items' => [],
                 'result_label' => 'Tautan rapat daring',
                 'service_cards' => [['key' => 'rapat', 'title' => 'Rincian rapat', 'description' => 'Isi jadwal dan perkiraan peserta.', 'components' => [
-                    ['key' => 'judul', 'type' => 'text', 'label' => 'Nama kegiatan', 'required' => true, 'recipients' => ['INFRA-DEP']],
+                    ['key' => 'judul', 'type' => 'text', 'label' => 'Nama kegiatan', 'required' => true, 'as_title' => true, 'recipients' => ['INFRA-DEP']],
                     ['key' => 'tanggal', 'type' => 'date', 'label' => 'Tanggal', 'required' => true, 'recipients' => ['INFRA-DEP']],
                     ['key' => 'jam', 'type' => 'text', 'label' => 'Jam mulai dan selesai', 'required' => true, 'recipients' => ['INFRA-DEP'], 'hint' => 'Contoh: 09.00–11.00 WIB'],
                     ['key' => 'peserta', 'type' => 'number', 'label' => 'Perkiraan peserta', 'required' => true, 'min' => 1, 'max' => 1000, 'unit' => 'orang', 'recipients' => ['INFRA-DEP']],

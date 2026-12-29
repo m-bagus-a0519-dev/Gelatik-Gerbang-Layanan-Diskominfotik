@@ -22,7 +22,7 @@ class DecideItem
             if (! isset(self::DECISIONS[$decision]) || $item->stage_key !== $s->stage_key || $item->service_request_id !== $r->id) {
                 $this->guard->fail('decision', 'Keputusan tidak valid.');
             }
-            $this->guard->started($s, 'Mulai kerjakan tahap ini sebelum memutuskan item.');
+            $this->guard->started($s, 'Mulai kerjakan langkah ini sebelum memutuskan item.');
             $item->update(['decision' => $decision, 'decision_note' => $note]);
             Activity::log($r, 'item_decided', self::DECISIONS[$decision].": {$item->packageItem->name}".($note ? " — {$note}" : '').'.');
         });

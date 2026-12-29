@@ -18,7 +18,7 @@ export function ComponentSettings({ c, templates, onChange, siblings = [], extra
 }) {
     const opts = useCardOptions();
     if (c.type === 'heading' || c.type === 'info') return null;
-    const used = !!(c.field || c.prefill || c.show_if || c.accept?.length || c.max_kb || c.secret);
+    const used = !!(c.field || c.prefill || c.show_if || c.accept?.length || c.max_kb || c.secret || c.as_title);
     return (
         <>
             <TypeSettings c={c} templates={templates} onChange={onChange} />

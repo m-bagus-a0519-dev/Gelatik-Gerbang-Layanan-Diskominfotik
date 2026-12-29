@@ -12,7 +12,7 @@ export function TemplatesTab({ pkgId, templates, readOnly }: { pkgId: number; te
     const [open, setOpen] = useState<{ replace?: number } | null>(null);
     return (
         <>
-            <ListCard title="Template dokumen tim" description="OPD mengunduh template, mengisi, lalu mengunggah kembali di kartu. Versi baru tidak mengubah kartu yang sudah tampil."
+            <ListCard title="Template dokumen tim" description="OPD mengunduh template, mengisi, lalu mengunggah kembali di formulir. Versi baru tidak mengubah formulir yang sudah tampil."
                 action={readOnly ? undefined : <Button size="sm" onClick={() => setOpen({})}><FileUp /> Unggah template</Button>}
                 empty={<p className="text-sm text-slate-500">Belum ada template.</p>}>
                 {templates.map((t) => (

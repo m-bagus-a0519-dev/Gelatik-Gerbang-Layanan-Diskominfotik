@@ -75,11 +75,11 @@ class ServiceCardValidator
         }
         $cardKeys[] = $key;
         if (trim($title) === '') {
-            $issues[] = $at('Kartu layanan perlu judul.');
+            $issues[] = $at('Formulir layanan perlu judul.');
         }
         $comps = $c['components'] ?? [];
         if (! array_filter($comps, fn ($x) => ! ComponentRules::isDisplay($x))) {
-            $issues[] = $at("Kartu layanan \"{$title}\" belum punya isian.");
+            $issues[] = $at("Formulir layanan \"{$title}\" belum punya isian.");
         }
         $keys = [];
         foreach ($comps as $comp) {

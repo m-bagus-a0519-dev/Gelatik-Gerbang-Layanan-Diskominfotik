@@ -27,7 +27,7 @@ class VerifyStage
             $ver->update(['status' => 'done', 'completed_at' => now(), 'handover_note' => $note, 'started_at' => $ver->started_at ?? now()]);
 
             $chosen = RequestStage::where('service_request_id', $r->id)->whereIn('stage_key', $selected)->pluck('name')->implode(', ');
-            Activity::log($r, 'verified', 'Berkas dinyatakan lengkap dan diteruskan ke tim.'.($chosen ? " Tahap opsional dipilih: {$chosen}." : ''));
+            Activity::log($r, 'verified', 'Berkas dinyatakan lengkap dan diteruskan ke tim.'.($chosen ? " Langkah opsional dipilih: {$chosen}." : ''));
             if ($note) {
                 Activity::log($r, 'handover', "Catatan verifikasi untuk tim: {$note}", true);
             }

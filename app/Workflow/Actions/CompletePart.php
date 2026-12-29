@@ -24,7 +24,7 @@ class CompletePart
         DB::transaction(function () use ($s, $partKey, $outputs, $note) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s, 'Mulai kerjakan tahap ini lebih dulu.');
+            $this->guard->started($s, 'Mulai kerjakan langkah ini lebih dulu.');
             $part = $s->parts()->where('part_key', $partKey)->lockForUpdate()->first() ?? $this->guard->fail('part', 'Bagian tidak dikenal.');
             if (! $part->isPending()) {
                 $this->guard->fail('part', 'Bagian ini sudah diselesaikan atau dilewati.');

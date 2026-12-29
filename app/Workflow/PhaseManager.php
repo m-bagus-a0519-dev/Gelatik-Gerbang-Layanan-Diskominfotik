@@ -71,7 +71,7 @@ class PhaseManager
         $phase = RequestPhase::where('service_request_id', $r->id)->where('phase_key', $phaseKey)->firstOrFail();
         $phase->update(['status' => 'open', 'opened_at' => now()]);
         $r->update(['current_phase' => $phaseKey]);
-        Activity::log($r, 'phase_opened', "Fase \"{$phase->name}\" dibuka.");
+        Activity::log($r, 'phase_opened', "Bagian \"{$phase->name}\" dibuka.");
 
         $def = $this->definition($r);
         if (! $def->needsVerification($def->phase($phaseKey) ?? [])) {
@@ -122,7 +122,7 @@ class PhaseManager
         $this->cards->system($r, $ver, 'opening', ['phase' => $next['name']], array_filter([
             'title' => $opening['title'] ?? null, 'description' => $opening['description'] ?? null, 'components' => $opening['components'] ?? null,
         ]));
-        Activity::log($r, 'waiting_opd', "Menunggu OPD membuka fase \"{$next['name']}\".");
+        Activity::log($r, 'waiting_opd', "Menunggu OPD melanjutkan ke \"{$next['name']}\".");
         $this->status->sync($r);
         PhaseAwaitingOpd::dispatch($r, $next);
     }
@@ -133,7 +133,7 @@ class PhaseManager
         $pending = CardInstance::where('service_request_id', $r->id)->where('id', '!=', $opening->id)->where('kind', 'request')
             ->where('status', 'open')->whereHas('stage', fn ($q) => $q->where('phase_key', $r->current_phase))->exists();
         if ($pending) {
-            app(StageGuard::class)->fail('card', 'Lengkapi dulu kartu lain di fase ini sebelum membuka fase.');
+            app(StageGuard::class)->fail('card', 'Lengkapi dulu formulir lain di bagian ini sebelum melanjutkan.');
         }
     }
 

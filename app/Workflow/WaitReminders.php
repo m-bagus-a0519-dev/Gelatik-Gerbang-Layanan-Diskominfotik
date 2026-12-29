@@ -33,9 +33,9 @@ final class WaitReminders
 
             if ($deadline > 0 && $days >= $deadline) {
                 if (! $phase->reminded_at || $phase->reminded_at->lt($since->copy()->addDays($deadline))) {
-                    Notifier::team(Team::verification()->id, $r, 'Batas waktu titik tunggu lewat',
-                        "OPD belum membuka fase \"{$phase->name}\" setelah {$days} hari. Tutup sebagai tidak dilanjutkan bila tidak ada kabar.", 'warning');
-                    Activity::log($r, 'wait_overdue', "Batas waktu menunggu fase \"{$phase->name}\" lewat ({$days} hari).", true);
+                    Notifier::team(Team::verification()->id, $r, 'Batas waktu menunggu OPD lewat',
+                        "OPD belum melanjutkan ke \"{$phase->name}\" setelah {$days} hari. Tutup sebagai tidak dilanjutkan bila tidak ada kabar.", 'warning');
+                    Activity::log($r, 'wait_overdue', "Batas waktu menunggu \"{$phase->name}\" lewat ({$days} hari).", true);
                     $phase->update(['reminded_at' => now()]);
                     $out['overdue']++;
                 }
@@ -43,7 +43,7 @@ final class WaitReminders
                 continue;
             }
             if ($remind > 0 && $days >= $remind && (! $phase->reminded_at || $phase->reminded_at->diffInDays(now(), true) >= $remind)) {
-                Notifier::opd($r, "Pengingat: {$phase->name}", "Permohonan {$r->ticket_no} menunggu Anda membuka fase \"{$phase->name}\". Buka halaman permohonan saat Anda siap.", important: true, push: 'Pengingat: permohonan menunggu Anda');
+                Notifier::opd($r, "Pengingat: {$phase->name}", "Permohonan {$r->ticket_no} menunggu Anda melanjutkan ke \"{$phase->name}\". Buka halaman permohonan saat Anda siap.", important: true, push: 'Pengingat: permohonan menunggu Anda');
                 $phase->update(['reminded_at' => now()]);
                 $out['reminded']++;
             }

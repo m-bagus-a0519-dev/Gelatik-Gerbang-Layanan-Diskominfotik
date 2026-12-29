@@ -51,7 +51,7 @@ final class ComponentRules
             $rules += [
                 "{$p}.recipients" => 'nullable|array', "{$p}.recipients.*" => 'string|max:40',
                 "{$p}.verify" => 'boolean', "{$p}.verify_hint" => 'nullable|string|max:500',
-                "{$p}.secret" => 'boolean',
+                "{$p}.secret" => 'boolean', "{$p}.as_title" => 'boolean',
             ];
         }
 

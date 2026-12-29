@@ -31,9 +31,9 @@ class ReassignStage
             }
             $from = $s->assignee?->name;
             $s->update(['assignee_id' => $to->id]);
-            Activity::log($r, 'stage_reassigned', "Tahap \"{$s->name}\" dialihkan ".($from ? "dari {$from} " : '')."ke {$to->name}.", true);
+            Activity::log($r, 'stage_reassigned', "Langkah \"{$s->name}\" dialihkan ".($from ? "dari {$from} " : '')."ke {$to->name}.", true);
             if ($to->id !== auth()->id()) {
-                $to->notify(new PortalNotification("Tahap dialihkan kepada Anda: {$s->name}", "{$r->ticket_no} — {$r->title}", "/permohonan/{$r->id}", 'info', 'Tahap dialihkan kepada Anda', "{$r->ticket_no} · {$r->service->name}", true));
+                $to->notify(new PortalNotification("Langkah dialihkan kepada Anda: {$s->name}", "{$r->ticket_no} — {$r->title}", "/permohonan/{$r->id}", 'info', 'Langkah dialihkan kepada Anda', "{$r->ticket_no} · {$r->service->name}", true));
             }
         });
     }

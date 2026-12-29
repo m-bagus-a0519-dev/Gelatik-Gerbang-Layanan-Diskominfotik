@@ -45,6 +45,7 @@ export const requestStatus: Record<string, { label: string; tone: Tone }> = {
     verifikasi: { label: 'Verifikasi berkas', tone: 'violet' },
     perbaikan: { label: 'Perbaikan berkas', tone: 'amber' },
     diproses: { label: 'Diproses tim', tone: 'brand' },
+    menunggu_opd: { label: 'Menunggu OPD', tone: 'amber' },
     jeda: { label: 'Jeda: menunggu OPD melanjutkan', tone: 'amber' },
     selesai: { label: 'Selesai', tone: 'green' },
     ditolak: { label: 'Ditolak', tone: 'red' },
@@ -87,7 +88,6 @@ export const componentLabel: Record<string, string> = {
     note: 'Isian panjang', text: 'Isian singkat', upload: 'Unggah file', choice: 'Pilih satu', multi: 'Pilih beberapa',
     date: 'Tanggal', time: 'Jam', number: 'Angka', url: 'Tautan (URL)', email: 'Email', toggle: 'Ya / tidak', table: 'Tabel isian', heading: 'Judul bagian', info: 'Teks info',
 };
-export const openedByLabel: Record<string, string> = { submission: 'Dibuka oleh pengajuan', opd: 'Dibuka OPD', auto: 'Otomatis bila lulus' };
 
 /** Nama sapaan: kata pertama yang bukan gelar ("dr. Arif Gunawan" → "Arif", "Ir. H. Budi" → "Budi"). */
 export function firstName(name: string): string {

@@ -1,7 +1,11 @@
 import { Check } from 'lucide-react';
-import { cn, openedByLabel } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
-/** Kolom kiri formulir pengajuan: langkah pengisian dan gambaran fase yang akan dilalui. */
+const startsWhen: Record<string, string> = {
+    submission: 'Mulai setelah permohonan dikirim.', opd: 'Mulai setelah Anda melanjutkan permohonan.', auto: 'Mulai sendiri setelah bagian sebelumnya selesai.',
+};
+
+/** Kolom kiri formulir pengajuan: langkah pengisian dan gambaran bagian yang akan dilalui. */
 export function StepRail({ steps, step, phases }: { steps: { key: string; label: string }[]; step: number; phases: { name: string; opened_by: string; result_label?: string }[] }) {
     return (
         <aside className="space-y-6">
@@ -21,7 +25,7 @@ export function StepRail({ steps, step, phases }: { steps: { key: string; label:
                     {phases.map((p, i) => (
                         <li key={i} className="text-sm">
                             <p className="font-medium text-slate-800">{p.name}</p>
-                            <p className="text-xs text-slate-500">{openedByLabel[p.opened_by]}{p.result_label ? `, hasil: ${p.result_label}` : ''}</p>
+                            <p className="text-xs text-slate-500">{startsWhen[p.opened_by]}{p.result_label ? ` Hasilnya: ${p.result_label}.` : ''}</p>
                         </li>
                     ))}
                 </ol>

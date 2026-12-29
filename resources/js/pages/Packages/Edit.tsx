@@ -94,10 +94,10 @@ export default function PackageEdit({ package: pkg, templates, usedIn, canEdit =
                         {legacyEditor ? (
                             <details className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
                                 <summary className="cursor-pointer text-sm font-semibold text-slate-800">
-                                    Editor paket lama <span className="font-normal text-slate-500">(Kartu: {cards.length} · Item: {items.length} · Template: {ownTemplates.length})</span>
+                                    Editor tugas lama <span className="font-normal text-slate-500">(Formulir: {cards.length} · Pilihan: {items.length} · Template: {ownTemplates.length})</span>
                                 </summary>
                                 <div className="mt-4">
-                                    <Tabs value={detail} onChange={setDetail} items={[{ value: 'kartu', label: 'Formulir ke OPD', count: cards.length }, { value: 'item', label: 'Item pilihan OPD', count: items.length }, { value: 'template', label: 'Template dokumen', count: ownTemplates.length }]} />
+                                    <Tabs value={detail} onChange={setDetail} items={[{ value: 'kartu', label: 'Formulir ke OPD', count: cards.length }, { value: 'item', label: 'Pilihan OPD', count: items.length }, { value: 'template', label: 'Template dokumen', count: ownTemplates.length }]} />
                                     <div className="mt-5">
                                         {detail === 'kartu' && <CardsTab cards={cards} onChange={mark(setCards)} templates={templates} team={pkg.team} otherCards={canEdit ? otherCards : []} readOnly={readOnly} />}
                                         {detail === 'item' && <fieldset disabled={readOnly}><ItemsTab items={items} onChange={mark(setItems)} /></fieldset>}

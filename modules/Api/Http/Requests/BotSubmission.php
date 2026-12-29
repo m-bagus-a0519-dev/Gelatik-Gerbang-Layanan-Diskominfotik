@@ -5,6 +5,7 @@ namespace Modules\Api\Http\Requests;
 use App\Integration\SubmissionCheck;
 use App\Models\Opd;
 use App\Models\Service;
+use App\Workflow\TitleQuestion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
@@ -58,12 +59,18 @@ class BotSubmission extends FormRequest
                 return;
             }
             $partial = $this->service()->bot_mode === 'intake';
-            if (! $partial && blank($this->input('judul'))) {
+            if (! $partial && blank($this->input('judul')) && ! TitleQuestion::for($this->service())) {
                 $v->errors()->add('judul', 'Judul wajib diisi.');
             }
             SubmissionCheck::run($v, $this->service(), Opd::find($this->input('pemohon.opd_id')), Submissions::items($this->input('kebutuhan', [])),
                 $this->input('isian', []), fn ($id, $key) => $this->file("berkas.{$id}.{$key}"), $partial);
         }];
+    }
+
+    /** Judul kiriman bot, atau jawaban pertanyaan yang dijadikan judul. */
+    public function title(): ?string
+    {
+        return TitleQuestion::resolve($this->service(), $this->input('judul'), $this->input('isian'));
     }
 
     protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator): void

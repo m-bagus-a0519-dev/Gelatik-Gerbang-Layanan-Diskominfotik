@@ -9,6 +9,7 @@ use App\Models\Opd;
 use App\Models\Service;
 use App\Workflow\CardValueRules;
 use App\Workflow\ComponentRules;
+use App\Workflow\TitleQuestion;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -39,10 +40,16 @@ class SubmitServiceRequest extends FormRequest
         parent::failedAuthorization();
     }
 
+    /** Judul bisa diambil dari jawaban OPD (TitleQuestion). Bila jawabannya kosong, galatnya muncul di pertanyaan itu. */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['title' => TitleQuestion::resolve($this->route('service'), $this->input('title'), $this->input('cards'))]);
+    }
+
     public function rules(): array
     {
         return [
-            'title' => 'required|string|max:200',
+            'title' => [TitleQuestion::for($this->route('service')) ? 'nullable' : 'required', 'string', 'max:'.TitleQuestion::MAX],
             'items' => 'array',
             'items.*.package_item_id' => 'required|exists:package_items,id',
             'items.*.stage_key' => 'required|string',

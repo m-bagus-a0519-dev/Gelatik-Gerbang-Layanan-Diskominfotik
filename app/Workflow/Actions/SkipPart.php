@@ -18,7 +18,7 @@ class SkipPart
         DB::transaction(function () use ($s, $partKey, $reason) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s, 'Tahap belum dimulai.');
+            $this->guard->started($s, 'Langkah ini belum dimulai.');
             $part = $s->parts()->where('part_key', $partKey)->lockForUpdate()->first() ?? $this->guard->fail('part', 'Bagian tidak dikenal.');
             if (! $part->isPending()) {
                 $this->guard->fail('part', 'Bagian ini sudah diselesaikan atau dilewati.');
