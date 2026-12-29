@@ -24,7 +24,7 @@ const infoTone = {
 /** Satu kartu interaksi dengan OPD: tampilan isian, atau formulir respons bila OPD perlu mengisi. */
 export function CardBlock({ card, highlight }: { card: CardData; highlight?: boolean }) {
     const form = useForm<{ values: Record<string, CardValue>; files: Record<string, File>; items: Chosen[] }>({
-        values: Object.fromEntries(card.components.filter((c) => c.initial).map((c) => [c.key, c.initial as string])), files: {}, items: [],
+        values: Object.fromEntries(card.components.filter((c) => c.initial !== undefined && c.initial !== null).map((c) => [c.key, c.initial as string])), files: {}, items: [],
     });
     const errs = form.errors as Record<string, string>;
     const color = tc(card.stage?.type === 'team' ? card.stage.color : 'violet');

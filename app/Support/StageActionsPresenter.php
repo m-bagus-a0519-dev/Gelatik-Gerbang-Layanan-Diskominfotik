@@ -6,6 +6,7 @@ use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Actions\Consolidate;
+use App\Workflow\AnswerRepair;
 use App\Workflow\Definition;
 use App\Workflow\Handover;
 use App\Workflow\OptionalSuggest;
@@ -32,7 +33,7 @@ class StageActionsPresenter
                 'suggested' => OptionalSuggest::forKey($r, $o->stage_key)])->all(),
                 // UB-7: isian bertanda periksa beserta petunjuk dan nilainya, langsung di dialog verifikasi.
                 'checks' => self::checks($r, $s, auth()->user())];
-            $a[] = ['type' => 'return_to_opd'];
+            $a[] = ['type' => 'return_to_opd', 'fields' => AnswerRepair::offer($r, $s)];
             $a[] = ['type' => 'reject', 'has_account' => $r->user_id !== null];
         }
         if ($s->type === 'consolidation' && $s->status === 'ready' && $s->notice !== 'menunggu_tinjauan') {

@@ -92,7 +92,7 @@ export function pointFor(def: Definition, teams: TeamInfo[], nodeId: string, vie
         || (!!x.field && (pkg?.cards ?? []).some((c) => c.components.some((y) => y.field === x.field)));
     // Formulir Kotak OPD di tengah ikut terbaca bila sudah diisi: yang ada di bagian sebelumnya atau di jalur sebelum langkah ini.
     const before = new Set<string>();
-    const todo = afterOf(st);
+    const todo = [...afterOf(st)]; // salinan: pop() di bawah tidak boleh mengubah alurnya
     for (let k = todo.pop(); k; k = todo.pop()) {
         const prev = ph.stages.find((s) => s.key === k);
         if (prev && !before.has(k)) { before.add(k); todo.push(...afterOf(prev)); }

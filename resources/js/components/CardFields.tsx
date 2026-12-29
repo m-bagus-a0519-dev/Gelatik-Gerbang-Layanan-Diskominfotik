@@ -69,6 +69,7 @@ export function ComponentInput({ c, value, file, kept, onValue, onFile, error }:
             {c.type === 'table' && <TableInput c={c} value={value} onValue={onValue} />}
             {c.type === 'upload' && kept && !file && <p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 ring-1 ring-emerald-200"><Paperclip className="size-4 shrink-0" /><span className="min-w-0 truncate">{kept.name} ({fileSize(kept.size)})</span></p>}
             {c.type === 'upload' && kept && !file && <p className="text-xs text-slate-500">Sudah ada dari bot. Pilih berkas lain hanya bila ingin menggantinya.</p>}
+            {c.type === 'upload' && hasFile(c.before) && <p className="text-xs text-slate-500">Berkas sebelumnya: {fileLink(c.before)}</p>}
             {c.type === 'upload' && <FileInput file={file ?? null} onFile={onFile} accept={accept.attr} types={accept.label} maxKb={c.max_kb ?? undefined} />}
             {c.secret && <p className="flex items-center gap-1 text-xs text-slate-500"><Lock className="size-3" /> Rahasia: hanya dibaca tim penerima, disembunyikan setelah tahapnya selesai.</p>}
             {c.hint && <p className="text-xs text-slate-500">{c.hint}</p>}
@@ -76,6 +77,10 @@ export function ComponentInput({ c, value, file, kept, onValue, onFile, error }:
         </div>
     );
 }
+
+type FileValue = { name: string; url: string; size?: number };
+const hasFile = (v: unknown): v is FileValue => !!v && typeof v === 'object' && 'url' in v;
+const fileLink = (v: FileValue) => <a href={v.url} className="break-all font-medium text-brand-700 underline">{v.name}</a>;
 
 /** Tampilan isian kartu yang sudah dikirim (baca saja). */
 export function ComponentValue({ c }: { c: CardComponent }) {
@@ -123,7 +128,12 @@ export function ComponentValue({ c }: { c: CardComponent }) {
                 {c.verify && <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">Diperiksa</span>}
                 {c.verify_hint && <span className="mt-0.5 block text-xs text-amber-700">{c.verify_hint}</span>}
             </dt>
-            <dd className="min-w-0 text-sm text-slate-800">{body}</dd>
+            <dd className="min-w-0 text-sm text-slate-800">
+                {body}
+                {c.repaired && <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 ring-1 ring-emerald-200">Sudah diperbaiki</span>}
+                {hasFile(c.before) && <span className="mt-1 block text-xs text-slate-500">Sebelumnya: {fileLink(c.before)}</span>}
+                {(typeof c.before === 'string' || typeof c.before === 'number') && c.before !== '' && <span className="mt-1 block text-xs whitespace-pre-line text-slate-500">Sebelumnya: {c.before}</span>}
+            </dd>
         </div>
     );
 }

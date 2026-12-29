@@ -6,7 +6,7 @@ import type { CardComponent, Definition, Layout, RequestSummary } from '@/types'
 
 export type Action =
     | { type: 'verify'; optional: { key: string; name: string; hint?: string | null; suggested?: boolean | null }[]; checks?: (CardComponent & { card: string })[] }
-    | { type: 'return_to_opd' } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
+    | { type: 'return_to_opd'; fields: { ref: string; card: string; label: string; type: string; verify: boolean }[] } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
     | { type: 'show_card'; cards: { id: number; title: string; kind: string }[] }
     | { type: 'message' } | { type: 'decide_items' }
     | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }

@@ -9,6 +9,7 @@ use App\Models\CardInstance;
 use App\Models\RequestItem;
 use App\Models\RequestStage;
 use App\Models\User;
+use App\Workflow\AnswerRepair;
 use App\Workflow\CardService;
 use App\Workflow\PhaseManager;
 use App\Workflow\RequestStatusResolver;
@@ -47,7 +48,7 @@ class RespondCard
             $stage = $ci->stage;
 
             match ($ci->purpose) {
-                'perbaikan' => $this->afterRepair($r, $stage),
+                'perbaikan' => $this->afterRepair($r, $stage, $ci),
                 'opening' => $this->phases->openFromOpd($r),
                 'tanya_opd' => CardService::setStatus($stage, 'review'),
                 'followup' => $this->afterFollowup($r, $stage),
@@ -58,8 +59,9 @@ class RespondCard
         });
     }
 
-    private function afterRepair($r, RequestStage $ver): void
+    private function afterRepair($r, RequestStage $ver, CardInstance $repair): void
     {
+        AnswerRepair::apply($repair);
         CardService::setStatus($ver, 'in_progress');
         RequestStage::where('service_request_id', $r->id)->where('notice', 'berkas_dikembalikan')->update(['notice' => null]);
         $this->status->sync($r);

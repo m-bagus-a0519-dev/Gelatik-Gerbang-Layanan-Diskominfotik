@@ -65,7 +65,8 @@ export default function RequestShow(p: RequestDetail) {
         { key: 'riwayat', label: 'Riwayat lengkap', body: <Timeline activities={p.activities} /> },
         { key: 'kartu', label: 'Semua formulir dengan OPD', count: otherCards.length, body: otherCards.length ? <div className="space-y-4">{otherCards.map((c) => <CardBlock key={c.id} card={c} />)}</div> : <EmptyState title="Belum ada formulir">Formulir dari tim akan muncul di sini.</EmptyState> },
         ...(p.items.length ? [{ key: 'item', label: 'Pilihan katalog yang diminta', count: p.items.length, body: <ItemList items={p.items} stages={p.stages} /> }] : []),
-        { key: 'peta', label: 'Peta alur lengkap', body: <FlowTab definition={p.definition} layout={p.layout} stages={p.stages} /> },
+        // Peta dipasang saat dibuka: ukurannya tidak bisa dihitung selama bagiannya terlipat.
+        { key: 'peta', label: 'Peta alur lengkap', body: open === 'peta' && <FlowTab definition={p.definition} layout={p.layout} stages={p.stages} /> },
         ...(!isOpd ? [{ key: 'pimpinan', label: 'Pertanyaan pimpinan', count: p.inquiries.length, body: <InquiryList inquiries={p.inquiries} /> }] : []),
     ];
 

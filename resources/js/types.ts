@@ -85,6 +85,8 @@ export interface CardComponent {
     initial?: string | null;
     hidden?: 'expired' | 'restricted';
     value?: unknown;
+    /** Perbaikan berkas: jawaban lama di formulir perbaikan, dan tanda di pertanyaan asli yang jawabannya sudah diganti. */
+    before?: unknown; repaired?: boolean;
 }
 
 /** Kartu layanan: milik versi layanan, disusun admin website, tampil saat pengajuan atau saat OPD membuka fase. */

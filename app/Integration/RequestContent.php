@@ -76,7 +76,7 @@ final class RequestContent
             }
         }
         if ($x['type'] === 'upload') {
-            $a = $c->attachments->firstWhere('component_key', $x['key']);
+            $a = $c->file($x['key']);
 
             return $out + ['berkas' => $a ? ['id' => $a->id, 'nama' => $a->original_name, 'ukuran' => $a->size] : null];
         }
