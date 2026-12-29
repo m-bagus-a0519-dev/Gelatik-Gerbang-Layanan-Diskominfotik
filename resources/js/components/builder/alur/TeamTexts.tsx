@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/form';
 import type { PackageInfo, TeamInfo } from '@/lib/flow';
 import type { Analysis, Flow } from './types';
 
@@ -14,9 +15,14 @@ export function TaskTexts({ pkg }: { pkg?: PackageInfo }) {
 
 /**
  * Yang diminta semua tim di alur sesudah satu kotak OPD, untuk dibaca admin website saat memasang pertanyaan (docs/28 R0).
- * Hanya bacaan: tidak dicocokkan dengan formulir dan tidak menahan terbit.
+ * Admin mencentang sendiri yang sudah dicocokkan dengan formulir (docs/28 N1); tidak menahan terbit.
  */
-export function TeamTexts({ from, flow, analysis, teams, verTeam }: { from: string; flow: Flow; analysis: Analysis; teams: TeamInfo[]; verTeam?: TeamInfo }) {
+export function TeamTexts({ from, flow, analysis, teams, verTeam, onChange }: { from: string; flow: Flow; analysis: Analysis; teams: TeamInfo[]; verTeam?: TeamInfo; onChange?: (flow: Flow) => void }) {
+    const matched = flow.matched ?? {};
+    const tick = (pkg: PackageInfo, on: boolean) => {
+        const { [pkg.code]: _old, ...rest } = matched;
+        onChange?.({ ...flow, matched: on ? { ...rest, [pkg.code]: pkg.request_mark! } : rest });
+    };
     const after = new Set<string>();
     const todo = [from];
     while (todo.length) {
@@ -43,6 +49,11 @@ export function TeamTexts({ from, flow, analysis, teams, verTeam }: { from: stri
                 <li key={r.key} className="rounded-lg bg-sky-50/60 p-2.5 ring-1 ring-sky-100">
                     <p className="mb-1 text-sm font-semibold text-slate-900">{r.team} <span className="text-xs font-normal text-slate-500">· {r.pkg?.name}</span></p>
                     <TaskTexts pkg={r.pkg} />
+                    {onChange && r.pkg?.request_mark && (
+                        <div className="mt-2 border-t border-sky-100 pt-2">
+                            <Checkbox label="Sudah saya cocokkan" checked={matched[r.pkg.code] === r.pkg.request_mark} onChange={(v) => tick(r.pkg!, v)} />
+                        </div>
+                    )}
                 </li>
             ))}
         </ul>

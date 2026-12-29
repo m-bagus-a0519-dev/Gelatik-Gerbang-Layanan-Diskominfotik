@@ -13,9 +13,9 @@ import { boxTitle, type Analysis, type Flow, type FlowBox, type FormDef } from '
  * Panel kotak OPD: tulisan permintaan tiap tim, formulir ringkas, dan pengaturan lanjutan.
  * Warisan lama (kartu otomatis paket & item) dilipat di Lanjutan agar tampilan tetap tenang.
  */
-export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, inventoryStatuses, readOnly, onChange, onRemove }: {
+export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, inventoryStatuses, readOnly, onChange, onFlow, onRemove }: {
     box: FlowBox; flow: Flow; analysis: Analysis; teams: TeamInfo[]; verTeam?: TeamInfo; templates: TemplateDef[]; inventoryStatuses: string[];
-    readOnly: boolean; onChange: (patch: Partial<FlowBox>) => void; onRemove?: () => void;
+    readOnly: boolean; onChange: (patch: Partial<FlowBox>) => void; onFlow: (flow: Flow) => void; onRemove?: () => void;
 }) {
     const segment = analysis.segments.find((s) => s.source === box.id);
     const boxes = (segment?.teams ?? []).map((id) => flow.nodes.find((b) => b.id === id)).filter((b): b is FlowBox => !!b);
@@ -43,8 +43,8 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
             )}
             {!box.auto && (
                 <PanelSection title="Yang diminta tim">
-                    <p className="text-xs text-slate-500">Baca lalu pasang pertanyaannya di formulir di bawah.</p>
-                    <TeamTexts from={box.id} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
+                    <p className="text-xs text-slate-500">Baca, pasang pertanyaannya di formulir di bawah, lalu centang.</p>
+                    <TeamTexts from={box.id} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} onChange={readOnly ? undefined : onFlow} />
                 </PanelSection>
             )}
             {!box.auto && <PanelSection title={box.kind === 'start' ? 'Formulir pengajuan' : newPhase ? 'Formulir saat OPD melanjutkan' : 'Data yang diminta dari OPD'}>

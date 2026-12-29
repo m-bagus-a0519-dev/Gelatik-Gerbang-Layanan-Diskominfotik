@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workflow;
 
+use App\Models\Package;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -48,6 +49,38 @@ class PeringatanIsiTest extends WorkflowTestCase
         $pesan = implode(' | ', array_column(DefinitionValidator::errors(FlowTranslator::run(['flow' => $flow])['issues']), 'message'));
         $this->assertStringContainsString('Kotak tim "Sub Tim Infrastruktur dan Deployment" belum dipilih tugasnya.', $pesan);
         $this->assertStringNotContainsString('INFRA-DEP', $pesan);
+    }
+
+    /** docs/28 N1: permintaan tim yang belum dicentang diperingatkan; centangnya lepas bila tim mengubah permintaannya. */
+    public function test_permintaan_tim_yang_belum_dicocokkan_diperingatkan(): void
+    {
+        $tugas = Package::where('code', 'kiuf-uji-terpadu')->firstOrFail();
+        $tugas->update(['request_detail' => '- Alamat aplikasi']);
+        $flow = $this->flow([['key' => 'tgl', 'type' => 'date', 'label' => 'Tanggal', 'verify' => true]], ['result_label' => 'Hasil uji']);
+        $this->assertStringContainsString("({$tugas->name})", $this->warnings($flow)['start']);
+
+        $this->as('adminweb@spbe.test');
+        $this->post('/penyusun', ['name' => 'Uji pencocokan']);
+        $svc = Service::where('name', 'Uji pencocokan')->firstOrFail();
+        $url = "/penyusun/{$svc->id}/versi/{$svc->versions()->value('id')}";
+        $sidik = fn () => collect($this->get($url)->inertiaProps('teams'))->flatMap(fn ($t) => $t['packages'])->firstWhere('code', $tugas->code)['request_mark'];
+        $simpan = fn (array $matched) => $this->put($url, ['definition' => ['flow' => ['matched' => $matched] + $flow], 'service' => ['name' => $svc->name]]);
+        $peringatan = fn () => collect($this->get($url)->inertiaProps('issues'))->pluck('message')->filter(fn ($m) => str_contains($m, 'belum dicocokkan'))->count();
+
+        $simpan([$tugas->code => $sidik()])->assertSessionHasNoErrors();
+        $this->assertSame(0, $peringatan(), 'Centang tersimpan di draf');
+        $tugas->update(['request_detail' => '- Alamat aplikasi baru']);
+        $this->assertSame(1, $peringatan(), 'Permintaan berubah, jadi perlu dicocokkan lagi');
+        $simpan([$tugas->code => ['bukan tulisan']])->assertSessionHasErrors('definition.flow.matched.'.$tugas->code);
+        $this->post("{$url}/terbitkan")->assertSessionHas('success');
+    }
+
+    public function test_permintaan_tim_verifikasi_ikut_dicocokkan(): void
+    {
+        $flow = $this->flow([['key' => 'tgl', 'type' => 'date', 'label' => 'Tanggal', 'verify' => true]], ['result_label' => 'Hasil uji']);
+        $this->assertArrayNotHasKey('start', $this->warnings($flow), 'Tanpa tulisan permintaan tidak ada yang dicocokkan');
+        Package::where('code', 'ver-berkas')->firstOrFail()->update(['request_detail' => '- Surat permohonan']);
+        $this->assertStringContainsString('(Verifikasi berkas)', $this->warnings($flow)['start']);
     }
 
     /** docs/28 A6: pertanyaan baru kosong dulu. Draf tersimpan, terbit ditahan di kotak yang benar. */

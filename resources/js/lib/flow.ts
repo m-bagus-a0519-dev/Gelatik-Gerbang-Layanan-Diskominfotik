@@ -18,7 +18,7 @@ export interface PackageInfo {
     item_list: { id: number; name: string; description?: string | null }[];
     outputs: OutputDef[]; inputs: string[]; version: number;
     /** Tulisan tim: yang perlu diketahui dari OPD, dan yang harus ada sebelum dikerjakan (docs/28 R0). */
-    request_detail?: string | null; requirements?: string | null;
+    request_detail?: string | null; request_mark?: string | null; requirements?: string | null;
     cards: { id: number; title: string; description?: string | null; kind: string; show_when: string; components: CardComponent[] }[];
 }
 

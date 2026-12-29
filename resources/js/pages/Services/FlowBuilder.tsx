@@ -170,7 +170,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                             {!box && <p className="p-4 text-sm text-slate-500">Klik satu kotak di diagram untuk mengatur isinya.</p>}
                             {box?.kind === 'team' && <fieldset disabled={readOnly}><TeamBoxPanel toggles={toggles} box={box} team={teams.find((t) => t.code === box.team)} teams={teams} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} /></fieldset>}
                             {(box?.kind === 'start' || box?.kind === 'opd') && (
-                                <OpdBoxPanel box={box} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} templates={templates} inventoryStatuses={inventoryStatuses} readOnly={readOnly} onChange={patch} onRemove={box.kind === 'opd' ? () => requestRemove(box.id) : undefined} />
+                                <OpdBoxPanel box={box} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} templates={templates} inventoryStatuses={inventoryStatuses} readOnly={readOnly} onChange={patch} onFlow={change} onRemove={box.kind === 'opd' ? () => requestRemove(box.id) : undefined} />
                             )}
                             {box?.kind === 'end' && (
                                 <><PanelHeader context="Kotak OPD" title="OPD menerima hasil" />
@@ -207,7 +207,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                         <h3 className="text-sm font-semibold text-slate-900">Yang dilihat OPD</h3>
                         <OpdView flow={flow} />
                         <h3 className="text-sm font-semibold text-slate-900">Yang diminta tim</h3>
-                        <TeamTexts from="start" flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
+                        <TeamTexts from="start" flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} onChange={readOnly ? undefined : change} />
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                             <Button variant="secondary" onClick={() => setTesting(true)} disabled={!canRunTest}><PlayCircle /> Uji jalan</Button>
                             {!readOnly && <Button variant="accent" onClick={() => setConfirmPublish(true)} disabled={checking || failed || errors > 0}><Rocket /> Terbitkan layanan</Button>}
