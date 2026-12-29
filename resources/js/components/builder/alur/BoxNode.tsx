@@ -1,7 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { Building2, ShieldCheck, X } from 'lucide-react';
 import { memo } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, tc } from '@/lib/utils';
 import type { BoxKind } from './types';
 
 export interface BoxData extends Record<string, unknown> {
@@ -16,7 +16,7 @@ export const BoxNode = memo(function BoxNode({ data, selected }: NodeProps<Node<
             opd ? 'bg-brand-900 text-white' : 'bg-white text-slate-900',
             data.broken ? 'ring-rose-500' : selected ? 'ring-gold-400' : opd ? 'ring-brand-900' : 'ring-slate-200')}>
             {data.kind !== 'start' && <Handle type="target" position={Position.Left} className="!size-3" />}
-            {data.color && <span className="absolute inset-y-2 left-0 w-1 rounded-r" style={{ background: data.color }} />}
+            {data.color && <span className={cn('absolute inset-y-2 left-0 w-1 rounded-r', tc(data.color).dot)} />}
             <p className="flex items-center gap-1.5 text-sm font-semibold">
                 {opd && <Building2 className="size-3.5 shrink-0" />}
                 {data.kind === 'verif' && <ShieldCheck className="size-3.5 shrink-0 text-amber-600" />}

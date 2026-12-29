@@ -1,53 +1,31 @@
 import {
-    Background, BaseEdge, Controls, EdgeLabelRenderer, getBezierPath, MarkerType, ReactFlow, ReactFlowProvider,
-    useNodesState, useReactFlow, type Connection, type Edge, type EdgeProps, type Node,
+    Background, Controls, MarkerType, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, type Connection, type Edge, type Node,
 } from '@xyflow/react';
-import { Sparkles, Trash2, Undo2 } from 'lucide-react';
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Sparkles, Undo2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { getElk } from '@/lib/elk';
 import type { TeamInfo } from '@/lib/flow';
 import { BoxNode, type BoxData } from './BoxNode';
-import { boxTitle, patchBox, type Analysis, type Flow, type FlowIssue } from './types';
+import { LineEdge, type LineData } from './LineEdge';
+import { boxChoices } from './Palette';
+import { boxTitle, patchBox, VERIF, type Analysis, type Flow, type FlowIssue, type FlowLine } from './types';
 
 /** Kanvas alur: geser kotak, tarik/geser ujung garis, hapus di tengah garis atau tombol Delete, Urungkan & Rapikan. */
 
 export const DRAG_TYPE = 'application/x-kotak-alur';
 
-interface FlowEdgeData extends Record<string, unknown> { onDelete?: () => void }
-
-const RemovableEdge = memo(function RemovableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, markerEnd, selected, data }: EdgeProps<Edge<FlowEdgeData>>) {
-    const [path, lx, ly] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
-    return (
-        <>
-            <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} interactionWidth={24} />
-            {selected && data?.onDelete && (
-                <EdgeLabelRenderer>
-                    <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); data.onDelete?.(); }}
-                        style={{ transform: `translate(-50%, -50%) translate(${lx}px,${ly}px)` }}
-                        className="nodrag nopan pointer-events-auto absolute flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-xs font-medium text-white shadow-md hover:bg-rose-700"
-                    >
-                        <Trash2 className="size-3" /> Hapus garis
-                    </button>
-                </EdgeLabelRenderer>
-            )}
-        </>
-    );
-});
-
 const nodeTypes = { box: BoxNode };
-const edgeTypes = { removable: RemovableEdge };
+const edgeTypes = { removable: LineEdge };
 
 interface Props {
     flow: Flow; analysis: Analysis; issues: FlowIssue[]; teams: TeamInfo[]; verTeam?: TeamInfo; readOnly: boolean; selected: string | null;
     canUndo?: boolean; onUndo?: () => void;
     onChange: (f: Flow) => void; onSelect: (id: string | null) => void; onDropBox: (what: string, x: number, y: number) => void;
-    onRequestRemove: (id: string) => void;
+    onInsertBox: (what: string, line: FlowLine) => void; onRequestRemove: (id: string) => void;
 }
 
-function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, canUndo, onUndo, onChange, onSelect, onDropBox, onRequestRemove }: Props) {
+function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, canUndo, onUndo, onChange, onSelect, onDropBox, onInsertBox, onRequestRemove }: Props) {
     const { screenToFlowPosition, fitView } = useReactFlow();
     // Panel samping mengubah lebar kanvas; seluruh alur ditampilkan ulang supaya tidak ada kotak yang terpotong.
     const frame = useRef<HTMLDivElement>(null);
@@ -110,14 +88,20 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
     useEffect(() => { setNodes((old) => wanted.map((n) => ({ ...old.find((o) => o.id === n.id), ...n }))); }, [wanted, setNodes]);
 
     const edges = useMemo<Edge[]>(() => {
-        const drawn: Edge<FlowEdgeData>[] = flow.edges.map((e) => {
+        const kind = Object.fromEntries(flow.nodes.map((b) => [b.id, b.kind]));
+        const choices = boxChoices(flow.teams ?? [VERIF], teams);
+        // Sebelum pemeriksaan awal dan sesudah Tim Verifikasi penutup tidak ada langkah lain, jadi tidak ditawarkan.
+        const canInsert = (e: FlowLine) => !(kind[e.from] === 'start' && kind[e.to] === 'verif') && !(kind[e.from] === 'verif' && kind[e.to] === 'end');
+        // Sisi yang hanya punya satu garis, supaya tombol + beberapa garis tidak bertumpuk.
+        const near = (e: FlowLine) => (flow.edges.filter((x) => x.from === e.from).length === 1 ? 'source' as const : flow.edges.filter((x) => x.to === e.to).length === 1 ? 'target' as const : undefined);
+        const drawn: Edge<LineData>[] = flow.edges.map((e) => {
             const id = `${e.from}>${e.to}`;
             const isSel = line === id;
             return {
                 id, type: 'removable', source: e.from, target: e.to, selected: isSel,
                 markerEnd: { type: MarkerType.ArrowClosed, color: isSel ? '#e11d48' : '#64748b' },
                 style: isSel ? { stroke: '#e11d48', strokeWidth: 3 } : { stroke: '#64748b', strokeWidth: 2 },
-                data: { onDelete: readOnly ? undefined : () => removeLineById(id) },
+                data: { onDelete: readOnly ? undefined : () => removeLineById(id), onInsert: readOnly || !canInsert(e) ? undefined : (what) => onInsertBox(what, e), choices, near: near(e) },
             };
         });
         // Satu-satunya garis otomatis: ujung segmen terakhir ke "OPD menerima hasil" (tidak melompat dari fase sebelumnya).
@@ -128,7 +112,7 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
             .filter((b) => lastIds.has(b.id) && flow.edges.some((e) => e.to === b.id) && !flow.edges.some((e) => e.from === b.id))
             .map((b) => ({ id: `auto>${b.id}`, source: b.id, target: end.id, selectable: false, style: { strokeDasharray: '5 4', stroke: '#94a3b8' } }));
         return [...drawn, ...auto];
-    }, [flow, analysis, line, readOnly]);
+    }, [flow, analysis, line, readOnly, teams, onInsertBox]);
 
     const drop = (e: DragEvent) => {
         const what = e.dataTransfer.getData(DRAG_TYPE);
@@ -189,7 +173,7 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                 <span><span className="mr-1 inline-block size-2.5 rounded-full bg-brand-900 align-middle" /> Kotak OPD: bisa ditaruh di tengah alur</span>
                 <span><span className="mr-1 inline-block size-2.5 rounded-sm ring-2 ring-rose-500 align-middle" /> Merah: belum tersambung / perlu diperbaiki</span>
-                <span>Klik garis untuk Hapus atau geser ujungnya · tombol Delete juga aktif.</span>
+                <span>Tombol + di garis menyisipkan kotak · klik garis untuk Hapus atau geser ujungnya · tombol Delete juga aktif.</span>
             </div>
             <p className="text-xs text-slate-500">Revisi, pengembalian ke OPD, dan tinjau ulang tersedia otomatis di setiap langkah, tidak perlu digambar.</p>
         </div>

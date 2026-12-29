@@ -1,4 +1,4 @@
-import type { Flow, FlowBox } from './types';
+import type { Flow, FlowBox, FlowLine } from './types';
 
 /**
  * Tombol + di daftar tim (docs/28 A1): kotak baru menjadi langkah terakhir sebelum Tim Verifikasi penutup, atau sebelum
@@ -45,6 +45,46 @@ export function insertBox(flow: Flow, box: FlowBox): Flow {
             ...before.map((from) => ({ from, to: box.id })), { from: box.id, to: target.id },
         ],
     };
+}
+
+/** Tombol + di garis (docs/28 N2): kotak baru masuk di antara dua kotak; yang di kanan bergeser agar tidak bertumpuk. */
+export function insertOnLine(flow: Flow, box: FlowBox, line: FlowLine): Flow {
+    const from = flow.nodes.find((n) => n.id === line.from);
+    const to = flow.nodes.find((n) => n.id === line.to);
+    if (!from || !to) return flow;
+    const forward = to.x > from.x;
+    const shift = forward ? Math.max(0, from.x + 2 * GAP - to.x) : 0;
+    const nodes = shift ? flow.nodes.map((n) => (n.x >= to.x ? { ...n, x: n.x + shift } : n)) : flow.nodes;
+    const x = Math.round((from.x + to.x + shift) / 2);
+    let y = Math.round((from.y + to.y) / 2);
+    while (nodes.some((n) => Math.abs(n.x - x) < 200 && Math.abs(n.y - y) < 80)) y += 96;
+
+    return {
+        ...flow, nodes: [...nodes, { ...box, x, y }],
+        edges: [...flow.edges.filter((e) => e.from !== line.from || e.to !== line.to), { from: line.from, to: box.id }, { from: box.id, to: line.to }],
+    };
+}
+
+/** Hapus kotak dan sambungkan lagi kotak sebelum dan sesudahnya, kecuali keduanya masih terhubung lewat jalur lain. */
+export function removeBox(flow: Flow, id: string): Flow {
+    const edges = flow.edges.filter((e) => e.from !== id && e.to !== id);
+    const reaches = (a: string, b: string) => {
+        const seen = new Set<string>();
+        const stack = [a];
+        while (stack.length) {
+            const at = stack.pop()!;
+            if (at === b) return true;
+            if (seen.has(at)) continue;
+            seen.add(at);
+            stack.push(...edges.filter((e) => e.from === at).map((e) => e.to));
+        }
+        return false;
+    };
+    const before = flow.edges.filter((e) => e.to === id).map((e) => e.from);
+    const after = flow.edges.filter((e) => e.from === id).map((e) => e.to);
+    before.forEach((from) => after.forEach((to) => { if (!reaches(from, to) && !reaches(to, from)) edges.push({ from, to }); }));
+
+    return { ...flow, nodes: flow.nodes.filter((b) => b.id !== id), edges };
 }
 
 const GAP = 250;

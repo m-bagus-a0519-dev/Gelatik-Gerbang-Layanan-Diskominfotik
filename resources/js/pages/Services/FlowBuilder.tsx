@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { BuilderHeader } from '@/components/builder/alur/BuilderHeader';
 import { FlowCanvas } from '@/components/builder/alur/FlowCanvas';
 import { ServiceChannels, type ChannelService } from '@/components/builder/ServiceChannels';
-import { insertBox } from '@/components/builder/alur/insert-box';
+import { insertBox, insertOnLine, removeBox } from '@/components/builder/alur/insert-box';
 import { NameStep } from '@/components/builder/alur/NameStep';
 import { OpdBoxPanel } from '@/components/builder/alur/OpdBoxPanel';
 import { Palette } from '@/components/builder/alur/Palette';
@@ -15,7 +15,7 @@ import { TeamBoxPanel } from '@/components/builder/alur/TeamBoxPanel';
 import { TeamStep } from '@/components/builder/alur/TeamStep';
 import { TeamTexts } from '@/components/builder/alur/TeamTexts';
 import { VerifBoxPanel } from '@/components/builder/alur/VerifBoxPanel';
-import { nextId, patchBox, removeBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue, type ServiceMeta } from '@/components/builder/alur/types';
+import { nextId, patchBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue, type FlowLine, type ServiceMeta } from '@/components/builder/alur/types';
 import { useFlowCheck } from '@/components/builder/alur/useFlowCheck';
 import { IssueList } from '@/components/builder/IssueList';
 import { PanelHeader } from '@/components/builder/PanelSection';
@@ -100,13 +100,13 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
         if (selected === id) setSelected(null);
     }, [flow, selected, change]);
 
-    const addBox = (what: string, x?: number, y?: number) => {
+    const addBox = (what: string, at?: { x: number; y: number } | FlowLine) => {
         const kind = what === VERIF ? 'verif' : what === '@opd' ? 'opd' : 'team';
         const id = nextId(flow, kind === 'verif' ? 'v' : kind === 'opd' ? 'o' : 't');
         const tasks = teams.find((t) => t.code === what)?.packages ?? [];
-        const box: FlowBox = { id, kind, x: x ?? 0, y: y ?? 0, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
-        // Diseret = ditaruh bebas, garisnya ditarik sendiri; tombol + = langsung tersambung di urutan terakhir.
-        change(x === undefined ? insertBox(flow, box) : { ...flow, nodes: [...flow.nodes, box] });
+        const box: FlowBox = { id, kind, x: 0, y: 0, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
+        // Diseret = ditaruh bebas, garisnya ditarik sendiri; tombol + = tersambung di urutan terakhir atau di garis yang ditekan.
+        change(!at ? insertBox(flow, box) : 'from' in at ? insertOnLine(flow, box, at) : { ...flow, nodes: [...flow.nodes, { ...box, ...at }] });
     };
 
     const save = (then?: () => void) =>
@@ -156,7 +156,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                 <div className={step === 3 ? 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[220px_minmax(0,1fr)]' : 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]'}>
                     {step === 3 && (readOnly ? <div /> : <Palette chosen={flow.teams ?? [VERIF]} teams={teams} onAdd={addBox} />)}
                     <div className="min-w-0 space-y-2">
-                        <FlowCanvas flow={flow} analysis={analysis} issues={issues} teams={teams} verTeam={verTeam} readOnly={readOnly} selected={selected} canUndo={history.length > 0} onUndo={undo} onChange={change} onSelect={setSelected} onDropBox={addBox} onRequestRemove={requestRemove} />
+                        <FlowCanvas flow={flow} analysis={analysis} issues={issues} teams={teams} verTeam={verTeam} readOnly={readOnly} selected={selected} canUndo={history.length > 0} onUndo={undo} onChange={change} onSelect={setSelected} onDropBox={(what, x, y) => addBox(what, { x, y })} onInsertBox={addBox} onRequestRemove={requestRemove} />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs text-slate-500">
                                 {checking ? 'Memeriksa…' : failed ? 'Gagal memeriksa ke server. Coba simpan atau periksa koneksi.' : published ? `${published}.` : errors ? `${errors} hal perlu diperbaiki sebelum terbit (lihat langkah 5).` : warnings ? `Alur siap diterbitkan, ada ${warnings} peringatan (lihat langkah 5).` : 'Alur siap diterbitkan.'}
@@ -235,7 +235,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                 description="Kotak ini sudah memiliki pengaturan tugas atau isian formulir."
                 footer={<><Button variant="ghost" onClick={() => setConfirmRemoveId(null)}>Batal</Button><Button variant="danger" onClick={() => { if (confirmRemoveId) { change(removeBox(flow, confirmRemoveId)); if (selected === confirmRemoveId) setSelected(null); } setConfirmRemoveId(null); }}>Hapus kotak</Button></>}
             >
-                <p className="text-sm text-slate-600">Garis yang terhubung ke kotak ini juga akan terhapus. Anda tetap bisa mengembalikannya lewat tombol Urungkan (Ctrl+Z).</p>
+                <p className="text-sm text-slate-600">Isinya ikut terhapus. Kotak sebelum dan sesudahnya disambungkan lagi. Anda tetap bisa mengembalikannya lewat tombol Urungkan (Ctrl+Z).</p>
             </Dialog>
         </AppLayout>
         </CardOptionsContext.Provider>

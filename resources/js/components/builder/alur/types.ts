@@ -41,4 +41,3 @@ export const nextId = (flow: Flow, prefix: string) => {
     return `${prefix}${n}`;
 };
 export const patchBox = (flow: Flow, id: string, patch: Partial<FlowBox>): Flow => ({ ...flow, nodes: flow.nodes.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
-export const removeBox = (flow: Flow, id: string): Flow => ({ ...flow, nodes: flow.nodes.filter((b) => b.id !== id), edges: flow.edges.filter((e) => e.from !== id && e.to !== id) });
