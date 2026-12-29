@@ -123,7 +123,9 @@ class ApplyFormPresenter
                 $def = $s->activeVersion->definition ?? [];
                 $phases = collect($def['phases'] ?? [])->map(fn ($p) => [
                     'name' => $p['name'],
+                    // Langkah "menunggu OPD" (Kotak OPD di tengah) tidak punya tim.
                     'teams' => collect($p['stages'] ?? [])
+                        ->filter(fn ($st) => ! empty($st['team']))
                         ->map(fn ($st) => $teamNames[$st['team']] ?? $st['team'])
                         ->filter()
                         ->unique()

@@ -5,6 +5,8 @@ namespace Tests\Feature\Workflow;
 use App\Models\CardInstance;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Team;
+use App\Support\ApplyFormPresenter;
 use App\Workflow\DefinitionValidator;
 use App\Workflow\Flow\FlowTranslator;
 use App\Workflow\PackageSet;
@@ -84,6 +86,16 @@ class KotakOpdTengahTest extends WorkflowTestCase
         $this->as('verifikasi@spbe.test');
         $this->e->consolidate($this->st($r, 'f1.kons'), 'Hasil', null, 'https://contoh.go.id/hasil', null);
         $this->assertSame(['selesai', 1], [$r->fresh()->status, $r->results()->count()]);
+    }
+
+    public function test_katalog_opd_tetap_terbuka_dan_hanya_menyebut_tim(): void
+    {
+        $this->publish($this->flow());
+        $this->as('opd.bkd@spbe.test');
+        $this->get('/layanan')->assertOk();
+
+        $sub = collect(ApplyFormPresenter::catalog())->firstWhere('code', 'SUB');
+        $this->assertSame([Team::where('code', 'INFRA-DEP')->value('name')], $sub['phases'][0]['teams']);
     }
 
     public function test_pengembalian_melewati_kotak_opd(): void
