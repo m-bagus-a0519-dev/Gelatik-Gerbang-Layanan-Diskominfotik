@@ -49,6 +49,16 @@ class ReadController extends Controller
         return $this->download($x?->path, $x?->original_name);
     }
 
+    /** Lampiran resmi tim yang sudah ikut hasil yang berlaku; kiriman internal lain tidak bisa diunduh. */
+    public function resultAttachment(Request $request, int $id, int $hasil, int $lampiran)
+    {
+        $r = $this->find($request, $id);
+        $x = $r->results()->whereNull('replaced_by')->find($hasil);
+        $o = $x ? $r->outputs()->where('official', true)->where('result_id', $x->id)->find($lampiran) : null;
+
+        return $this->download($o?->path, $o?->original_name);
+    }
+
     private function key(Request $request): ApiKey
     {
         return $request->attributes->get('kunci');

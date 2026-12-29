@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Workflow\Actions\Consolidate;
 use App\Workflow\Definition;
 use App\Workflow\Handover;
 use App\Workflow\OptionalSuggest;
@@ -37,7 +38,8 @@ class StageActionsPresenter
         if ($s->type === 'consolidation' && $s->status === 'ready' && $s->notice !== 'menunggu_tinjauan') {
             $def = Definition::of($r->version);
             $a[] = ['type' => 'consolidate', 'result_label' => $def->phase($s->phase_key)['result_label'] ?? 'Hasil layanan',
-                'is_last' => ! $def->nextPhase($s->phase_key), 'next' => $def->nextPhase($s->phase_key)['name'] ?? null];
+                'is_last' => ! $def->nextPhase($s->phase_key), 'next' => $def->nextPhase($s->phase_key)['name'] ?? null,
+                'attachments' => Consolidate::officialOutputs($r->id, $s->phase_key)->with('uploader')->orderBy('id')->get()->map(fn ($o) => OutputPresenter::row($o))->all()];
         }
         if (in_array($s->type, ['team', 'consolidation'], true) && $active && $s->notice !== 'menunggu_tinjauan' && ($targets = self::targets($s, $r, $stagesByKey))) {
             $a[] = ['type' => 'send_back', 'targets' => $targets];

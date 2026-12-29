@@ -9,8 +9,10 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceVersion;
 use App\Models\StageOutput;
 use App\Models\User;
+use App\Support\RequestExport;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use ZipArchive;
 
 /** Serah terima antartim (docs/28 R4): kirim apa pun bentuknya, terima sepanjang jalur, periksa, kembalikan, kirim pengganti. */
 class SerahTerimaTest extends WorkflowTestCase
@@ -122,6 +124,54 @@ class SerahTerimaTest extends WorkflowTestCase
         $this->e->consolidate($this->st($r, 'f1.kons'), 'Hasil', null, 'https://x.go.id', null);
         $result = Result::where('service_request_id', $r->id)->latest('id')->firstOrFail();
         $this->assertSame(['benar.pdf'], StageOutput::where('result_id', $result->id)->pluck('original_name')->all(), 'Yang diganti tidak ikut hasil akhir');
+    }
+
+    private function sampaiAkhir(array $kirimanDns): ServiceRequest
+    {
+        $r = $this->mulai();
+        $this->selesaikan($r, 'dns', 'infra@spbe.test', $kirimanDns);
+        foreach (['cek' => 'sandi', 'akhir' => 'infra', 'samping' => 'ids'] as $key => $user) {
+            $this->selesaikan($r, $key, "{$user}@spbe.test");
+        }
+
+        return $r;
+    }
+
+    private function tawaran(ServiceRequest $r): array
+    {
+        return collect($this->langkah($r, 'verifikasi@spbe.test', 'f1.kons')['actions'])->firstWhere('type', 'consolidate')['attachments'];
+    }
+
+    public function test_hasil_akhir_cukup_dengan_lampiran_resmi_tim(): void
+    {
+        $r = $this->sampaiAkhir(['subdomain_aktif' => UploadedFile::fake()->create('bukti.pdf', 5)]);
+        $this->assertSame(['bukti.pdf'], array_column($this->tawaran($r), 'file'));
+        $this->post("/tahap/{$this->st($r, 'f1.kons')->id}/consolidate", ['title' => 'Subdomain aktif'])->assertSessionHasNoErrors();
+
+        $this->assertSame('selesai', $r->fresh()->status);
+        $opd = $this->actingAs(User::where('email', 'opd.bkd@spbe.test')->firstOrFail())->get("/permohonan/{$r->id}")->assertOk()->viewData('page')['props']['results'];
+        $this->assertCount(1, $opd);
+        $this->assertSame([null, null, ['bukti.pdf']], [$opd[0]['download'], $opd[0]['link'], array_column($opd[0]['attachments'], 'file')]);
+        $this->get($opd[0]['attachments'][0]['download'])->assertOk();
+
+        $path = RequestExport::build($r->fresh(), User::where('email', 'opd.bkd@spbe.test')->firstOrFail());
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $this->assertNotFalse($zip->locateName('hasil/01-bukti.pdf'));
+        $this->assertStringContainsString('hasil/01-bukti.pdf', $zip->getFromName('ringkasan.html'));
+        $zip->close();
+        unlink($path);
+    }
+
+    public function test_hasil_akhir_ditolak_bila_tim_hanya_mengirim_tulisan_atau_kiriman_biasa(): void
+    {
+        $r = $this->sampaiAkhir(['subdomain_aktif' => ['text' => 'Sudah aktif'], 'kiriman_lain' => ['link' => 'https://internal.go.id']]);
+        $this->assertSame([], $this->tawaran($r));
+        $kons = $this->st($r, 'f1.kons');
+        $this->post("/tahap/{$kons->id}/consolidate", ['title' => 'Hasil'])->assertSessionHasErrors('file');
+        $this->assertSame(['ready', 0], [$this->st($r, 'f1.kons')->status, $r->results()->count()]);
+        $this->post("/tahap/{$kons->id}/consolidate", ['title' => 'Hasil', 'link' => 'https://x.go.id'])->assertSessionHasNoErrors();
+        $this->assertSame(0, StageOutput::where('service_request_id', $r->id)->whereNotNull('result_id')->count(), 'Tulisan tidak ikut ke OPD');
     }
 
     public function test_kiriman_terbawa_sepanjang_jalur_bukan_cabang_lain(): void

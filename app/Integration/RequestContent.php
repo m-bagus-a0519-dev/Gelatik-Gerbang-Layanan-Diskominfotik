@@ -55,7 +55,10 @@ final class RequestContent
     public static function results(ServiceRequest $r, int $level): array
     {
         return $r->results->whereNull('replaced_by')->map(fn ($x) => ['id' => $x->id, 'judul' => $x->title, 'dikirim' => $x->created_at->toIso8601String()]
-            + ($level >= 6 ? ['berkas' => $x->path ? $x->original_name : null, 'tautan' => $x->link, 'catatan' => $x->message] : []))->values()->all();
+            + ($level >= 6 ? ['berkas' => $x->path ? $x->original_name : null, 'tautan' => $x->link, 'catatan' => $x->message,
+                // Lampiran resmi dari tim; bisa menjadi satu-satunya isi hasil (docs/28 N3).
+                'lampiran' => $r->outputs->where('result_id', $x->id)->where('official', true)
+                    ->map(fn ($o) => ['id' => $o->id, 'nama' => $o->label, 'berkas' => $o->path ? $o->original_name : null, 'tautan' => $o->link])->values()->all()] : []))->values()->all();
     }
 
     private static function field(array $x, CardInstance $c, ServiceRequest $r, int $level, ?User $as): array

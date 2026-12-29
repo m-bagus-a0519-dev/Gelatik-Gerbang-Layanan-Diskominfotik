@@ -118,6 +118,28 @@ class ApiModuleTest extends WorkflowTestCase
         $this->assertSame(1, ApiCall::where('action', 'POST api/v1/pengajuan')->where('status', 403)->count());
     }
 
+    public function test_lampiran_resmi_tim_terbaca_di_hasil_dan_kiriman_internal_tidak(): void
+    {
+        $r = ServiceRequest::whereHas('service', fn ($q) => $q->where('code', 'SUB'))->firstOrFail();
+        $stage = $r->stages()->where('type', 'team')->firstOrFail();
+        $x = \App\Models\Result::create(['service_request_id' => $r->id, 'phase_key' => $stage->phase_key, 'title' => 'Hasil', 'sent_by' => 0]);
+        $buat = function (string $nama, bool $resmi) use ($r, $stage, $x) {
+            Storage::put("uji/{$nama}", 'isi');
+
+            return \App\Models\StageOutput::create(['service_request_id' => $r->id, 'request_stage_id' => $stage->id, 'output_key' => $nama, 'label' => $nama,
+                'official' => $resmi, 'path' => "uji/{$nama}", 'original_name' => $nama, 'uploaded_by' => $this->u('infra')->id, 'result_id' => $resmi ? $x->id : null]);
+        };
+        [$resmi, $internal] = [$buat('resmi.pdf', true), $buat('internal.pdf', false)];
+        $url = "/api/v1/permohonan/{$r->id}/hasil";
+
+        $hasil = collect($this->api($this->key(6))->getJson($url)->assertOk()->json('data'))->firstWhere('id', $x->id);
+        $this->assertSame([null, ['resmi.pdf']], [$hasil['berkas'], array_column($hasil['lampiran'], 'berkas')]);
+        $this->get("{$url}/{$x->id}/lampiran/{$resmi->id}")->assertOk();
+        $this->getJson("{$url}/{$x->id}/lampiran/{$internal->id}")->assertNotFound();
+        $this->getJson("{$url}/99999/lampiran/{$resmi->id}")->assertNotFound();
+        $this->api($this->key(5))->getJson("{$url}/{$x->id}/lampiran/{$resmi->id}")->assertForbidden();
+    }
+
     public function test_layanan_penuh_menjadi_permohonan_dan_kiriman_ulang_tidak_ganda(): void
     {
         $k = $this->key(3);

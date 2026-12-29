@@ -12,7 +12,7 @@ export type Action =
     | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'send_back'; targets: { key: string; name: string; team: string }[] }
     | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
-    | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null }
+    | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null; attachments: OutputData[] }
     | { type: 'reassign'; current?: number | null; members: { id: number; name: string }[] }
     | { type: 'skip_stage' };
 

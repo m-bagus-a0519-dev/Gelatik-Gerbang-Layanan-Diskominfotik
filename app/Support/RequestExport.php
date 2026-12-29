@@ -70,6 +70,15 @@ class RequestExport
             }
         }
 
+        // Lampiran resmi tim yang sudah ikut hasil; bisa menjadi satu-satunya berkas hasil (docs/28 N3).
+        foreach ($r->outputs->where('official', true)->whereNotNull('result_id')->whereNotNull('path') as $o) {
+            if (Storage::exists($o->path)) {
+                $name = sprintf('hasil/%02d-%s', ++$n, self::safe($o->original_name));
+                self::addStoredFile($zip, $o->path, $name);
+                $files["/keluaran/{$o->id}"] = $name;
+            }
+        }
+
         $zip->addFromString('ringkasan.html', view('export.request', [
             'd' => $data, 'files' => $files, 'isOpd' => $isOpd, 'by' => $u, 'at' => now(),
             'portal' => Branding::data(), 'requestStatus' => $r->statusLabel(),

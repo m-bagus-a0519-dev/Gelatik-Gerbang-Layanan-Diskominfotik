@@ -154,6 +154,9 @@
         <p class="tag" style="margin:0 0 6px">{{ $phaseName[$res['phase']] ?? $res['phase'] }} · dikirim {{ $res['sender'] }}, {{ $fmt($res['created_at']) }}</p>
         @if ($res['download'] && isset($files[$res['download']]))<p style="margin:0"><a href="{{ $files[$res['download']] }}">{{ $res['file'] }}</a></p>@endif
         @if ($res['link'])<p style="margin:0"><a href="{{ $res['link'] }}">{{ $res['link'] }}</a></p>@endif
+        @foreach ($res['attachments'] as $o)
+            <p style="margin:0">Lampiran: @if ($o['download'] && isset($files[$o['download']]))<a href="{{ $files[$o['download']] }}">{{ $o['label'] }}</a>@elseif ($o['link'])<a href="{{ $o['link'] }}">{{ $o['label'] }}</a>@else{{ $o['label'] }}@endif</p>
+        @endforeach
         @if ($res['note'])<p style="margin:6px 0 0">{{ $res['note'] }}</p>@endif
     </div>
 @empty

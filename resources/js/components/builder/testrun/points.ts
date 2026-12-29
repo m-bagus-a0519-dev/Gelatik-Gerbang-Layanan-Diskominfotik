@@ -73,7 +73,7 @@ export function pointFor(def: Definition, teams: TeamInfo[], nodeId: string, vie
         const next = def.phases[pi + 1];
         return { ...empty, title: team ? 'Selesai, ditutup tim' : `Kirim hasil: ${ph.result_label || 'Hasil akhir'}`, who: team ? 'Tim terakhir' : VER_TEAM,
             summary: team ? 'Bagian ini selesai begitu semua tim selesai. Pesan tim untuk OPD menjadi isi hasilnya.' : 'Tim Verifikasi memeriksa hasil tim, lalu mengirim hasil akhir ke OPD. Lampiran resmi dari tim ikut otomatis.',
-            actions: view === 'internal' && !team ? ['Kirim hasil akhir (berkas atau tautan)', 'Kembalikan ke tim bila hasilnya belum sesuai'] : [],
+            actions: view === 'internal' && !team ? [official.length ? 'Kirim hasil akhir (lampiran resmi dari tim ikut; dokumen tambahan opsional)' : 'Kirim hasil akhir (berkas atau tautan)', 'Kembalikan ke tim bila hasilnya belum sesuai'] : [],
             outputs: official,
             notify: ['OPD: hasil terbit', next ? (next.opened_by === 'opd' ? 'OPD: bisa melanjutkan ke bagian berikutnya' : 'Bagian berikutnya mulai otomatis') : 'OPD: permohonan selesai'] };
     }

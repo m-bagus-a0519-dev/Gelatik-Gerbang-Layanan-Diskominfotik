@@ -10,11 +10,13 @@ use App\Models\Result;
 use App\Models\StageOutput;
 use App\Workflow\PhaseManager;
 use App\Workflow\StageGuard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Tim Verifikasi mengonsolidasi fase: unggah hasil resmi (berkas atau tautan), lampirkan keluaran resmi tim, tutup fase.
+ * Berkas atau tautan sendiri tidak wajib bila tim sudah mengirim lampiran resmi (docs/28 N3).
  * Aksi otomatis dan notifikasi berjalan lewat event PhaseCompleted; fase berikutnya diurus PhaseManager.
  */
 class Consolidate
@@ -30,8 +32,8 @@ class Consolidate
             if ($kons->notice === 'menunggu_tinjauan') {
                 $this->guard->fail('stage', 'Masih menunggu jawaban tim yang Anda minta memperbaiki.');
             }
-            if (! $file && ! $link) {
-                $this->guard->fail('file', 'Unggah berkas hasil atau isi tautan.');
+            if (! $file && ! $link && ! self::officialOutputs($r->id, $kons->phase_key)->exists()) {
+                $this->guard->fail('file', 'Belum ada lampiran resmi dari tim. Unggah berkas hasil atau isi tautan.');
             }
 
             $result = Result::create([
@@ -55,7 +57,14 @@ class Consolidate
      */
     public static function attachOfficialOutputs(int $requestId, string $phaseKey, Result $result): void
     {
-        StageOutput::where('service_request_id', $requestId)->where('official', true)->whereNull('result_id')->whereNull('replaced_at')
-            ->whereHas('stage', fn ($q) => $q->where('phase_key', $phaseKey))->update(['result_id' => $result->id]);
+        self::officialOutputs($requestId, $phaseKey)->update(['result_id' => $result->id]);
+    }
+
+    /** Lampiran resmi yang akan ikut hasil bagian itu: berkas atau tautan. Tulisan hanya untuk tim, tidak ikut ke OPD. */
+    public static function officialOutputs(int $requestId, string $phaseKey): Builder
+    {
+        return StageOutput::where('service_request_id', $requestId)->where('official', true)->whereNull('result_id')->whereNull('replaced_at')
+            ->where(fn ($q) => $q->whereNotNull('path')->orWhereNotNull('link'))
+            ->whereHas('stage', fn ($q) => $q->where('phase_key', $phaseKey));
     }
 }
