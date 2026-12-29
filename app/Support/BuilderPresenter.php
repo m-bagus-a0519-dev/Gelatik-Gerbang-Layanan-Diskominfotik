@@ -34,7 +34,7 @@ final class BuilderPresenter
         $definition = $version->status === 'draft' && FlowTranslator::isFlow($version->definition) ? $checked['definition'] : $version->definition;
 
         return [
-            'service' => $service->only(['id', 'code', 'name', 'description', 'keywords', 'category', 'icon', 'is_active', 'active_version_id', 'allow_letter', 'bot_mode', 'stall_days', 'require_items'])
+            'service' => $service->only(['id', 'code', 'name', 'description', 'keywords', 'category', 'icon', 'estimate_label', 'is_active', 'active_version_id', 'allow_letter', 'bot_mode', 'stall_days', 'require_items'])
                 + ['stall_default' => StageStats::defaultStallDays()]
                 // Kunci mana saja yang bisa membaca layanan ini bila jalur bot dibuka (docs/20 §1).
                 + ['bot_keys' => ApiKey::where('module', 'layanan')->whereNull('revoked_at')->orderBy('name')->get()
@@ -50,12 +50,12 @@ final class BuilderPresenter
                 'packages' => $t->packages->where('is_active', true)->map(function ($p) use ($snapshot) {
                     $sp = $snapshot[$p->code] ?? null;
                     $cards = $sp ? collect($sp['cards']) : $p->cards->map->only(['id', 'title', 'description', 'kind', 'show_when', 'components']);
-                    $items = $sp ? collect($sp['items']) : $p->items->map->only(['id', 'name', 'description']);
+                    $items = $sp ? collect($sp['items']) : $p->items->map->only(['id', 'name', 'description', 'fields']);
 
                     return [
                         'id' => $p->id, 'code' => $p->code, 'name' => $sp['name'] ?? $p->name, 'description' => $sp['description'] ?? $p->description,
                         'items' => $items->count(),
-                        'item_list' => $items->map(fn ($i) => ['id' => $i['id'], 'name' => $i['name'], 'description' => $i['description'] ?? null])->values(),
+                        'item_list' => $items->map(fn ($i) => ['id' => $i['id'], 'name' => $i['name'], 'description' => $i['description'] ?? null, 'asks' => array_column($i['fields'] ?? [], 'label')])->values(),
                         'outputs' => $sp['outputs'] ?? $p->outputs ?? [], 'inputs' => $sp['inputs'] ?? $p->inputs ?? [],
                         'request_detail' => $sp ? ($sp['request_detail'] ?? null) : $p->request_detail, 'request_mark' => RequestMatch::mark($sp ? ($sp['request_detail'] ?? null) : $p->request_detail), 'requirements' => $sp ? ($sp['requirements'] ?? null) : $p->requirements, 'version' => $sp['version'] ?? $p->version,
                         'cards' => $cards->map(fn ($c) => ['id' => $c['id'], 'title' => $c['title'], 'description' => $c['description'] ?? null, 'kind' => $c['kind'],
@@ -68,7 +68,7 @@ final class BuilderPresenter
                 'code' => $ver->code, 'name' => $ver->name, 'full_name' => $ver->fullName(), 'color' => $ver->color, 'admins' => $ver->workers()->count(), 'parent' => null,
                 'packages' => Package::with(['cards', 'items'])->where('team_id', $ver->id)->where('is_active', true)->get()->map(fn ($p) => [
                     'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description,
-                    'items' => $p->items->count(), 'item_list' => $p->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'description' => $i->description])->values(),
+                    'items' => $p->items->count(), 'item_list' => $p->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'description' => $i->description, 'asks' => array_column($i->fields ?? [], 'label')])->values(),
                     'outputs' => $p->outputs ?? [], 'inputs' => $p->inputs ?? [], 'version' => $p->version, 'request_detail' => $p->request_detail, 'request_mark' => RequestMatch::mark($p->request_detail), 'requirements' => $p->requirements,
                     'cards' => $p->cards->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'description' => $c->description, 'kind' => $c->kind, 'show_when' => $c->show_when, 'components' => $c->components ?? []])->values(),
                 ])->values(),

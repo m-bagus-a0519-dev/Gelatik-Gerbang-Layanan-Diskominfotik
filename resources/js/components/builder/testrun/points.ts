@@ -44,13 +44,13 @@ export function pointFor(def: Definition, teams: TeamInfo[], nodeId: string, vie
         const cards = ph.opened_by === 'auto' ? [] : [...(ph.service_cards ?? []).map(formCard), ...(first ? ph.stages.flatMap((s) => pkgCards(s, ['submission'])) : [])];
         const items = ph.opened_by === 'auto' ? [] : itemNames(ph);
         const titled = (ph.service_cards ?? []).some((c) => c.components.some((x) => x.as_title && x.type === 'text' && x.required && !x.secret && !x.show_if?.key));
-        const button = ph.opening_card?.title || 'Lanjutkan permohonan';
+        const heading = ph.opening_card?.title || 'Lanjutkan permohonan';
         const fill = [cards.length ? `formulir${asksLetter(cards) ? ' (termasuk surat permohonan)' : ''}` : '', items.length ? 'pilihan kebutuhan' : ''].filter(Boolean).join(' dan ');
         return { ...empty,
-            title: first ? 'OPD mengajukan' : opening ? `OPD melanjutkan: ${button}` : 'Bagian ini berjalan sendiri',
+            title: first ? 'OPD mengajukan' : opening ? `OPD melanjutkan: ${heading}` : 'Bagian ini berjalan sendiri',
             who: 'OPD',
             summary: first ? `OPD ${[titled ? '' : 'menulis judul permohonan', fill && `mengisi ${fill}`].filter(Boolean).join(', ')}, lalu meninjau dan mengirim.`
-                : opening ? `OPD ${fill ? `mengisi ${fill}, lalu ` : ''}menekan "${button}". ${flowFeature('pengingat_titik_tunggu') ? `Diingatkan tiap ${ph.wait?.remind_days ?? 14} hari, batasnya ${ph.wait?.deadline_days ?? 90} hari. ` : ''}Tim Verifikasi bisa menutup permohonan bila OPD tidak melanjutkan.`
+                : opening ? `OPD ${fill ? `mengisi ${fill}, lalu ` : ''}menekan "Lanjutkan permohonan". ${flowFeature('pengingat_titik_tunggu') ? `Diingatkan tiap ${ph.wait?.remind_days ?? 14} hari, batasnya ${ph.wait?.deadline_days ?? 90} hari. ` : ''}Tim Verifikasi bisa menutup permohonan bila OPD tidak melanjutkan.`
                     : 'Tidak ada yang perlu dilakukan OPD. Bagian ini mulai begitu bagian sebelumnya selesai.',
             cards: view === 'opd' ? cards : [],
             items,

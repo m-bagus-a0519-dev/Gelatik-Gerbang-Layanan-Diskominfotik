@@ -39,6 +39,8 @@ export default function RequestShow(p: RequestDetail) {
     const [dialog, setDialog] = useState<'cancel' | 'inquire' | 'close_wait' | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const toItems = () => { setOpen('item'); requestAnimationFrame(() => document.getElementById('bagian-item')?.scrollIntoView({ behavior: 'smooth' })); };
+    const resultsFirst = isOpd && openCards.some((c) => c.purpose === 'opening');
+    const results = p.results.length > 0 && <div className="mb-4"><ResultList results={p.results} /></div>;
     const openInquiries = p.inquiries.filter((q) => !q.answer);
     const toInquiries = () => { setOpen('pimpinan'); requestAnimationFrame(() => document.getElementById('bagian-pimpinan')?.scrollIntoView({ behavior: 'smooth' })); };
 
@@ -120,6 +122,8 @@ export default function RequestShow(p: RequestDetail) {
                     <Button variant="secondary" onClick={toInquiries}>Jawab</Button>
                 </div>
             )}
+            {/* Hasil bagian sebelumnya dibaca dulu sebelum OPD memutuskan melanjutkan. */}
+            {resultsFirst && results}
             {isOpd && openCards.length > 0 && (
                 <div className="mb-4 space-y-3">
                     <div className="flex items-center gap-2 text-sm font-semibold text-amber-700">
@@ -157,7 +161,7 @@ export default function RequestShow(p: RequestDetail) {
                     )}
                 </div>
             )}
-            {p.results.length > 0 && <div className="mb-4"><ResultList results={p.results} /></div>}
+            {!resultsFirst && results}
 
             <ProgressTrack definition={p.definition} stages={p.stages} closed={['selesai', 'ditolak', 'dibatalkan'].includes(r.status)} extra={extra} teamNames={p.teamNames} />
 

@@ -93,6 +93,8 @@ export function buildTrack(def: Definition, stages: StageData[], teamNames: Reco
     // Sambungan antar fase: hasil konsolidasi fase sebelumnya membuka fase berikutnya.
     def.phases.slice(1).forEach((ph, i) => edges.push({ from: konsKey(def.phases[i].key), to: entryKey(ph.key), auto: false }));
 
+    // Nomor langkah dan tombol Berikutnya mengikuti letak di diagram, bukan urutan pembuatan kotak.
+    nodes.sort((a, b) => a.col - b.col || a.row - b.row);
     return { nodes, edges, cols: offset, rows: Math.max(1, ...Object.values(rowCount)), phases };
 }
 

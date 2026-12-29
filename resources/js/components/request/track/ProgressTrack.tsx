@@ -55,9 +55,9 @@ export function ProgressTrack({
 
     const size = sizeOf(model);
     const parallel = parallelCounts(model);
-    const current = model.nodes.find((n) => n.status === 'in_progress' || ACTIVE_STATUSES.includes(n.status));
-    // Titik hasil memakai nama hasilnya sebagai keterangan, jadi pelaksananya diambil dari langkahnya.
-    const currentTeam = current?.kind === 'kons' ? (current.stage?.team.name ?? 'Tim Verifikasi') : current?.team;
+    // Semua langkah yang sedang berjalan. Titik hasil memakai nama hasilnya sebagai keterangan, jadi pelaksananya diambil dari langkahnya.
+    const current = model.nodes.filter((n) => n.kind !== 'start' && ACTIVE_STATUSES.includes(n.status))
+        .map((n) => ({ label: n.label, team: n.kind === 'kons' ? (n.stage?.team.name ?? 'Tim Verifikasi') : n.team }));
     let seq = 0;
 
     return (
@@ -66,8 +66,8 @@ export function ProgressTrack({
                 <div>
                     <h3 className="text-sm font-semibold text-slate-900">Perjalanan permohonan</h3>
                     <p className="text-xs text-slate-500">
-                        {current && !closed
-                            ? `Sekarang: ${current.label}${currentTeam ? ` di ${currentTeam}` : ''}`
+                        {current.length > 0 && !closed
+                            ? `Sekarang: ${new Intl.ListFormat('id').format(current.map((n) => `${n.label}${n.team ? ` di ${n.team}` : ''}`))}`
                             : closed
                                 ? 'Permohonan sudah ditutup'
                                 : 'Belum ada langkah yang berjalan'}

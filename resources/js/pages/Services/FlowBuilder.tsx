@@ -33,7 +33,7 @@ import type { SharedProps } from '@/types';
 /** Penyusun layanan lima langkah (admin website): yang digambar = yang terjadi; server menerjemahkannya. */
 
 interface Props {
-    service: { id: number; name: string; description?: string; keywords?: string | null; category?: string; icon?: string; active_version_id?: number | null } & ChannelService;
+    service: { id: number; name: string; description?: string; keywords?: string | null; estimate_label?: string | null; category?: string; icon?: string; active_version_id?: number | null } & ChannelService;
     version: { id: number; number: number; status: string; definition: FlowDefinition };
     versions: { id: number; number: number; status: string; published_at?: string | null }[];
     teams: TeamInfo[]; verTeam?: TeamInfo; inventoryStatuses: string[]; issues: FlowIssue[]; analysis: Analysis; canTest?: boolean; cardOptions: CardOptions; templates: TemplateDef[];
@@ -47,7 +47,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const readOnly = version.status !== 'draft';
     const [flow, setFlow] = useState<Flow>(version.definition.flow);
     const [history, setHistory] = useState<Flow[]>([]);
-    const [meta, setMeta] = useState<ServiceMeta>({ name: service.name, description: service.description, keywords: service.keywords, category: service.category, icon: service.icon });
+    const [meta, setMeta] = useState<ServiceMeta>({ name: service.name, description: service.description, keywords: service.keywords, estimate_label: service.estimate_label, category: service.category, icon: service.icon });
     const [step, setStep] = useState(readOnly ? 3 : 1);
     const [selected, setSelected] = useState<string | null>(null);
     const [dirty, setDirty] = useState(false);
@@ -105,7 +105,9 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
         const kind = what === VERIF ? 'verif' : what === '@opd' ? 'opd' : 'team';
         const id = nextId(flow, kind === 'verif' ? 'v' : kind === 'opd' ? 'o' : 't');
         const tasks = teams.find((t) => t.code === what)?.packages ?? [];
-        const box: FlowBox = { id, kind, x: 0, y: 0, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}) };
+        const box: FlowBox = { id, kind, x: 0, y: 0, ...(kind === 'team' ? { team: what, package: tasks.length === 1 ? tasks[0].code : '' } : {}),
+            // Pilihan dari tugas tim tidak ditawarkan sendiri; tanpa kunci ini semuanya ikut (gambar lama, uji 29 Des F2).
+            ...(kind === 'opd' ? { items: [] } : {}) };
         // Diseret = ditaruh bebas, garisnya ditarik sendiri; tombol + = tersambung di urutan terakhir atau di garis yang ditekan.
         change(!at ? insertBox(flow, box) : 'from' in at ? insertOnLine(flow, box, at) : { ...flow, nodes: [...flow.nodes, { ...box, ...at }] });
     };

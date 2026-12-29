@@ -15,7 +15,7 @@ export interface OutputDef { key: string; label: string; required?: boolean; off
 /** Ringkasan paket untuk penyusun: item dan kartu (beserta komponen) untuk kartu layanan dan penawaran item. */
 export interface PackageInfo {
     id?: number; code: string; name: string; description?: string | null; items: number;
-    item_list: { id: number; name: string; description?: string | null }[];
+    item_list: { id: number; name: string; description?: string | null; /** Isian yang dijawab OPD bila memilih item ini. */ asks?: string[] }[];
     outputs: OutputDef[]; inputs: string[]; version: number;
     /** Tulisan tim: yang perlu diketahui dari OPD, dan yang harus ada sebelum dikerjakan (docs/28 R0). */
     request_detail?: string | null; request_mark?: string | null; requirements?: string | null;

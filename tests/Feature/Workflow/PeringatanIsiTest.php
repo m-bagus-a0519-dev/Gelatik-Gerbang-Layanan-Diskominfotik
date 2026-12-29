@@ -198,4 +198,31 @@ class PeringatanIsiTest extends WorkflowTestCase
         $this->as('opd.bkd@spbe.test');
         $this->assertSame('domain, alamat web', collect($this->get('/layanan')->assertOk()->inertiaProps('services'))->firstWhere('code', 'SUB')['keywords']);
     }
+
+    /** Uji 29 Des, F8: larangan menulis kata sandi bukan permintaan kata sandi. */
+    public function test_hanya_permintaan_kata_sandi_yang_menahan_terbit(): void
+    {
+        $tahan = fn (string $label) => str_contains(implode(' ', array_column(DefinitionValidator::errors(FlowTranslator::run(['flow' => $this->flow([
+            ['key' => 'akun', 'type' => 'text', 'label' => $label, 'verify' => true]])])['issues']), 'message')), 'meminta kata sandi');
+        foreach (['Nama akun uji (tanpa kata sandi)', 'Akun uji, jangan tulis password'] as $label) {
+            $this->assertFalse($tahan($label), $label);
+        }
+        foreach (['Kata sandi akun uji', 'Password (tanpa spasi)', 'Akun tanpa kata sandi, lalu kata sandi cadangan'] as $label) {
+            $this->assertTrue($tahan($label), $label);
+        }
+    }
+
+    /** Uji 29 Des, F2 dan F8: penyusun menyebut isian tiap pilihan, dan perkiraan lama bisa diisi di langkah 1. */
+    public function test_penyusun_memuat_isian_pilihan_dan_perkiraan_lama(): void
+    {
+        $this->as('adminweb@spbe.test');
+        $this->post('/penyusun', ['name' => 'Uji perkiraan']);
+        $svc = Service::where('name', 'Uji perkiraan')->firstOrFail();
+        $url = "/penyusun/{$svc->id}/versi/{$svc->versions()->value('id')}";
+        $this->put($url, ['definition' => ['flow' => $this->flow([])], 'service' => ['name' => $svc->name, 'estimate_label' => '± 2 hari kerja']])->assertSessionHasNoErrors();
+        $page = $this->get($url)->assertOk();
+        $this->assertSame('± 2 hari kerja', $page->inertiaProps('service')['estimate_label']);
+        $pilihan = collect($page->inertiaProps('teams'))->flatMap(fn ($t) => $t['packages'])->firstWhere('code', 'infra-subdomain')['item_list'];
+        $this->assertContains('Nama subdomain', $pilihan[0]['asks']);
+    }
 }

@@ -12,6 +12,9 @@ class ServiceCardValidator
 {
     public const PASSWORD = '/kata\s*sandi|password|passcode|\bpin\b/i';
 
+    /** Larangan, bukan permintaan: "Akun uji (tanpa kata sandi)", "Jangan tulis kata sandi". */
+    private const NO_PASSWORD = '/\b(tanpa|bukan|jangan\s+(tulis|tuliskan|isi|isikan|sertakan|cantumkan|kirim|kirimkan|masukkan))\s+(kata\s*sandi|password|passcode|pin)\b/i';
+
     public function validate(array $definition): array
     {
         $def = new Definition($definition);
@@ -98,7 +101,7 @@ class ServiceCardValidator
             if (! empty($comp['secret']) && ! in_array($comp['type'] ?? '', ComponentRules::SECRET_TYPES, true)) {
                 $issues[] = $at("Isian \"{$label}\" tidak bisa ditandai rahasia; hanya isian teks atau tautan.");
             }
-            if (empty($comp['secret']) && ! ComponentRules::isDisplay($comp) && preg_match(self::PASSWORD, $label)) {
+            if (empty($comp['secret']) && ! ComponentRules::isDisplay($comp) && preg_match(self::PASSWORD, preg_replace(self::NO_PASSWORD, '', $label))) {
                 $issues[] = $at("Isian \"{$label}\" meminta kata sandi. Tandai sebagai rahasia.");
             }
             if (! empty($comp['show_if']['key'])) {

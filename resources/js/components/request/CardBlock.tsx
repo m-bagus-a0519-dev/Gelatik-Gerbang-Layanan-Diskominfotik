@@ -76,7 +76,7 @@ export function CardBlock({ card, highlight }: { card: CardData; highlight?: boo
                         {errs.card && <p className="text-sm font-medium text-rose-600">{errs.card}</p>}
                         <div className="flex justify-end">
                             <Button type="submit" variant={opening ? 'accent' : 'primary'} disabled={form.processing}>
-                                <Send /> {opening ? card.title : 'Kirim'}
+                                <Send /> {opening ? 'Lanjutkan permohonan' : 'Kirim'}
                             </Button>
                         </div>
                     </form>
