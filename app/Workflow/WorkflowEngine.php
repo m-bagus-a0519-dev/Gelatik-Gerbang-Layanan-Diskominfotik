@@ -82,9 +82,9 @@ class WorkflowEngine
         return app(Actions\ShowCard::class)->handle($s, $cardId, $message);
     }
 
-    public function messageOpd(RequestStage $s, string $message, bool $needsReply): CardInstance
+    public function messageOpd(RequestStage $s, string $message, bool $needsReply, array $fields = []): CardInstance
     {
-        return app(Actions\MessageOpd::class)->handle($s, $message, $needsReply);
+        return app(Actions\MessageOpd::class)->handle($s, $message, $needsReply, $fields);
     }
 
     public function decideItem(RequestItem $item, RequestStage $s, string $decision, ?string $note): void

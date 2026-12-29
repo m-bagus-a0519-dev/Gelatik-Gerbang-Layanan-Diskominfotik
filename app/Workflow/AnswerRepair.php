@@ -6,9 +6,10 @@ use App\Models\CardInstance;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Perbaikan per pertanyaan (uji 29 Des, F1): Tim Verifikasi menunjuk jawaban yang salah, OPD menggantinya di formulir "Perbaikan berkas",
+ * Perbaikan per pertanyaan (uji 29 Des, F1): Tim Verifikasi atau tim teknis menunjuk jawaban yang salah, OPD menggantinya di formulir perbaikan,
  * lalu jawaban baru menempati pertanyaan aslinya sehingga semua tim membaca yang baru. Jawaban lama tersimpan di formulir perbaikan ("before").
  */
 final class AnswerRepair
@@ -16,20 +17,30 @@ final class AnswerRepair
     /** Pengaturan yang hanya berarti di formulir asal. Penerima dan tanda periksa isian rahasia tetap dibawa karena menentukan siapa yang membaca. */
     private const DROPPED = ['as_title', 'field', 'prefill', 'need', 'verify_hint', 'show_if'];
 
-    /** Pertanyaan yang bisa diminta ulang di pemeriksaan ini: [{ref, card, label, type, verify}]. */
-    public static function offer(ServiceRequest $r, RequestStage $ver): array
+    /** Pertanyaan yang bisa diminta ulang oleh langkah ini: [{ref, card, label, type}]. */
+    public static function offer(ServiceRequest $r, RequestStage $s): array
     {
-        return self::answered($r, $ver)->flatMap(fn (CardInstance $ci) => collect($ci->components ?? [])
-            ->filter(fn ($c) => ! ComponentRules::isDisplay($c) && CardValueRules::visible($c, $ci->components, $ci->responses ?? []))
-            ->map(fn ($c) => ['ref' => self::ref($ci, $c['key']), 'card' => $ci->title, 'label' => $c['label'], 'type' => $c['type'], 'verify' => ! empty($c['verify'])]))
+        return self::answered($r, $s)->flatMap(fn (CardInstance $ci) => collect($ci->components ?? [])
+            ->filter(fn ($c) => ! ComponentRules::isDisplay($c) && self::readable($c, $s) && CardValueRules::visible($c, $ci->components, $ci->responses ?? []))
+            ->map(fn ($c) => ['ref' => self::ref($ci, $c['key']), 'card' => $ci->title, 'label' => $c['label'], 'type' => $c['type']]))
             ->values()->all();
     }
 
+    /** Isi formulir pengembalian: pertanyaan yang ditunjuk, lalu kolom penjelasan bawaan yang menjadi opsional. */
+    public static function form(ServiceRequest $r, RequestStage $s, array $refs, array $general): array
+    {
+        if (array_diff($refs, array_column(self::offer($r, $s), 'ref'))) {
+            throw ValidationException::withMessages(['fields' => 'Isian yang dipilih tidak ada di permohonan ini. Muat ulang halaman, lalu pilih lagi.']);
+        }
+
+        return [...self::components($r, $s, $refs), ...array_map(fn ($c) => ['required' => false] + $c, array_values(array_filter($general, fn ($c) => $c['type'] !== 'upload')))];
+    }
+
     /** Isian formulir perbaikan untuk pertanyaan yang ditunjuk, beserta pertanyaan lain yang tampilnya bergantung padanya. */
-    public static function components(ServiceRequest $r, RequestStage $ver, array $refs): array
+    private static function components(ServiceRequest $r, RequestStage $s, array $refs): array
     {
         $out = [];
-        foreach (self::answered($r, $ver) as $ci) {
+        foreach (self::answered($r, $s) as $ci) {
             $comps = array_filter($ci->components ?? [], fn ($c) => ! ComponentRules::isDisplay($c));
             $chosen = array_values(array_filter(array_column($comps, 'key'), fn ($k) => in_array(self::ref($ci, $k), $refs, true)));
             $keys = $chosen;
@@ -86,15 +97,26 @@ final class AnswerRepair
     /** Jawaban ini sudah diganti lewat perbaikan? */
     public static function repaired(ServiceRequest $r, CardInstance $ci, string $key): bool
     {
-        return $r->cards->where('purpose', 'perbaikan')->whereNotNull('responded_at')
+        return $r->cards->whereNotNull('responded_at')
             ->contains(fn ($x) => collect($x->components)->contains(fn ($c) => ($c['replaces'] ?? null) == ['card' => $ci->id, 'key' => $key] && array_key_exists($c['key'], $x->responses ?? [])));
     }
 
-    /** Formulir pemeriksaan ini yang sudah dijawab OPD. */
-    private static function answered(ServiceRequest $r, RequestStage $ver): Collection
+    /** Formulir layanan yang sudah dijawab OPD: milik pemeriksaan itu sendiri, atau semua yang terbaca tim. */
+    private static function answered(ServiceRequest $r, RequestStage $s): Collection
     {
-        return CardInstance::where('service_request_id', $r->id)->where('request_stage_id', $ver->id)->where('kind', 'request')
-            ->whereIn('purpose', ['service', 'opening'])->whereNotNull('responded_at')->orderBy('id')->get();
+        $q = CardInstance::where('service_request_id', $r->id)->where('kind', 'request')->whereNotNull('responded_at')->orderBy('id');
+
+        return $s->type === 'verification'
+            ? $q->where('request_stage_id', $s->id)->whereIn('purpose', ['service', 'opening'])->get()
+            : $q->whereIn('purpose', ['service', 'followup', 'opd_stage'])->get();
+    }
+
+    /** Tim hanya meminta ulang jawaban yang boleh dibacanya (isian rahasia punya penerima). */
+    private static function readable(array $c, RequestStage $s): bool
+    {
+        $to = ServiceCards::recipients($c);
+
+        return $s->type === 'verification' || $to === null || in_array($s->team->code, $to, true);
     }
 
     /** Judul permohonan yang diambil dari jawaban ikut berganti, kecuali OPD menulis judul sendiri. */

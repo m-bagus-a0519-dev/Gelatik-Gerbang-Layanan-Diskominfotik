@@ -43,7 +43,7 @@ class StageActionsPresenter
                 'attachments' => Consolidate::officialOutputs($r->id, $s->phase_key)->with('uploader')->orderBy('id')->get()->map(fn ($o) => OutputPresenter::row($o))->all()];
         }
         if (in_array($s->type, ['team', 'consolidation'], true) && $active && $s->notice !== 'menunggu_tinjauan' && ($targets = self::targets($s, $r, $stagesByKey))) {
-            $a[] = ['type' => 'send_back', 'targets' => $targets];
+            $a[] = ['type' => 'send_back', 'targets' => $targets, 'fields' => $s->type === 'team' ? AnswerRepair::offer($r, $s) : []];
         }
         if ($s->type === 'team' && $active && $s->notice === 'berkas_dikembalikan') {
             $a[] = ['type' => 'dismiss_notice'];

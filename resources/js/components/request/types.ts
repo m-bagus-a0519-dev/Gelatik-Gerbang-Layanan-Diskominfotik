@@ -4,13 +4,16 @@ import type { CardComponent, Definition, Layout, RequestSummary } from '@/types'
 
 /** Tipe data halaman permohonan, sesuai keluaran App\Support\RequestPresenter dan StageActionsPresenter. */
 
+/** Jawaban OPD yang bisa diminta diganti (App\Workflow\AnswerRepair). */
+export interface AnswerRef { ref: string; card: string; label: string; type: string }
+
 export type Action =
     | { type: 'verify'; optional: { key: string; name: string; hint?: string | null; suggested?: boolean | null }[]; checks?: (CardComponent & { card: string })[] }
-    | { type: 'return_to_opd'; fields: { ref: string; card: string; label: string; type: string; verify: boolean }[] } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
+    | { type: 'return_to_opd'; fields: AnswerRef[] } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
     | { type: 'show_card'; cards: { id: number; title: string; kind: string }[] }
     | { type: 'message' } | { type: 'decide_items' }
     | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
-    | { type: 'send_back'; targets: { key: string; name: string; team: string }[] }
+    | { type: 'send_back'; targets: { key: string; name: string; team: string }[]; fields: AnswerRef[] }
     | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null; attachments: OutputData[] }
     | { type: 'reassign'; current?: number | null; members: { id: number; name: string }[] }
@@ -30,7 +33,7 @@ export interface StageData {
     /** Keluaran yang dilampirkan tahap ini; masukan dari tim lain yang dibutuhkan paketnya (internal saja). */
     outputs?: OutputData[];
     needs?: { ref: string; label: string; package: string; outputs: OutputData[] }[];
-    notes?: { from: string; team: string; note: string }[];
+    notes?: { key: string; from: string; team: string; note: string }[];
     /** Tulisan tugas langkah ini: detail permintaan dan syarat (docs/28 R0). */
     texts?: { detail?: string | null; requirements?: string | null } | null;
     /** Kiriman semua tim sebelumnya di jalurnya, terdekat lebih dulu (docs/28 R4). */

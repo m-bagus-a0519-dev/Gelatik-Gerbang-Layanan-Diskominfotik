@@ -37,6 +37,7 @@ class RespondCard
                 $this->phases->ensureOpeningAllowed($r, $ci);
             }
             $this->cards->storeResponses($ci, $values, $files, $user, true);
+            AnswerRepair::apply($ci);
             if ($ci->purpose === 'opening') {
                 foreach ($items as $it) {
                     RequestItem::create(['service_request_id' => $r->id, 'package_item_id' => $it['package_item_id'], 'stage_key' => $it['stage_key'], 'data' => $it['data'] ?? []]);
@@ -48,7 +49,7 @@ class RespondCard
             $stage = $ci->stage;
 
             match ($ci->purpose) {
-                'perbaikan' => $this->afterRepair($r, $stage, $ci),
+                'perbaikan' => $this->afterRepair($r, $stage),
                 'opening' => $this->phases->openFromOpd($r),
                 'tanya_opd' => CardService::setStatus($stage, 'review'),
                 'followup' => $this->afterFollowup($r, $stage),
@@ -59,9 +60,8 @@ class RespondCard
         });
     }
 
-    private function afterRepair($r, RequestStage $ver, CardInstance $repair): void
+    private function afterRepair($r, RequestStage $ver): void
     {
-        AnswerRepair::apply($repair);
         CardService::setStatus($ver, 'in_progress');
         RequestStage::where('service_request_id', $r->id)->where('notice', 'berkas_dikembalikan')->update(['notice' => null]);
         $this->status->sync($r);

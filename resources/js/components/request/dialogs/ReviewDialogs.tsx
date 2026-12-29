@@ -3,12 +3,13 @@ import { ChoiceGroup } from '@/components/ui/choice-group';
 import { Field, Select, Textarea } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
 import type { ActionOf, StageData } from '../types';
+import { AnswerPicker } from './AnswerPicker';
 import { emptyOutputs, OutputFields } from './OutputFields';
 
 /** Dialog pengembalian: mengembalikan bahan ke OPD atau tim sebelumnya, dan menjawabnya (dengan kiriman pengganti bila perlu). */
 
 export function SendBackDialog({ stage, action, onClose }: { stage: StageData; action: ActionOf<'send_back'>; onClose: () => void }) {
-    const form = useForm({ target: action.targets[0]?.key ?? '', note: '' });
+    const form = useForm<{ target: string; note: string; fields: string[] }>({ target: action.targets[0]?.key ?? '', note: '', fields: [] });
     return (
         <FormDialog onClose={onClose} title="Kembalikan bahan yang belum sesuai" description="Tujuannya menerima catatan Anda dan mengirim data yang benar."
             submitLabel="Kembalikan" processing={form.processing} disabled={!form.data.note.trim()}
@@ -20,6 +21,7 @@ export function SendBackDialog({ stage, action, onClose }: { stage: StageData; a
                     </Select>
                 </Field>
                 <Field label="Apa yang belum sesuai, dan data apa yang diminta?" required error={form.errors.note}><Textarea rows={4} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+                {form.data.target === '@opd' && <AnswerPicker fields={action.fields} value={form.data.fields} onChange={(v) => form.setData('fields', v)} error={form.errors.fields} />}
             </div>
         </FormDialog>
     );

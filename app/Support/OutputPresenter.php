@@ -6,6 +6,8 @@ use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\StageOutput;
 use App\Workflow\Definition;
+use App\Workflow\PhaseManager;
+use Illuminate\Support\Collection;
 
 /**
  * Keluaran tahap tim untuk halaman permohonan (Fitur baris 36): keluaran yang dilampirkan satu tahap, dan masukan
@@ -53,21 +55,28 @@ final class OutputPresenter
      */
     public static function received(ServiceRequest $r, RequestStage $s): array
     {
-        $position = $r->phases->pluck('position', 'phase_key');
-        $before = $r->stages->filter(fn ($x) => ($position[$x->phase_key] ?? 0) < ($position[$s->phase_key] ?? 0)
-            || ($s->gap && ! $x->gap && $x->phase_key === $s->phase_key))->sortByDesc(fn ($x) => [$position[$x->phase_key] ?? 0, $x->id]);
-
-        return collect(self::path($r, $s))->concat($before)->unique('id')->where('type', 'team')
+        return self::upstream($r, $s)->where('type', 'team')
             ->map(fn ($x) => ['key' => $x->stage_key, 'from' => $x->name, 'team' => $x->team->name,
                 'outputs' => $r->outputs->where('request_stage_id', $x->id)->sortBy(fn ($o) => [$o->replaced_at !== null, $o->id])->map(fn ($o) => self::row($o))->values()->all()])
             ->filter(fn ($x) => $x['outputs'] !== [])->values()->all();
     }
 
-    /** Catatan dari semua langkah yang sudah selesai sebelum tahap ini di jalurnya (Verifikasi dan tim): [{from, team, note}]. */
+    /** Semua langkah sebelum tahap ini: di jalurnya, terdekat lebih dulu, lalu semua langkah di bagian yang sudah lewat. */
+    public static function upstream(ServiceRequest $r, RequestStage $s): Collection
+    {
+        $position = $r->phases->pluck('position', 'phase_key');
+        $before = $r->stages->filter(fn ($x) => ($position[$x->phase_key] ?? 0) < ($position[$s->phase_key] ?? 0)
+            || ($s->gap && ! $x->gap && $x->phase_key === $s->phase_key))->sortByDesc(fn ($x) => [$position[$x->phase_key] ?? 0, $x->id]);
+
+        return collect(self::path($r, $s))->concat($before)->unique('id')->values();
+    }
+
+    /** Catatan Verifikasi dan tim dari semua langkah yang sudah selesai sebelum tahap ini, juga dari bagian sebelumnya (F7): [{key, from, team, note}]. */
     public static function notes(ServiceRequest $r, RequestStage $s): array
     {
-        return collect(self::path($r, $s))->filter(fn ($x) => $x->status === 'done' && filled($x->handover_note))
-            ->map(fn ($x) => ['from' => $x->name, 'team' => $x->team->name, 'note' => $x->handover_note])->values()->all();
+        return self::upstream($r, $s)->whereIn('type', ['verification', 'team'])
+            ->filter(fn ($x) => $x->status === 'done' && filled($x->handover_note) && $x->handover_note !== PhaseManager::NOTHING_TO_CHECK)
+            ->map(fn ($x) => ['key' => $x->stage_key, 'from' => $x->name, 'team' => $x->team->name, 'note' => $x->handover_note])->values()->all();
     }
 
     /** @return array<string, RequestStage> semua langkah sebelum tahap ini di bagian yang sama menurut garisnya, terdekat lebih dulu */

@@ -27,14 +27,10 @@ class ReturnToOpd
             $this->guard->type($ver, 'verification');
             $this->guard->status($ver, ['ready', 'in_progress'], 'Berkas tidak sedang menunggu verifikasi.');
 
-            if (array_diff($fields, array_column(AnswerRepair::offer($r, $ver), 'ref'))) {
-                $this->guard->fail('fields', 'Isian yang dipilih tidak ada di permohonan ini. Muat ulang halaman, lalu pilih lagi.');
-            }
-
             CardService::setStatus($ver, 'waiting_opd', ['started_at' => $ver->started_at ?? now()]);
             $general = config('workflow.system_cards.perbaikan.components');
             $components = $fields
-                ? [...AnswerRepair::components($r, $ver, $fields), ...array_map(fn ($c) => ['required' => false] + $c, array_filter($general, fn ($c) => $c['type'] !== 'upload'))]
+                ? AnswerRepair::form($r, $ver, $fields, $general)
                 : array_map(fn ($c) => $c['type'] === 'upload' ? ['required' => $requireFile] + $c : $c, $general);
             $this->cards->system($r, $ver, 'perbaikan', [], ['message' => $note, 'components' => $components]);
             $running = RequestStage::where('service_request_id', $r->id)->where('type', 'team')->whereIn('status', StageGuard::ACTIVE)->get();

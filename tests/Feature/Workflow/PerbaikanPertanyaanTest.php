@@ -156,4 +156,62 @@ class PerbaikanPertanyaanTest extends WorkflowTestCase
         $this->e->verify($this->st($r, 'f1.ver'), []);
         $this->assertContains('lampiran.pdf', $this->berkas($this->langkah($r, ...$this->tim($r))));
     }
+
+    /** Permohonan yang sudah lolos pemeriksaan, beserta langkah tim pertamanya; pengguna aktif = anggota tim itu. */
+    private function diTim(): array
+    {
+        $r = $this->submit('SUB');
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f1.ver'), []);
+        [$email, $key] = $this->tim($r);
+        $this->as($email);
+
+        return [$r, $this->st($r, $key), $email];
+    }
+
+    private function pesan(ServiceRequest $r): ?CardInstance
+    {
+        return CardInstance::where('service_request_id', $r->id)->where('purpose', 'card')->where('kind', 'request')->where('status', 'open')->first();
+    }
+
+    public function test_tim_teknis_juga_bisa_meminta_jawaban_diganti(): void
+    {
+        [$r, $s, $email] = $this->diTim();
+        $fields = collect($this->langkah($r, $email, $s->stage_key)['actions'])->firstWhere('type', 'send_back')['fields'];
+        $ref = collect($fields)->firstWhere('type', 'upload')['ref'];
+        $this->post("/tahap/{$s->id}/send-back", ['target' => '@opd', 'note' => 'Surat salah', 'fields' => [$ref]])->assertSessionHasNoErrors();
+        $ci = $this->pesan($r);
+
+        $this->as('opd.bkd@spbe.test');
+        $this->post("/kartu/{$ci->id}/respons", ['files' => [$ci->components[0]['key'] => UploadedFile::fake()->create('baru.pdf', 10, 'application/pdf')]])->assertSessionHasNoErrors();
+        $this->assertSame(['baru.pdf'], $this->berkas($this->langkah($r, $email, $s->stage_key)), 'Tampil sekali, di pertanyaan aslinya');
+    }
+
+    public function test_tim_teknis_tidak_bisa_meminta_isian_rahasia_tim_lain(): void
+    {
+        [$r, $s] = $this->diTim();
+        $asal = $r->cards()->where('purpose', 'service')->firstOrFail();
+        $asal->update(['components' => [...$asal->components, ['key' => 'sandi', 'type' => 'text', 'label' => 'Kata sandi uji', 'secret' => true, 'recipients' => ['IDS']]], 'responses' => $asal->responses + ['sandi' => 'x']]);
+        $this->assertNotContains('Kata sandi uji', array_column(AnswerRepair::offer($r, $s), 'label'));
+        $this->post("/tahap/{$s->id}/send-back", ['target' => '@opd', 'note' => 'Ganti', 'fields' => ["{$asal->id}:sandi"]])->assertSessionHasErrors('fields');
+        $this->assertNull($this->pesan($r));
+    }
+
+    public function test_jawaban_bebas_untuk_satu_tim_terbaca_tim_sesudahnya(): void
+    {
+        [$r, $s, $email] = $this->diTim();
+        $lanjut = $s->replicate(['draft'])->fill(['stage_key' => 'lanjut', 'after' => [$s->stage_key], 'status' => 'waiting']);
+        $lanjut->save();
+        $lepas = $s->replicate(['draft'])->fill(['stage_key' => 'lepas', 'after' => ['f1.ver'], 'status' => 'waiting']);
+        $lepas->save();
+        $this->post("/tahap/{$s->id}/send-back", ['target' => '@opd', 'note' => 'Alamat IP berapa?'])->assertSessionHasNoErrors();
+        $this->as('opd.bkd@spbe.test');
+        $ci = $this->pesan($r);
+        $this->post("/kartu/{$ci->id}/respons", ['values' => [$ci->components[0]['key'] => '10.0.0.7']])->assertSessionHasNoErrors();
+
+        $baca = fn (string $key) => json_encode($this->langkah($r, $email, $key)['inputs']);
+        $this->assertStringContainsString('10.0.0.7', $baca($s->stage_key));
+        $this->assertStringContainsString('10.0.0.7', $baca('lanjut'));
+        $this->assertStringNotContainsString('10.0.0.7', $baca('lepas'), 'Langkah yang bukan sesudahnya tidak ikut menerima');
+    }
 }

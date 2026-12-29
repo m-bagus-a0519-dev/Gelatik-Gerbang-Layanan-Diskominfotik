@@ -21,6 +21,9 @@ use App\Models\Team;
  */
 class PhaseManager
 {
+    /** Catatan otomatis saat pemeriksaan dilewati; bukan pesan untuk tim. */
+    public const NOTHING_TO_CHECK = 'Tidak ada isian yang perlu diperiksa Tim Verifikasi.';
+
     public function __construct(private StageScheduler $scheduler, private CardService $cards, private RequestStatusResolver $status) {}
 
     /** Buat baris semua fase (status pending) saat permohonan dikirim. */
@@ -79,7 +82,7 @@ class PhaseManager
             $emergency = $def->verificationMode() === 'auto';
             RequestStage::where('service_request_id', $r->id)->where('phase_key', $phaseKey)->where('optional', true)->get()
                 ->each(fn ($s) => $s->update(['selected' => OptionalSuggest::forKey($r, $s->stage_key) ?? true]));
-            $note = $emergency ? 'Diloloskan otomatis (layanan darurat).' : 'Tidak ada isian yang perlu diperiksa Tim Verifikasi.';
+            $note = $emergency ? 'Diloloskan otomatis (layanan darurat).' : self::NOTHING_TO_CHECK;
             RequestStage::where('service_request_id', $r->id)->where('stage_key', Definition::verKey($phaseKey))
                 ->update(['status' => 'done', 'started_at' => now(), 'completed_at' => now(), 'handover_note' => $note]);
             Activity::log($r, 'auto_verified', $emergency ? 'Berkas diloloskan otomatis sesuai mode layanan darurat.' : "Verifikasi dilewati: {$note}");

@@ -53,7 +53,7 @@ final class CardPresenter
         if (ComponentRules::isDisplay($comp)) {
             return $out;
         }
-        if ($c->purpose === 'perbaikan') {
+        if (! empty($comp['replaces'])) {
             $out['before'] = self::before($comp, $r);
             if ($filling && $comp['type'] !== 'upload') {
                 $out['initial'] = $out['before']; // OPD cukup membetulkan jawaban lamanya
@@ -117,10 +117,12 @@ final class CardPresenter
             }
         }
 
-        // Jawaban OPD atas permintaan langkah ini sendiri (Kembalikan ke OPD, pesan, klarifikasi).
-        foreach ($r->cards->where('request_stage_id', $s->id)->where('kind', 'request')->whereIn('purpose', ['card', 'tanya_opd'])->whereNotNull('responded_at') as $ci) {
-            $out[$ci->id] = ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
-                'components' => array_map(fn ($c) => self::component($c, $ci, $r, $u, []), $ci->components ?? [])];
+        // Jawaban OPD atas permintaan langkah ini sendiri dan langkah sebelumnya (Kembalikan ke OPD, pesan, klarifikasi, formulir tugas).
+        foreach ($r->cards->whereIn('request_stage_id', [$s->id, ...OutputPresenter::upstream($r, $s)->pluck('id')])->where('kind', 'request')->whereIn('purpose', ['card', 'tanya_opd'])->whereNotNull('responded_at') as $ci) {
+            if ($comps = array_values(array_filter($ci->components ?? [], fn ($c) => ! self::replacing($c, $ci)))) {
+                $out[$ci->id] = ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                    'components' => array_map(fn ($c) => self::component($c, $ci, $r, $u, []), $comps)];
+            }
         }
 
         return array_values($out);
@@ -129,6 +131,7 @@ final class CardPresenter
     /** Isian perbaikan yang tidak perlu diulang: sudah menempati pertanyaan aslinya, atau penjelasan opsional yang kosong. */
     private static function replacing(array $comp, CardInstance $ci): bool
     {
-        return $ci->purpose === 'perbaikan' && (! empty($comp['replaces']) || (empty($comp['required']) && blank($ci->responses[$comp['key']] ?? null)));
+        return ! empty($comp['replaces'])
+            || (($ci->purpose === 'perbaikan' || collect($ci->components)->contains(fn ($c) => ! empty($c['replaces']))) && empty($comp['required']) && blank($ci->responses[$comp['key']] ?? null));
     }
 }

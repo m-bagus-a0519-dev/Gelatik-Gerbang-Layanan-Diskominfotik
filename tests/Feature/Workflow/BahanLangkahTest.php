@@ -5,6 +5,7 @@ namespace Tests\Feature\Workflow;
 use App\Models\FeatureSwitch;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Workflow\PhaseManager;
 
 /** Bahan kerja di "Tindakan Anda" (docs/28 B1): catatan langkah sebelumnya, isian OPD, dan kiriman tim lain. */
 class BahanLangkahTest extends WorkflowTestCase
@@ -59,5 +60,20 @@ class BahanLangkahTest extends WorkflowTestCase
 
         // Telaah data mulai bersamaan dengan pemeriksaan berkas, jadi bukan langkah sesudahnya.
         $this->assertSame([], $this->langkah($r, 'ids@spbe.test', 'telaah_data')['notes']);
+    }
+
+    public function test_catatan_tim_terbawa_ke_bagian_berikutnya(): void
+    {
+        $r = $this->submit('APP');
+        $this->finishAppPhase1($r);
+        $this->st($r, 'telaah_data')->update(['handover_note' => 'Batasi akses halaman admin.']);
+        $this->st($r, 'f1.ver')->update(['handover_note' => PhaseManager::NOTHING_TO_CHECK]);
+        $this->st($r, 'f1.kons')->update(['handover_note' => 'Pesan untuk pemohon.']);
+        $this->respondAll($r);
+        $next = $r->stages()->where('type', 'team')->where('phase_key', '!=', 'f1')->firstOrFail();
+
+        $notes = array_column($this->langkah($r, $next->team->members()->firstOrFail()->email, $next->stage_key)['notes'], 'note');
+        $this->assertSame(['Batasi akses halaman admin.'], $notes, 'Catatan otomatis dan pesan hasil untuk pemohon tidak ikut');
+        $this->assertSame([], $this->langkah($r, 'opd.bkd@spbe.test', $next->stage_key)['notes']);
     }
 }
