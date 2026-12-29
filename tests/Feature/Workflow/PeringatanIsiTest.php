@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Workflow;
 
+use App\Workflow\Flow\RequestMatch;
 use App\Models\Package;
 use App\Models\Service;
 use App\Models\ServiceRequest;
@@ -224,5 +225,24 @@ class PeringatanIsiTest extends WorkflowTestCase
         $this->assertSame('± 2 hari kerja', $page->inertiaProps('service')['estimate_label']);
         $pilihan = collect($page->inertiaProps('teams'))->flatMap(fn ($t) => $t['packages'])->firstWhere('code', 'infra-subdomain')['item_list'];
         $this->assertContains('Nama subdomain', $pilihan[0]['asks']);
+    }
+
+    /** Uji 30 Des, G3: unggahan wajib di layanan darurat diperingatkan, tidak menahan terbit. */
+    public function test_unggahan_wajib_di_layanan_darurat_diperingatkan(): void
+    {
+        $pesan = fn (array $c, bool $darurat) => implode(' ', array_column(FlowTranslator::run(['flow' => $this->flow([$c + ['key' => 'surat', 'type' => 'upload', 'label' => 'Surat laporan']]) + ['emergency' => $darurat]])['issues'], 'message'));
+        $this->assertStringContainsString('laporan darurat tertahan', $pesan(['required' => true], true));
+        $this->assertStringNotContainsString('laporan darurat tertahan', $pesan(['required' => false], true));
+        $this->assertStringNotContainsString('laporan darurat tertahan', $pesan(['required' => true], false));
+    }
+
+    /** Uji 30 Des, G2: permintaan yang semua barisnya ada di formulir tugas tidak diminta dicocokkan lagi. */
+    public function test_permintaan_yang_sudah_ditanyakan_formulir_tugas(): void
+    {
+        $kartu = [['title' => 'Laporan insiden', 'kind' => 'request', 'show_when' => 'submission', 'components' => [['label' => 'Jenis insiden'], ['label' => 'Tanggal kejadian']]]];
+        $this->assertSame('Laporan insiden', RequestMatch::askedBy("- Jenis insiden\n- tanggal kejadian", $kartu));
+        $this->assertNull(RequestMatch::askedBy("- Jenis insiden\n- Nama pelapor", $kartu), 'Satu baris yang belum ditanyakan tetap diminta');
+        $this->assertNull(RequestMatch::askedBy(null, $kartu));
+        $this->assertNull(RequestMatch::askedBy('- Jenis insiden', [['show_when' => 'stage_start'] + $kartu[0]]), 'Formulir yang tidak tampil saat mengajukan tidak dihitung');
     }
 }

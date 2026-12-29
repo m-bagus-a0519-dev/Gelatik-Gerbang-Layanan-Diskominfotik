@@ -5,6 +5,7 @@ namespace App\Workflow;
 use App\Models\CardInstance;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
+use App\Support\OutputPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -26,14 +27,14 @@ final class AnswerRepair
             ->values()->all();
     }
 
-    /** Isi formulir pengembalian: pertanyaan yang ditunjuk, lalu kolom penjelasan bawaan yang menjadi opsional. */
+    /** Isi formulir pengembalian: pertanyaan yang ditunjuk, lalu penjelasan yang menjadi opsional dan tempat lampiran bawaan. $s = langkah yang meminta. */
     public static function form(ServiceRequest $r, RequestStage $s, array $refs, array $general): array
     {
         if (array_diff($refs, array_column(self::offer($r, $s), 'ref'))) {
             throw ValidationException::withMessages(['fields' => 'Isian yang dipilih tidak ada di permohonan ini. Muat ulang halaman, lalu pilih lagi.']);
         }
 
-        return [...self::components($r, $s, $refs), ...array_map(fn ($c) => ['required' => false] + $c, array_values(array_filter($general, fn ($c) => $c['type'] !== 'upload')))];
+        return [...self::components($r, $s, $refs), ...array_map(fn ($c) => $c['type'] === 'upload' ? $c : ['required' => false] + $c, $general)];
     }
 
     /** Isian formulir perbaikan untuk pertanyaan yang ditunjuk, beserta pertanyaan lain yang tampilnya bergantung padanya. */
@@ -101,14 +102,18 @@ final class AnswerRepair
             ->contains(fn ($x) => collect($x->components)->contains(fn ($c) => ($c['replaces'] ?? null) == ['card' => $ci->id, 'key' => $key] && array_key_exists($c['key'], $x->responses ?? [])));
     }
 
-    /** Formulir layanan yang sudah dijawab OPD: milik pemeriksaan itu sendiri, atau semua yang terbaca tim. */
+    /** Formulir yang sudah dijawab OPD: milik pemeriksaan itu sendiri, atau semua yang terbaca tim, termasuk formulir tugas tim (card_id). */
     private static function answered(ServiceRequest $r, RequestStage $s): Collection
     {
         $q = CardInstance::where('service_request_id', $r->id)->where('kind', 'request')->whereNotNull('responded_at')->orderBy('id');
 
-        return $s->type === 'verification'
-            ? $q->where('request_stage_id', $s->id)->whereIn('purpose', ['service', 'opening'])->get()
-            : $q->whereIn('purpose', ['service', 'followup', 'opd_stage'])->get();
+        if ($s->type === 'verification') {
+            return $q->where('request_stage_id', $s->id)->where(fn ($w) => $w->whereIn('purpose', ['service', 'opening'])->orWhereNotNull('card_id'))->get();
+        }
+        $seen = [$s->id, ...OutputPresenter::upstream($r, $s)->pluck('id')]; // sama dengan bahan yang tampil ke tim (CardPresenter::stageInputs)
+
+        return $q->where(fn ($w) => $w->whereIn('purpose', ['service', 'followup', 'opd_stage'])
+            ->orWhere(fn ($c) => $c->whereNotNull('card_id')->whereIn('request_stage_id', $seen)))->get();
     }
 
     /** Tim hanya meminta ulang jawaban yang boleh dibacanya (isian rahasia punya penerima). */

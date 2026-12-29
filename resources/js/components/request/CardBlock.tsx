@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Info, MessageSquareText, RefreshCw, Send, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { scrollToFirstError } from '@/lib/scroll-error';
 import { ComponentInput, ComponentValue } from '@/components/CardFields';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -62,8 +63,9 @@ export function CardBlock({ card, highlight, openCount }: { card: CardData; high
                         className="space-y-4"
                         onSubmit={(e) => {
                             e.preventDefault();
+                            const el = e.currentTarget;
                             form.transform((d) => ({ ...d, items: d.items.map(({ uid: _u, ...rest }) => rest) }));
-                            form.post(`/kartu/${card.id}/respons`, { forceFormData: true, preserveScroll: true });
+                            form.post(`/kartu/${card.id}/respons`, { forceFormData: true, preserveScroll: true, onError: () => scrollToFirstError(el) });
                         }}
                     >
                         {card.components.filter((c) => isVisible(c, card.components, form.data.values)).map((c) => (

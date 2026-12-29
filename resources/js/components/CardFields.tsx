@@ -71,9 +71,9 @@ export function ComponentInput({ c, value, file, kept, onValue, onFile, error }:
             {c.type === 'upload' && kept && !file && <p className="text-xs text-slate-500">Sudah ada dari bot. Pilih berkas lain hanya bila ingin menggantinya.</p>}
             {c.type === 'upload' && hasFile(c.before) && <p className="text-xs text-slate-500">Berkas sebelumnya: {fileLink(c.before)}</p>}
             {c.type === 'upload' && <FileInput file={file ?? null} onFile={onFile} accept={accept.attr} types={accept.label} maxKb={c.max_kb ?? undefined} />}
-            {c.secret && <p className="flex items-center gap-1 text-xs text-slate-500"><Lock className="size-3" /> Rahasia: hanya dibaca tim penerima, disembunyikan setelah tahapnya selesai.</p>}
+            {c.secret && <p className="flex items-center gap-1 text-xs text-slate-500"><Lock className="size-3" /> Rahasia: hanya dibaca tim penerima, disembunyikan setelah langkahnya selesai.</p>}
             {c.hint && <p className="text-xs text-slate-500">{c.hint}</p>}
-            {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+            {error && <p data-field-error className="text-xs font-medium text-rose-600">{error}</p>}
         </div>
     );
 }

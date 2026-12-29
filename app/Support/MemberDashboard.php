@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Http\Controllers\DashboardController;
+use App\Models\CardInstance;
 use App\Models\Inquiry;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
+use App\Models\ServiceVersion;
 use App\Models\User;
 use App\Workflow\Actions\CloseByTeam;
 
@@ -21,7 +23,7 @@ final class MemberDashboard
             return null;
         }
 
-        $myStages = RequestStage::with(['request.service', 'request.opd', 'team', 'assignee'])
+        $myStages = RequestStage::with(['request.service', 'request.opd', 'request.version', 'team', 'assignee'])
             ->whereHas('request', fn ($q) => $q->whereNotIn('status', ServiceRequest::CLOSED))
             ->where(fn ($w) => DashboardController::myWork($w, $u));
 
@@ -33,15 +35,25 @@ final class MemberDashboard
                 'id' => $s->request->id, 'ticket_no' => $s->request->ticket_no, 'title' => $s->request->title,
                 'opd' => $s->request->opd->short ?: $s->request->opd->name, 'service' => $s->request->service->name,
             ],
+            'emergency' => self::emergency($s->request),
             'since' => ($s->started_at ?? $s->updated_at)->toIso8601String(),
         ];
 
-        $queue = (clone $myStages)
-            ->whereIn('status', ['ready', 'in_progress', 'review'])
+        // Pemohon tanpa akun (surat, bot): formulir yang terbuka diisi Tim Verifikasi, jadi itu pekerjaannya, bukan menunggu pihak lain.
+        $fill = $u->isVerifier()
+            ? RequestStage::with(['request.service', 'request.opd', 'request.version', 'team', 'assignee'])
+                ->whereHas('request', fn ($q) => $q->whereNull('user_id')->whereNotIn('status', ServiceRequest::CLOSED))
+                ->whereIn('id', CardInstance::where('kind', 'request')->where('status', 'open')->select('request_stage_id'))
+                ->orderBy('id')->limit(25)->get()->unique('service_request_id')
+            : collect();
+        $urgent = ServiceVersion::where('definition->verification_mode', 'auto')->select('id');
+        $queue = $fill->map(fn (RequestStage $s) => ['fill' => true] + $row($s))->concat((clone $myStages)
+            ->whereIn('status', ['ready', 'in_progress', 'review'])->whereNotIn('id', $fill->pluck('id'))
+            ->orderByDesc(ServiceRequest::selectRaw('count(*)')->whereColumn('service_requests.id', 'request_stages.service_request_id')->whereIn('service_version_id', $urgent))
             ->orderByRaw("case status when 'review' then 0 when 'ready' then 1 else 2 end")
-            ->limit(25)->get()->map($row)->values();
+            ->limit(25)->get()->map($row))->sortByDesc('emergency')->values();
 
-        $waitingOpd = (clone $myStages)->where('status', 'waiting_opd')->limit(10)->get()->map($row)->values();
+        $waitingOpd = (clone $myStages)->where('status', 'waiting_opd')->whereNotIn('id', $fill->pluck('id'))->limit(10)->get()->map($row)->values();
         // Hasil akhir bagian yang ditutup tim bukan giliran Tim Verifikasi (docs/28 B7).
         $upcoming = (clone $myStages)->with(['request.stages', 'request.version'])->where('status', 'waiting')->limit(40)->get()
             ->reject(fn (RequestStage $s) => CloseByTeam::applies($s))->take(8)
@@ -75,14 +87,15 @@ final class MemberDashboard
             ];
         } elseif ($queue->isNotEmpty()) {
             $s = $queue->first();
+            $fills = ! empty($s['fill']);
             $nextTaskKey = 'stage-'.$s['id'];
             $nextTask = [
                 'kind' => 'stage',
-                'tag' => $s['status'] === 'review' ? 'Tinjauan ulang' : ($s['status'] === 'ready' ? 'Siap dikerjakan' : ($s['mine'] ? 'Sedang Anda kerjakan' : 'Sedang dikerjakan tim')),
+                'tag' => ($s['emergency'] ? 'Darurat · ' : '').($fills ? 'Isi data pemohon' : self::tag($s)),
                 'title' => "{$s['name']} — {$s['request']['title']}",
                 'sub' => "{$s['request']['ticket_no']} · {$s['request']['opd']} · {$s['team']}",
                 'href' => "/permohonan/{$s['request']['id']}",
-                'cta' => $s['status'] === 'review' ? 'Jawab tinjauan' : ($s['status'] === 'ready' ? 'Mulai kerjakan' : 'Lanjutkan'),
+                'cta' => $fills ? 'Isi data' : ($s['status'] === 'review' ? 'Jawab tinjauan' : ($s['status'] === 'ready' ? 'Mulai kerjakan' : 'Lanjutkan')),
             ];
         }
 
@@ -131,5 +144,19 @@ final class MemberDashboard
                 'avg_days' => $avgDays,
             ],
         ];
+    }
+
+    private static function emergency(ServiceRequest $r): bool
+    {
+        return ($r->version->definition['verification_mode'] ?? 'manual') === 'auto';
+    }
+
+    private static function tag(array $s): string
+    {
+        return match (true) {
+            $s['status'] === 'review' => 'Tinjauan ulang',
+            $s['status'] === 'ready' => 'Siap dikerjakan',
+            default => $s['mine'] ? 'Sedang Anda kerjakan' : 'Sedang dikerjakan tim',
+        };
     }
 }

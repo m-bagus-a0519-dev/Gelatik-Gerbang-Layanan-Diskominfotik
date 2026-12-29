@@ -11,6 +11,7 @@ import { emptyLetter, initialCardValues, titleOf, validateStep, type ApplyData, 
 import { Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { forgetDraft, readDraft, saveDraft } from '@/lib/apply-draft';
+import { scrollToFirstError } from '@/lib/scroll-error';
 
 /**
  * Formulir pengajuan layanan, bertahap: isi formulir → kebutuhan → tinjau dan kirim. Dipakai OPD dan
@@ -77,6 +78,7 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
         const e = validateStep(cur, form.data, itemById, cards, service.require_items, !service.title_from);
         setLocal(e);
         if (!Object.keys(e).length) setStep(step + 1);
+        else scrollToFirstError();
     };
     const setCardValue = (id: number | string, key: string, v: CardValue) => form.setData('cards', { ...form.data.cards, [id]: { ...form.data.cards[id], [key]: v } });
     const setCardFile = (id: number | string, key: string, f: File | null) => {
@@ -136,6 +138,7 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
                     <ReviewStep data={{ ...form.data, title: titleOf(form.data, service.title_from) }} cards={cards} catalogs={catalogs} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />
                 )}
 
+                {Object.keys(local).length > 0 && <p role="alert" className="text-right text-sm font-medium text-rose-600">{Object.keys(local).length} isian belum lengkap. Lihat tanda merah di atas.</p>}
                 <div className="flex items-center justify-between">
                     <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}>Kembali</Button>
                     {step < steps.length - 1 ? (

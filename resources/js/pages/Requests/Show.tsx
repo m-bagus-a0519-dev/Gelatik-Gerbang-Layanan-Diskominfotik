@@ -163,6 +163,9 @@ export default function RequestShow(p: RequestDetail) {
             )}
             {!resultsFirst && results}
 
+            {/* Tautan pemohon disalin tepat sesudah mengajukan, jadi tidak ditaruh di dasar halaman. */}
+            {r.letter && <div className="mb-4"><LetterCard id={r.id} letter={r.letter} /></div>}
+
             <ProgressTrack definition={p.definition} stages={p.stages} closed={['selesai', 'ditolak', 'dibatalkan'].includes(r.status)} extra={extra} teamNames={p.teamNames} />
 
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -179,7 +182,6 @@ export default function RequestShow(p: RequestDetail) {
                 </div>
                 <aside className="space-y-5">
                     <SummaryCard r={r} />
-                    {r.letter && <LetterCard id={r.id} letter={r.letter} />}
                     {isOpd && <TeamProgress stages={p.stages} />}
                     <Slot name="request.detail.aside" />
                 </aside>

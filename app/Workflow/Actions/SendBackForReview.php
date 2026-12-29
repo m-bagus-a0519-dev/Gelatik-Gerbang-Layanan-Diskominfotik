@@ -17,9 +17,10 @@ class SendBackForReview
 {
     public function __construct(private StageGuard $guard, private StageScheduler $scheduler, private ReturnToOpd $returnToOpd) {}
 
-    public function handle(RequestStage $s, string $targetKey, string $note): void
+    /** @param  list<string>  $fields  jawaban OPD yang harus diganti; hanya untuk tujuan Tim Verifikasi */
+    public function handle(RequestStage $s, string $targetKey, string $note, array $fields = []): void
     {
-        DB::transaction(function () use ($s, $targetKey, $note) {
+        DB::transaction(function () use ($s, $targetKey, $note, $fields) {
             $r = $this->guard->lock($s);
             $this->guard->active($s);
             if ($s->notice === 'menunggu_tinjauan') {
@@ -38,7 +39,7 @@ class SendBackForReview
                 if ($target->status === 'done') {
                     $target->update(['status' => 'in_progress']);
                 }
-                $this->returnToOpd->handle($target, "Dikembalikan oleh {$s->team->name}: {$note}");
+                $this->returnToOpd->handle($target, $note, false, $fields, $s);
 
                 return;
             }

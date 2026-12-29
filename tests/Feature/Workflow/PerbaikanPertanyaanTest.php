@@ -214,4 +214,65 @@ class PerbaikanPertanyaanTest extends WorkflowTestCase
         $this->assertStringContainsString('10.0.0.7', $baca('lanjut'));
         $this->assertStringNotContainsString('10.0.0.7', $baca('lepas'), 'Langkah yang bukan sesudahnya tidak ikut menerima');
     }
+
+    /** Uji 30 Des, G1: koreksi lewat Tim Verifikasi mengganti jawaban aslinya, dan pengembalinya disebut dengan benar. */
+    public function test_kembalikan_lewat_verifikasi_juga_mengganti_jawaban_lama(): void
+    {
+        [$r, $s, $email] = $this->diTim();
+        $aksi = collect($this->langkah($r, $email, $s->stage_key)['actions'])->firstWhere('type', 'send_back');
+        $this->assertTrue(collect($aksi['targets'])->firstWhere('key', 'f1.ver')['asks_opd']);
+        $ref = collect($aksi['fields'])->firstWhere('type', 'upload')['ref'];
+        $this->post("/tahap/{$s->id}/send-back", ['target' => 'f1.ver', 'note' => 'Surat salah', 'fields' => ['0:surat']])->assertSessionHasErrors('fields');
+        $this->assertSame('done', $this->st($r, 'f1.ver')->status, 'Pilihan yang ditolak tidak membuka lagi pemeriksaan');
+
+        $this->post("/tahap/{$s->id}/send-back", ['target' => 'f1.ver', 'note' => 'Surat salah', 'fields' => [$ref]])->assertSessionHasNoErrors();
+        $ci = $this->formulir($r);
+        $this->assertStringContainsString($s->team->name, $ci->message);
+        $this->assertStringContainsString("{$s->team->name} mengembalikan berkas", $r->activities()->where('action', 'returned_to_opd')->firstOrFail()->description);
+
+        $this->as('opd.bkd@spbe.test');
+        $this->post("/kartu/{$ci->id}/respons", ['files' => [$ci->components[0]['key'] => UploadedFile::fake()->create('baru.pdf', 10, 'application/pdf')]])->assertSessionHasNoErrors();
+        $this->assertSame(['baru.pdf'], $this->berkas($this->langkah($r, $email, $s->stage_key)));
+    }
+
+    /** Uji 30 Des, G4: jawaban di formulir milik tugas tim bisa diminta diganti, dan lampiran tetap bisa dikirim. */
+    public function test_jawaban_formulir_tugas_tim_bisa_diganti_beserta_lampiran(): void
+    {
+        $r = $this->submit('INS');
+        $s = $this->st($r, 'tanggap');
+        $kartu = $r->cards()->whereNotNull('card_id')->where('request_stage_id', $s->id)->firstOrFail();
+        $isian = collect($kartu->components)->first(fn ($c) => in_array($c['type'], ['note', 'text'], true));
+        $email = $s->team->members()->firstOrFail()->email;
+        $this->assertContains("{$kartu->id}:{$isian['key']}", array_column(collect($this->langkah($r, $email, 'tanggap')['actions'])->firstWhere('type', 'send_back')['fields'], 'ref'));
+
+        $this->as($email);
+        $this->post("/tahap/{$s->id}/send-back", ['target' => '@opd', 'note' => 'Kurang jelas', 'fields' => ["{$kartu->id}:{$isian['key']}"]])->assertSessionHasNoErrors();
+        $ci = $this->pesan($r);
+        $lampiran = collect($ci->components)->firstWhere('key', 'lampiran');
+        $this->assertFalse($lampiran['required']);
+        $this->as('opd.bkd@spbe.test');
+        $this->post("/kartu/{$ci->id}/respons", ['values' => [$ci->components[0]['key'] => 'Kronologi baru'], 'files' => ['lampiran' => UploadedFile::fake()->create('layar.pdf', 10, 'application/pdf')]])->assertSessionHasNoErrors();
+        $this->assertSame('Kronologi baru', $kartu->fresh()->responses[$isian['key']]);
+        $this->assertContains('layar.pdf', $this->berkas($this->langkah($r, $email, 'tanggap')));
+    }
+
+    public function test_formulir_tugas_cabang_lain_tidak_ditawarkan(): void
+    {
+        [$r, $s] = $this->diTim();
+        $lain = $s->replicate(['draft'])->fill(['stage_key' => 'lepas', 'after' => ['f1.ver'], 'status' => 'in_progress']);
+        $lain->save();
+        $asal = $r->cards()->where('purpose', 'service')->firstOrFail();
+        $kartu = $asal->replicate()->fill(['request_stage_id' => $lain->id, 'purpose' => 'card', 'card_id' => \App\Models\Card::value('id'), 'title' => 'Formulir cabang lain']);
+        $kartu->save();
+        $this->assertNotContains('Formulir cabang lain', array_column(AnswerRepair::offer($r->fresh(), $s), 'card'));
+        $this->assertContains('Formulir cabang lain', array_column(AnswerRepair::offer($r->fresh(), $lain), 'card'));
+    }
+
+    public function test_verifikator_bisa_mewajibkan_berkas_tambahan_bersama_jawaban_yang_diganti(): void
+    {
+        $r = $this->submit('SUB');
+        $this->as('verifikasi@spbe.test');
+        $this->e->returnToOpd($this->st($r, 'f1.ver'), 'Ganti dan lampirkan', true, [$this->ref($r, 'upload')]);
+        $this->assertTrue(collect($this->formulir($r)->components)->firstWhere('key', 'berkas')['required']);
+    }
 }

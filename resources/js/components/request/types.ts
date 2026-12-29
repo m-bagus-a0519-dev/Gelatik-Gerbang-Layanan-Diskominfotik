@@ -13,7 +13,7 @@ export type Action =
     | { type: 'show_card'; cards: { id: number; title: string; kind: string }[] }
     | { type: 'message' } | { type: 'decide_items' }
     | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
-    | { type: 'send_back'; targets: { key: string; name: string; team: string }[]; fields: AnswerRef[] }
+    | { type: 'send_back'; targets: { key: string; name: string; team: string; /** Tujuan ini berujung ke OPD, jadi jawaban yang salah bisa ditunjuk. */ asks_opd: boolean }[]; fields: AnswerRef[] }
     | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null; attachments: OutputData[] }
     | { type: 'reassign'; current?: number | null; members: { id: number; name: string }[] }

@@ -11,8 +11,10 @@ import { AddQuestion } from './AddQuestion';
 import type { FormDef } from './types';
 
 /** Formulir OPD: daftar kartu ringkas; klik Ubah untuk membuka pengaturan lengkap. Pertanyaan baru wajib diisi OPD kecuali dimatikan (docs/28 E1). Tanda Diperiksa diatur di kotak Tim Verifikasi. */
-export function FormEditor({ form, templates, teams, checkable, titleable = false, taken, readOnly, onChange }: {
+export function FormEditor({ form, templates, teams, checkable, optionalFiles = false, titleable = false, taken, readOnly, onChange }: {
     form: FormDef; templates: TemplateDef[]; teams: { code: string; name: string }[]; checkable: boolean;
+    /** Layanan darurat: unggahan baru tidak wajib, supaya laporan tidak tertahan berkas. */
+    optionalFiles?: boolean;
     /** Formulir pengajuan: satu jawaban singkat boleh dijadikan judul permohonan. */
     titleable?: boolean;
     /** Kunci isian yang sudah dipakai formulir lain di kotak yang sama. */
@@ -25,7 +27,7 @@ export function FormEditor({ form, templates, teams, checkable, titleable = fals
         while ([...taken, ...form.components.map((c) => c.key)].includes(`${t}_${n}`)) n++;
         const nextIdx = form.components.length;
         set([...form.components, {
-            key: `${t}_${n}`, type: t, label: '', required: t !== 'heading' && t !== 'info', options: t === 'choice' || t === 'multi' ? ['Pilihan 1', 'Pilihan 2'] : undefined,
+            key: `${t}_${n}`, type: t, label: '', required: t !== 'heading' && t !== 'info' && !(t === 'upload' && optionalFiles), options: t === 'choice' || t === 'multi' ? ['Pilihan 1', 'Pilihan 2'] : undefined,
             ...(t === 'table' ? { columns: [{ key: 'nama', label: 'Nama', type: 'text' as const }, { key: 'keterangan', label: 'Keterangan', type: 'text' as const }] } : {}),
         }]);
         setEditing(nextIdx);

@@ -64,7 +64,7 @@ class StageController extends Controller
             }, 'Langkah selesai dan diserahterimakan.'),
             'send-back' => $this->run(function () use ($request, $stage) {
                 $d = $request->validate(['target' => 'required|string', 'note' => 'required|string|max:2000', 'fields' => 'array|max:100', 'fields.*' => 'string|max:200']);
-                $d['target'] === StageActionsPresenter::OPD ? $this->engine->messageOpd($stage, $d['note'], true, array_values($d['fields'] ?? [])) : $this->engine->sendBack($stage, $d['target'], $d['note']);
+                $d['target'] === StageActionsPresenter::OPD ? $this->engine->messageOpd($stage, $d['note'], true, array_values($d['fields'] ?? [])) : $this->engine->sendBack($stage, $d['target'], $d['note'], array_values($d['fields'] ?? []));
             }, 'Dikembalikan. Anda diberi tahu setelah dijawab.'),
             'resolve-review' => $this->run(function () use ($request, $stage) {
                 $d = $request->validate(['decision' => 'required|in:'.implode(',', array_keys(ResolveReview::DECISIONS)), 'note' => 'required|string|max:2000'] + StageOutputInput::rules());

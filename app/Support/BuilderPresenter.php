@@ -57,7 +57,7 @@ final class BuilderPresenter
                         'items' => $items->count(),
                         'item_list' => $items->map(fn ($i) => ['id' => $i['id'], 'name' => $i['name'], 'description' => $i['description'] ?? null, 'asks' => array_column($i['fields'] ?? [], 'label')])->values(),
                         'outputs' => $sp['outputs'] ?? $p->outputs ?? [], 'inputs' => $sp['inputs'] ?? $p->inputs ?? [],
-                        'request_detail' => $sp ? ($sp['request_detail'] ?? null) : $p->request_detail, 'request_mark' => RequestMatch::mark($sp ? ($sp['request_detail'] ?? null) : $p->request_detail), 'requirements' => $sp ? ($sp['requirements'] ?? null) : $p->requirements, 'version' => $sp['version'] ?? $p->version,
+                        'request_detail' => $sp ? ($sp['request_detail'] ?? null) : $p->request_detail, 'request_mark' => RequestMatch::mark($sp ? ($sp['request_detail'] ?? null) : $p->request_detail), 'asked_by' => RequestMatch::askedBy($sp ? ($sp['request_detail'] ?? null) : $p->request_detail, $cards), 'requirements' => $sp ? ($sp['requirements'] ?? null) : $p->requirements, 'version' => $sp['version'] ?? $p->version,
                         'cards' => $cards->map(fn ($c) => ['id' => $c['id'], 'title' => $c['title'], 'description' => $c['description'] ?? null, 'kind' => $c['kind'],
                             'show_when' => $c['show_when'], 'components' => $c['components'] ?? []])->values(),
                     ];
@@ -69,7 +69,7 @@ final class BuilderPresenter
                 'packages' => Package::with(['cards', 'items'])->where('team_id', $ver->id)->where('is_active', true)->get()->map(fn ($p) => [
                     'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description,
                     'items' => $p->items->count(), 'item_list' => $p->items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'description' => $i->description, 'asks' => array_column($i->fields ?? [], 'label')])->values(),
-                    'outputs' => $p->outputs ?? [], 'inputs' => $p->inputs ?? [], 'version' => $p->version, 'request_detail' => $p->request_detail, 'request_mark' => RequestMatch::mark($p->request_detail), 'requirements' => $p->requirements,
+                    'outputs' => $p->outputs ?? [], 'inputs' => $p->inputs ?? [], 'version' => $p->version, 'request_detail' => $p->request_detail, 'request_mark' => RequestMatch::mark($p->request_detail), 'asked_by' => RequestMatch::askedBy($p->request_detail, $p->cards), 'requirements' => $p->requirements,
                     'cards' => $p->cards->map(fn ($c) => ['id' => $c->id, 'title' => $c->title, 'description' => $c->description, 'kind' => $c->kind, 'show_when' => $c->show_when, 'components' => $c->components ?? []])->values(),
                 ])->values(),
             ],

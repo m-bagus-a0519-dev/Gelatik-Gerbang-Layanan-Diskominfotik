@@ -50,10 +50,11 @@ class SendWorkflowNotifications
 
     public function handleBerkasReturned(BerkasReturned $e): void
     {
-        foreach ($e->runningStages as $s) {
-            Notifier::team($s->team_id, $e->request, 'Berkas dikembalikan ke OPD', 'Tim Verifikasi mengembalikan berkas. Anda bisa melanjutkan atau ikut mengembalikan.', 'warning');
+        $who = $e->by?->team->name ?? 'Tim Verifikasi';
+        foreach ($e->runningStages->where('id', '!=', $e->by?->id) as $s) {
+            Notifier::team($s->team_id, $e->request, 'Berkas dikembalikan ke OPD', $who.' mengembalikan berkas. Anda bisa melanjutkan atau ikut mengembalikan.', 'warning');
         }
-        Notifier::opd($e->request, 'Perlu perbaikan berkas', $e->note, 'warning', important: true);
+        Notifier::opd($e->request, 'Perlu perbaikan berkas', $e->by ? "{$who}: {$e->note}" : $e->note, 'warning', important: true);
     }
 
     public function handleRejected(RequestRejected $e): void

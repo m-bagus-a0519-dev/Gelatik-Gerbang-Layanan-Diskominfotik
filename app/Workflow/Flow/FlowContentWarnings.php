@@ -18,7 +18,7 @@ final class FlowContentWarnings
     private const DEFAULT_OPTIONS = ['Pilihan 1', 'Pilihan 2'];
 
     /** @param Collection<string, \App\Models\Package> $packages menurut kode */
-    public static function check(FlowGraph $graph, Collection $packages): array
+    public static function check(FlowGraph $graph, Collection $packages, bool $emergency = false): array
     {
         $out = [];
         $warn = function (string $node, string $message) use (&$out) {
@@ -32,6 +32,9 @@ final class FlowContentWarnings
                 $label = trim((string) ($c['label'] ?? ''));
                 if (in_array($label, self::DEFAULT_LABELS, true)) {
                     $warn($id, "Pertanyaan \"{$label}\" masih memakai nama bawaan. Tulis pertanyaan yang dibaca OPD.");
+                }
+                if ($emergency && $graph->kind($id) === 'start' && ($c['type'] ?? '') === 'upload' && ! empty($c['required'])) {
+                    $warn($id, ($label === '' ? 'Satu unggahan' : "Unggahan \"{$label}\"").' wajib diisi, jadi laporan darurat tertahan sampai berkasnya ada. Matikan Wajib bila bisa menyusul.');
                 }
                 if (! empty($c['as_title']) && ! TitleQuestion::usable($c)) {
                     $warn($id, "Jawaban \"{$label}\" belum bisa menjadi judul permohonan. Pertanyaannya harus wajib, selalu tampil, dan tidak rahasia. Sementara itu OPD mengisi judul sendiri.");

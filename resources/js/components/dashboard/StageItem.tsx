@@ -6,6 +6,8 @@ import { cn, tc } from '@/lib/utils';
 export interface StageRow {
     id: number; name: string; status: string; notice?: string | null; type: string; team: string; color: string; since: string;
     assignee?: string | null; mine?: boolean;
+    /** Layanan darurat. fill: Tim Verifikasi mengisi formulir untuk pemohon tanpa akun. */
+    emergency?: boolean; fill?: boolean;
     request: { id: number; ticket_no: string; title: string; opd: string; service: string };
 }
 

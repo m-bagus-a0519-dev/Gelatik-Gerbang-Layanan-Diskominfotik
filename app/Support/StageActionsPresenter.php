@@ -94,9 +94,9 @@ class StageActionsPresenter
         $types = $s->type === 'consolidation' ? ['team'] : ['team', 'verification'];
         $out = collect(app(WorkflowEngine::class)->ancestors($r, $s))->map(fn ($k) => $stagesByKey[$k] ?? null)->filter()
             ->filter(fn ($t) => in_array($t->type, $types, true) && in_array($t->status, ['done', 'in_progress', 'waiting_opd'], true))
-            ->map(fn ($t) => ['key' => $t->stage_key, 'name' => $t->name, 'team' => $t->team->name])->values()->all();
+            ->map(fn ($t) => ['key' => $t->stage_key, 'name' => $t->name, 'team' => $t->team->name, 'asks_opd' => $t->type === 'verification'])->values()->all();
 
-        return $s->type === 'team' ? [...$out, ['key' => self::OPD, 'name' => 'OPD pemohon', 'team' => $r->opd->name]] : $out;
+        return $s->type === 'team' ? [...$out, ['key' => self::OPD, 'name' => 'OPD pemohon', 'team' => $r->opd->name, 'asks_opd' => true]] : $out;
     }
 
     private static function hint(ServiceRequest $r, string $key): ?string

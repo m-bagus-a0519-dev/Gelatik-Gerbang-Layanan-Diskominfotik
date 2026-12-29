@@ -18,6 +18,20 @@ final class RequestMatch
         return filled($detail) ? substr(sha1(trim($detail)), 0, 12) : null;
     }
 
+    /**
+     * Judul formulir pengajuan milik tugas yang sudah menanyakan semua baris permintaannya (uji 30 Des, G2), atau null.
+     * Baris dicocokkan dengan tulisan pertanyaannya, jadi satu baris saja yang belum ada membuat admin tetap diminta mencocokkan.
+     */
+    public static function askedBy(?string $detail, iterable $cards): ?string
+    {
+        $name = fn (string $t) => mb_strtolower(trim(preg_replace('/^\s*[-*•]\s*/u', '', $t)));
+        $lines = array_filter(array_map($name, preg_split('/\R/u', (string) $detail)));
+        $forms = collect($cards)->filter(fn ($c) => $c['show_when'] === 'submission' && $c['kind'] === 'request');
+        $asked = $forms->flatMap(fn ($c) => array_column($c['components'] ?? [], 'label'))->map($name)->all();
+
+        return $lines && ! array_diff($lines, $asked) ? $forms->pluck('title')->implode(', ') : null;
+    }
+
     /** @param Collection<string, Package> $packages tugas yang dipakai kotak di alur, menurut kode */
     public static function check(FlowGraph $graph, Collection $packages, array $flow): array
     {
@@ -29,9 +43,9 @@ final class RequestMatch
             ->map(fn ($id) => $packages->get($graph->nodes[$id]['package'] ?? ''))->filter();
         // Tim Verifikasi yang memeriksa berkas tidak memilih tugas, jadi semua tugasnya yang bertulisan ikut dibaca admin.
         if (array_filter(array_column($graph->segments, 'check'))) {
-            $used = $used->merge(Package::with('team')->where('team_id', Team::verification()->id)->where('is_active', true)->whereNotNull('request_detail')->get());
+            $used = $used->merge(Package::with('team', 'cards')->where('team_id', Team::verification()->id)->where('is_active', true)->whereNotNull('request_detail')->get());
         }
-        $left = $used->filter(fn (Package $p) => ($mark = self::mark($p->request_detail)) !== null && ($flow['matched'][$p->code] ?? null) !== $mark)
+        $left = $used->filter(fn (Package $p) => ($mark = self::mark($p->request_detail)) !== null && ($flow['matched'][$p->code] ?? null) !== $mark && self::askedBy($p->request_detail, $p->cards) === null)
             ->unique('code')->map(fn (Package $p) => "{$p->team?->name} ({$p->name})")->values();
 
         return $left->isEmpty() ? [] : [['node' => (string) $start, 'level' => 'warning',

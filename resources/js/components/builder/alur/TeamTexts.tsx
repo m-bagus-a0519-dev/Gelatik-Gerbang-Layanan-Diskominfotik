@@ -49,7 +49,8 @@ export function TeamTexts({ from, flow, analysis, teams, verTeam, onChange }: { 
                 <li key={r.key} className="rounded-lg bg-sky-50/60 p-2.5 ring-1 ring-sky-100">
                     <p className="mb-1 text-sm font-semibold text-slate-900">{r.team} <span className="text-xs font-normal text-slate-500">· {r.pkg?.name}</span></p>
                     <TaskTexts pkg={r.pkg} />
-                    {onChange && r.pkg?.request_mark && (
+                    {r.pkg?.asked_by && <p className="mt-2 border-t border-sky-100 pt-2 text-xs text-sky-900">Sudah ditanyakan otomatis lewat formulir "{r.pkg.asked_by}" milik tim. Tidak perlu dibuat lagi.</p>}
+                    {onChange && r.pkg?.request_mark && !r.pkg.asked_by && (
                         <div className="mt-2 border-t border-sky-100 pt-2">
                             <Checkbox label="Sudah saya cocokkan" checked={matched[r.pkg.code] === r.pkg.request_mark} onChange={(v) => tick(r.pkg!, v)} />
                         </div>

@@ -134,10 +134,11 @@ export function MemberHome({ data }: { data: MemberData }) {
                                     </li>
                                 ))}
                                 {filteredQueue.map((s) => {
-                                    const tag = s.status === 'review' ? 'Tinjauan ulang' : s.status === 'ready' ? 'Siap dikerjakan' : s.mine ? 'Sedang Anda kerjakan' : 'Sedang dikerjakan tim';
+                                    const tag = s.fill ? 'Isi data pemohon' : s.status === 'review' ? 'Tinjauan ulang' : s.status === 'ready' ? 'Siap dikerjakan' : s.mine ? 'Sedang Anda kerjakan' : 'Sedang dikerjakan tim';
                                     const tone = s.status === 'review' ? 'bg-[#FDECEC] text-[#8A1F1F]' : s.status === 'ready' ? 'bg-[#E2F4EE] text-[#0B5B46]' : 'bg-[#FCF1DC] text-[#7A4A06]';
                                     return (
                                         <li key={s.id} className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+                                            {s.emergency && <span className="self-start rounded-md bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white sm:self-center">Darurat</span>}
                                             <span className={cn('self-start rounded-md px-2 py-0.5 text-xs font-semibold sm:self-center', tone)}>{tag}</span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate text-sm font-semibold text-ink">{s.name} — {s.request.title}</span>
@@ -149,7 +150,7 @@ export function MemberHome({ data }: { data: MemberData }) {
                                                 href={`/permohonan/${s.request.id}`}
                                                 className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center rounded-xl bg-brand-900 px-3.5 text-xs font-semibold text-white hover:bg-brand-800 sm:min-h-[34px] sm:w-auto"
                                             >
-                                                {s.status === 'review' ? 'Jawab tinjauan' : s.status === 'ready' ? 'Mulai kerjakan' : 'Lanjutkan'}
+                                                {s.fill ? 'Isi data' : s.status === 'review' ? 'Jawab tinjauan' : s.status === 'ready' ? 'Mulai kerjakan' : 'Lanjutkan'}
                                             </Link>
                                         </li>
                                     );

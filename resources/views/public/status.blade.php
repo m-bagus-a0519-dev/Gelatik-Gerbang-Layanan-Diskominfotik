@@ -53,7 +53,7 @@
                     @if ($res['link'])
                         <a href="{{ $res['link'] }}" target="_blank" rel="noopener noreferrer nofollow" class="mt-4 block w-full rounded-xl bg-gold-400 px-4 py-3 text-center font-bold text-brand-950 hover:bg-gold-300">Buka hasil</a>
                     @endif
-                    @if (! $res['file'] && ! $res['link'] && ! $res['message'])
+                    @if (! $res['file'] && ! $res['link'] && ! $res['message'] && ! $res['attachments'])
                         <p class="mt-2 text-[15px] text-muted">Tim Verifikasi akan menghubungi Anda untuk penyerahannya.</p>
                     @endif
                     @if ($res['attachments'])

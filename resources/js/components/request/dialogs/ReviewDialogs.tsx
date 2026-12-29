@@ -10,18 +10,19 @@ import { emptyOutputs, OutputFields } from './OutputFields';
 
 export function SendBackDialog({ stage, action, onClose }: { stage: StageData; action: ActionOf<'send_back'>; onClose: () => void }) {
     const form = useForm<{ target: string; note: string; fields: string[] }>({ target: action.targets[0]?.key ?? '', note: '', fields: [] });
+    const asks = (key: string) => !!action.targets.find((t) => t.key === key)?.asks_opd;
     return (
         <FormDialog onClose={onClose} title="Kembalikan bahan yang belum sesuai" description="Tujuannya menerima catatan Anda dan mengirim data yang benar."
             submitLabel="Kembalikan" processing={form.processing} disabled={!form.data.note.trim()}
             onSubmit={() => form.post(`/tahap/${stage.id}/send-back`, { preserveScroll: true, onSuccess: onClose })}>
             <div className="space-y-4">
                 <Field label="Kembalikan ke" error={(form.errors as Record<string, string>).target ?? (form.errors as Record<string, string>).stage}>
-                    <Select value={form.data.target} onChange={(e) => form.setData('target', e.target.value)}>
+                    <Select value={form.data.target} onChange={(e) => form.setData({ ...form.data, target: e.target.value, fields: asks(e.target.value) ? form.data.fields : [] })}>
                         {action.targets.map((t) => <option key={t.key} value={t.key}>{t.name} — {t.team}</option>)}
                     </Select>
                 </Field>
                 <Field label="Apa yang belum sesuai, dan data apa yang diminta?" required error={form.errors.note}><Textarea rows={4} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
-                {form.data.target === '@opd' && <AnswerPicker fields={action.fields} value={form.data.fields} onChange={(v) => form.setData('fields', v)} error={form.errors.fields} />}
+                {asks(form.data.target) && <AnswerPicker fields={action.fields} value={form.data.fields} onChange={(v) => form.setData('fields', v)} error={form.errors.fields} />}
             </div>
         </FormDialog>
     );

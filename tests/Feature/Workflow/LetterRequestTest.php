@@ -228,4 +228,22 @@ class LetterRequestTest extends WorkflowTestCase
         $this->assertSame('selesai', $r->fresh()->status);
         Storage::assertExists($r->letter_path);
     }
+
+    /** Uji 30 Des, G1: formulir pemohon tanpa akun adalah pekerjaan Tim Verifikasi, bukan "Menunggu pihak lain". */
+    public function test_formulir_pemohon_tanpa_akun_masuk_antrean_verifikasi(): void
+    {
+        $r = $this->enter('adminweb');
+        $ver = $r->stages()->where('type', 'verification')->first();
+        $this->as('verifikasi@spbe.test');
+        $this->e->returnToOpd($ver, 'Surat kurang stempel');
+        $data = \App\Support\MemberDashboard::for($this->u('verifikasi'));
+        $this->assertTrue(collect($data['queue'])->firstWhere('id', $ver->id)['fill']);
+        $this->assertNotContains($ver->id, array_column($data['waitingOpd'], 'id'));
+
+        $berakun = $this->submit('SUB');
+        $this->as('verifikasi@spbe.test');
+        $this->e->returnToOpd($this->st($berakun, 'f1.ver'), 'Surat kurang stempel');
+        $data = \App\Support\MemberDashboard::for($this->u('verifikasi'));
+        $this->assertContains($this->st($berakun, 'f1.ver')->id, array_column($data['waitingOpd'], 'id'), 'Pemohon berakun mengisi sendiri');
+    }
 }

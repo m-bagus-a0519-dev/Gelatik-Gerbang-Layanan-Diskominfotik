@@ -126,9 +126,9 @@ class WorkflowEngine
         app(Actions\SaveDraft::class)->handle($s, $partKey, $data);
     }
 
-    public function sendBack(RequestStage $s, string $targetKey, string $note): void
+    public function sendBack(RequestStage $s, string $targetKey, string $note, array $fields = []): void
     {
-        app(Actions\SendBackForReview::class)->handle($s, $targetKey, $note);
+        app(Actions\SendBackForReview::class)->handle($s, $targetKey, $note, $fields);
     }
 
     public function resolveReview(RequestStage $target, string $decision, string $note, array $outputs = []): void
