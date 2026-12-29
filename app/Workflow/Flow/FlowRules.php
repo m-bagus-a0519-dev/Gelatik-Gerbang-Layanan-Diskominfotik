@@ -6,14 +6,14 @@ use App\Models\Package;
 use Illuminate\Support\Collection;
 
 /**
- * Pemeriksaan isi kotak pada gambar alur (tugas, kebutuhan, opsional, rahasia). Bentuk gambarnya diperiksa FlowGraph.
- * Sesuai docs/09: langkah opsional tidak wajib Tim Verifikasi; kebutuhan belum ditanyakan cukup peringatan (warning);
+ * Pemeriksaan isi kotak pada gambar alur (tugas, opsional, rahasia). Bentuk gambarnya diperiksa FlowGraph.
+ * Sesuai docs/09: langkah opsional tidak wajib Tim Verifikasi;
  * kotak Tim Verifikasi di tengah wajib memilih Tugas tim miliknya.
  */
 final class FlowRules
 {
     /** @param Collection<string, Package> $packages */
-    public static function check(FlowGraph $graph, FlowNeeds $needs, Collection $packages, array $flow = []): array
+    public static function check(FlowGraph $graph, Collection $packages, array $flow = []): array
     {
         $issues = [];
         foreach (array_keys($graph->nodes) as $id) {
@@ -33,15 +33,6 @@ final class FlowRules
                 $issues[] = ['node' => (string) $id, 'stage' => (string) $id, 'message' => "\"{$pkg->name}\" opsional: isi keterangan kapan langkah ini dipilih atau dilewati."];
             }
         }
-        foreach ($needs->unasked as $opd => $list) {
-            foreach ($list as $n) {
-                $issues[] = [
-                    'node' => (string) $opd,
-                    'level' => 'warning',
-                    'message' => "\"{$n['label']}\" dibutuhkan tim dan belum ada di formulir OPD — akan ditanyakan otomatis saat tim mulai.",
-                ];
-            }
-        }
         if (! empty($flow['emergency'])) {
             foreach (array_filter(array_column($graph->segments, 'check')) as $id) {
                 $issues[] = ['node' => (string) $id, 'level' => 'warning', 'message' => 'Layanan darurat: pemeriksaan berkas di awal dilewati, tim langsung bekerja.'];
@@ -58,11 +49,9 @@ final class FlowRules
             }
         }
         foreach ($graph->ofKind('start', 'opd') as $id) {
-            foreach (['form', 'later'] as $where) {
-                foreach ($graph->nodes[$id][$where]['components'] ?? [] as $c) {
-                    if (! empty($c['secret']) && empty($c['recipients'])) {
-                        $issues[] = ['node' => $id, 'message' => "Isian rahasia \"{$c['label']}\": pilih tim yang boleh membaca."];
-                    }
+            foreach ($graph->nodes[$id]['form']['components'] ?? [] as $c) {
+                if (! empty($c['secret']) && empty($c['recipients'])) {
+                    $issues[] = ['node' => $id, 'message' => "Isian rahasia \"{$c['label']}\": pilih tim yang boleh membaca."];
                 }
             }
         }

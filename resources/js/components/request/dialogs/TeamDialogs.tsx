@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { NextRequirements } from './NextRequirements';
 import { emptyOutputs, OutputFields, outputsMissing } from './OutputFields';
 import { Eye, Lock, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function CompleteDialog({ stage, action, onClose }: { stage: StageData; a
                             <Field label="Pesan untuk OPD"><Textarea value={form.data.info_message} onChange={(e) => form.setData('info_message', e.target.value)} placeholder="Ringkasan hasil yang bisa dibaca OPD." /></Field>
                         </section>
                     )}
+                    <NextRequirements next={action.next} error={(form.errors as Record<string, string>).handover} />
                     {outputs.length > 0 && (
                         <OutputFields outputs={outputs} value={form.data} errors={form.errors as Record<string, string>} onChange={(patch) => form.setData({ ...form.data, ...patch })} />
                     )}

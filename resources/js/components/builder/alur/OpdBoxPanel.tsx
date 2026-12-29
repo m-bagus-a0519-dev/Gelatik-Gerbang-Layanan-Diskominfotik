@@ -1,19 +1,20 @@
-import { Sparkles, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { PanelHeader, PanelSection } from '@/components/builder/PanelSection';
-import { slug, type TemplateDef } from '@/components/package/types';
+import type { TemplateDef } from '@/components/package/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/form';
 import type { TeamInfo } from '@/lib/flow';
 import { FormEditor } from './FormEditor';
 import { ResultSettings } from './ResultSettings';
-import { boxTitle, type Analysis, type Flow, type FlowBox, type FormDef, type Unasked } from './types';
+import { TeamTexts } from './TeamTexts';
+import { boxTitle, type Analysis, type Flow, type FlowBox, type FormDef } from './types';
 
 /**
- * Panel kotak OPD: data yang dibutuhkan tim tetapi belum ditanyakan, formulir ringkas, dan pengaturan lanjutan.
+ * Panel kotak OPD: tulisan permintaan tiap tim, formulir ringkas, dan pengaturan lanjutan.
  * Warisan lama (kartu otomatis paket & item) dilipat di Lanjutan agar tampilan tetap tenang.
  */
-export function OpdBoxPanel({ box, flow, analysis, teams, templates, inventoryStatuses, readOnly, onChange, onRemove }: {
-    box: FlowBox; flow: Flow; analysis: Analysis; teams: TeamInfo[]; templates: TemplateDef[]; inventoryStatuses: string[];
+export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, inventoryStatuses, readOnly, onChange, onRemove }: {
+    box: FlowBox; flow: Flow; analysis: Analysis; teams: TeamInfo[]; verTeam?: TeamInfo; templates: TemplateDef[]; inventoryStatuses: string[];
     readOnly: boolean; onChange: (patch: Partial<FlowBox>) => void; onRemove?: () => void;
 }) {
     const segment = analysis.segments.find((s) => s.source === box.id);
@@ -27,22 +28,6 @@ export function OpdBoxPanel({ box, flow, analysis, teams, templates, inventorySt
         .filter((t, n, all) => all.findIndex((x) => x.code === t.code) === n);
     const form: FormDef = box.form ?? { components: [] };
     const later: FormDef = box.later ?? { components: [] };
-    const teamName = (code: string) => teams.find((t) => t.code === code)?.name ?? code;
-
-    const guessType = (label: string) => (/\b(surat|dokumen|berkas|laporan|lampiran|pdf)\b/i.test(label) ? 'upload' as const : /\b(tanggal|jadwal)\b/i.test(label) ? 'date' as const : /\b(tautan|link|url)\b/i.test(label) ? 'url' as const : 'text' as const);
-
-    const askMany = (list: Unasked[], where: 'form' | 'later') => {
-        const target = where === 'form' ? form : later;
-        const taken = [...form.components, ...later.components].map((c) => c.key);
-        const added = list.map((u) => {
-            let key = slug(u.label) || 'isian';
-            for (let n = 2; taken.includes(key); n++) key = `${slug(u.label)}_${n}`;
-            taken.push(key);
-            return { key, type: guessType(u.label), label: u.label, required: true, need: u.need };
-        });
-        onChange({ [where]: { ...target, components: [...target.components, ...added] } });
-    };
-    const unasked = analysis.unasked[box.id] ?? [];
     const canAuto = box.kind === 'opd' && (box.auto || analysis.opd_roles?.[box.id] !== 'branch');
 
     return (
@@ -55,31 +40,17 @@ export function OpdBoxPanel({ box, flow, analysis, teams, templates, inventorySt
                     </fieldset>
                 </PanelSection>
             )}
-            {!!unasked.length && (
-                <PanelSection title="Dibutuhkan tim, belum ditanyakan">
-                    <p className="text-xs text-amber-800">Tidak menahan terbit: bila dibiarkan, otomatis ditanyakan saat tim mulai.</p>
-                    {!readOnly && unasked.length > 1 && (
-                        <Button size="sm" variant="secondary" onClick={() => askMany(unasked, 'form')}><Sparkles className="size-3.5" /> Masukkan semua ke formulir</Button>
-                    )}
-                    {unasked.map((u) => (
-                        <div key={u.need} className="rounded-lg bg-amber-50 p-2.5 ring-1 ring-amber-200">
-                            <p className="text-sm font-medium text-slate-900">{u.label}</p>
-                            <p className="text-xs text-slate-600">Untuk {u.teams.map(teamName).join(', ')}</p>
-                            {!readOnly && (
-                                <div className="mt-2 flex flex-wrap gap-2">
-                                    <Button size="sm" variant="secondary" onClick={() => askMany([u], 'form')}>Tanya saat pengajuan</Button>
-                                    <Button size="sm" variant="primary" onClick={() => askMany([u], 'later')}>Tanya saat tim mulai</Button>
-                                </div>
-                            )}
-                        </div>
-                    ))}
+            {!box.auto && (
+                <PanelSection title="Yang diminta tim">
+                    <p className="text-xs text-slate-500">Baca lalu pasang pertanyaannya di formulir di bawah.</p>
+                    <TeamTexts from={box.id} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
                 </PanelSection>
             )}
             {!box.auto && <PanelSection title={box.kind === 'start' ? 'Formulir pengajuan' : 'Formulir saat OPD melanjutkan'}>
                 <FormEditor form={form} templates={templates} teams={chosenTeams} checkable={!!segment?.checked} taken={later.components.map((c) => c.key)} readOnly={readOnly} onChange={(f) => onChange({ form: f })} />
             </PanelSection>}
             {!!later.components.length && (
-                <PanelSection title="Ditanyakan saat tim mulai">
+                <PanelSection title="Ditanyakan saat tim mulai (versi lama)">
                     <FormEditor form={later} templates={templates} teams={chosenTeams} checkable={false} taken={form.components.map((c) => c.key)} readOnly={readOnly} onChange={(f) => onChange({ later: f })} />
                 </PanelSection>
             )}

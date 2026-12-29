@@ -1,32 +1,28 @@
 import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { showWhenLabel } from '@/lib/utils';
-import type { CardDef, NeedDef, UsageRow, WorkResult } from './types';
+import type { CardDef, UsageRow, WorkResult } from './types';
 
 const chip = 'rounded-full bg-orange-50 px-2.5 py-1 text-orange-900 ring-1 ring-orange-300';
 
 /** "Di alur layanan": tiap layanan aktif yang memakai tugas ini, dari OPD mengajukan sampai OPD menerima hasil. Baca-saja. */
-export function FlowPreview({ usage, needs, name }: { usage: UsageRow[]; needs: NeedDef[]; name: string }) {
+export function FlowPreview({ usage, name }: { usage: UsageRow[]; name: string }) {
     return (
         <Card className="space-y-3 p-4">
             <h3 className="text-sm font-semibold text-slate-900">Di alur layanan</h3>
             {usage.length === 0 && <p className="text-sm text-slate-500">Belum dipakai layanan yang aktif. Setelah admin website memakainya, posisinya di alur tampil di sini.</p>}
-            {usage.map((u) => {
-                const fromOpd = needs.filter((n) => u.sources[n.key]?.kind === 'opd').map((n) => n.label);
-                return (
-                    <div key={`${u.service}-${u.stage}`} className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                            <span className={chip}>OPD mengajukan</span>
-                            {fromOpd.length > 0 && <span className="text-slate-500">{fromOpd.join(', ')}</span>}
-                            <ArrowRight className="size-3.5 text-slate-400" />
-                            <span className="rounded-lg bg-brand-50 px-2.5 py-1 font-semibold text-brand-900 ring-2 ring-brand-700">{name}</span>
-                            <ArrowRight className="size-3.5 text-slate-400" />
-                            <span className={chip}>OPD menerima hasil</span>
-                        </div>
-                        <p className="text-xs text-slate-500">Layanan {u.service}, langkah "{u.stage}" ({u.phase}).</p>
+            {usage.map((u) => (
+                <div key={`${u.service}-${u.stage}`} className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className={chip}>OPD mengajukan</span>
+                        <ArrowRight className="size-3.5 text-slate-400" />
+                        <span className="rounded-lg bg-brand-50 px-2.5 py-1 font-semibold text-brand-900 ring-2 ring-brand-700">{name}</span>
+                        <ArrowRight className="size-3.5 text-slate-400" />
+                        <span className={chip}>OPD menerima hasil</span>
                     </div>
-                );
-            })}
+                    <p className="text-xs text-slate-500">Layanan {u.service}, langkah "{u.stage}" ({u.phase}).</p>
+                </div>
+            ))}
         </Card>
     );
 }

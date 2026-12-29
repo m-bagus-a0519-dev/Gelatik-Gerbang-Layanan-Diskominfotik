@@ -99,6 +99,11 @@ final class LegacyTaskMigrator
             ]);
         }
 
+        // Tulisan tugas (docs/28 R0) diisi dari daftar kebutuhan hanya bila tim belum menulisnya.
+        if ($package->request_detail === null && $package->requirements === null && ($texts = array_filter(TeamTaskRules::textsFrom($needs)))) {
+            $package->update($texts);
+        }
+
         return ['items' => $addedItems, 'cards' => $addedCards, 'outputs' => $addedOutputs];
     }
 

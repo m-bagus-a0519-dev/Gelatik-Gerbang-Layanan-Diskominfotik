@@ -6,13 +6,13 @@ import { CardsTab } from '@/components/package/CardsTab';
 import type { OtherCard } from '@/components/package/CopyCardDialog';
 import { ItemsTab } from '@/components/package/ItemsTab';
 import { MembersTab } from '@/components/package/MembersTab';
-import { NeedsPanel } from '@/components/package/NeedsPanel';
 import { PartsSection } from '@/components/package/PartsSection';
+import { RequestTextsPanel } from '@/components/package/RequestTextsPanel';
 import { ResultsPanel } from '@/components/package/ResultsPanel';
 import { TaskBox } from '@/components/package/TaskBox';
 import { FlowPreview, OpdPreview } from '@/components/package/TaskPreview';
 import { TemplatesTab } from '@/components/package/TemplatesTab';
-import type { AvailableOutput, CardDef, ItemDef, MemberGroup, NeedDef, PartDef, TemplateDef, UsageRow, WorkResult } from '@/components/package/types';
+import type { CardDef, ItemDef, MemberGroup, PartDef, TemplateDef, UsageRow, WorkResult } from '@/components/package/types';
 import { Button } from '@/components/ui/button';
 import { PageHeader, Tabs } from '@/components/ui/misc';
 import AppLayout from '@/layouts/AppLayout';
@@ -20,27 +20,25 @@ import { cn, tc } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
 /**
- * Editor tugas tim (model tunggal Kebutuhan + Hasil kerja — docs/09 poin 8).
+ * Editor tugas tim (detail permintaan, syarat, dan hasil kerja — docs/28 R0).
  * Tab lama (Formulir paket & Item pilihan) dibekukan di balik sakelar `editor_paket_lama` (bawaan nonaktif).
  */
 
 interface Props {
     package: {
         id: number; code: string; name: string; description?: string | null; is_active: boolean; team: { id: number; name: string; color: string };
-        items: ItemDef[]; cards: CardDef[]; version: number; outputs: WorkResult[]; needs: NeedDef[]; parts: PartDef[]; subteams: { id: number; name: string }[];
+        items: ItemDef[]; cards: CardDef[]; version: number; outputs: WorkResult[]; request_detail?: string | null; requirements?: string | null; parts: PartDef[]; subteams: { id: number; name: string }[];
     };
     usage: UsageRow[];
     members: MemberGroup[];
-    availableOutputs: AvailableOutput[];
     otherCards: OtherCard[];
     templates: TemplateDef[];
     usedIn: string[];
     canEdit: boolean;
     cardOptions: CardOptions;
-    catalogSources?: Record<string, string>;
 }
 
-export default function PackageEdit({ package: pkg, templates, usedIn, canEdit = true, cardOptions, catalogSources = {}, availableOutputs, otherCards, usage, members }: Props) {
+export default function PackageEdit({ package: pkg, templates, usedIn, canEdit = true, cardOptions, otherCards, usage, members }: Props) {
     const { features } = usePage<SharedProps>().props;
     const legacyEditor = features.includes('editor_paket_lama');
     const [page, setPage] = useState<'tugas' | 'anggota'>('tugas');
@@ -48,7 +46,8 @@ export default function PackageEdit({ package: pkg, templates, usedIn, canEdit =
     const [name, setName] = useState(pkg.name);
     const [description, setDescription] = useState(pkg.description ?? '');
     const [active, setActive] = useState(pkg.is_active);
-    const [needs, setNeeds] = useState<NeedDef[]>(pkg.needs);
+    const [detailText, setDetailText] = useState(pkg.request_detail ?? '');
+    const [requirements, setRequirements] = useState(pkg.requirements ?? '');
     const [results, setResults] = useState<WorkResult[]>(pkg.outputs);
     const [parts, setParts] = useState<PartDef[]>(pkg.parts);
     const [items, setItems] = useState<ItemDef[]>(pkg.items);
@@ -57,7 +56,7 @@ export default function PackageEdit({ package: pkg, templates, usedIn, canEdit =
     const mark = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setDirty(true); };
     const setResultsAndParts = (r: WorkResult[]) => { setResults(r); setParts(parts.map((p) => ({ ...p, outputs: p.outputs.filter((k) => r.some((x) => x.key === k)) }))); setDirty(true); };
     const save = () => router.put(`/paket/${pkg.id}`, {
-        name, description, is_active: active, items, cards, needs, parts,
+        name, description, is_active: active, items, cards, parts, request_detail: detailText, requirements,
         outputs: results.map(({ key, label, required, official }) => ({ key, label, required: !!required, official: !!official })),
     } as never, { preserveScroll: true, onSuccess: () => setDirty(false) });
     const readOnly = !canEdit;
@@ -84,13 +83,13 @@ export default function PackageEdit({ package: pkg, templates, usedIn, canEdit =
                 {page === 'anggota' ? <MembersTab groups={members} canAssign={canEdit} /> : (
                     <>
                         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)]">
-                            <NeedsPanel needs={needs} available={availableOutputs} usage={usage} catalogSources={catalogSources} onChange={mark(setNeeds)} readOnly={readOnly} />
+                            <RequestTextsPanel detail={detailText} requirements={requirements} onDetail={mark(setDetailText)} onRequirements={mark(setRequirements)} readOnly={readOnly} />
                             <TaskBox name={name} description={description} active={active} readOnly={readOnly} onName={mark(setName)} onDescription={mark(setDescription)} onActive={mark(setActive)} />
                             <ResultsPanel results={results} onChange={setResultsAndParts} readOnly={readOnly} />
                         </div>
                         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                             <PartsSection parts={parts} results={results} subteams={pkg.subteams} onChange={mark(setParts)} readOnly={readOnly} />
-                            <div className="space-y-4"><FlowPreview usage={usage} needs={needs} name={name} /><OpdPreview cards={cards} results={results} /></div>
+                            <div className="space-y-4"><FlowPreview usage={usage} name={name} /><OpdPreview cards={cards} results={results} /></div>
                         </div>
                         {legacyEditor ? (
                             <details className="min-w-0 rounded-2xl bg-white p-4 ring-1 ring-slate-200">

@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils';
 import type { BoxKind } from './types';
 
 export interface BoxData extends Record<string, unknown> {
-    kind: BoxKind; label: string; sub: string; color?: string; broken: boolean; marker?: number; onRemove?: () => void;
+    kind: BoxKind; label: string; sub: string; color?: string; broken: boolean; onRemove?: () => void;
 }
 
-/** Satu kotak di kanvas alur. Merah = belum punya garis masuk atau ada masalah; angka = kebutuhan belum ditanyakan. */
+/** Satu kotak di kanvas alur. Merah = belum punya garis masuk atau ada masalah. */
 export const BoxNode = memo(function BoxNode({ data, selected }: NodeProps<Node<BoxData>>) {
     const opd = data.kind === 'start' || data.kind === 'opd' || data.kind === 'end';
     return (
@@ -23,9 +23,6 @@ export const BoxNode = memo(function BoxNode({ data, selected }: NodeProps<Node<
                 <span className="truncate">{data.label}</span>
             </p>
             <p className={cn('truncate text-xs', opd ? 'text-brand-100' : 'text-slate-500')}>{data.sub}</p>
-            {!!data.marker && (
-                <span title="Ada data dibutuhkan tim yang belum ditanyakan" className="absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">{data.marker}</span>
-            )}
             {data.onRemove && (
                 <button type="button" onClick={(e) => { e.stopPropagation(); data.onRemove?.(); }} aria-label={`Hapus kotak ${data.label}`}
                     className="nodrag absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-slate-300 hover:text-rose-600">

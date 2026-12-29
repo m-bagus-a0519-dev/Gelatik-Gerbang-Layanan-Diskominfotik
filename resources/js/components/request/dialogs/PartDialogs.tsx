@@ -5,6 +5,7 @@ import { Checkbox, Field, Textarea } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { formatDateTime } from '@/lib/utils';
 import type { Person, StageData, WorkPart } from '../types';
+import { NextRequirements } from './NextRequirements';
 import { emptyOutputs, OutputFields, outputsMissing } from './OutputFields';
 
 /** Dialog bagian sub-tim: selesaikan bagian (dengan Simpan draf), lewati (koordinator), dan tunjuk orang (koordinator). */
@@ -24,6 +25,7 @@ export function CompletePartDialog({ stage, part, onClose }: { stage: StageData;
             <div className="space-y-4">
                 {notDesignated && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">Bagian ini ditunjuk kepada {part.designated.map((p) => p.name).join(', ')}. Anda tetap boleh menyelesaikannya; riwayat mencatat penunjukannya.</p>}
                 {d?.saved_at && <p className="text-xs text-slate-500">Draf terakhir disimpan {formatDateTime(d.saved_at)}{d.saved_by ? ` oleh ${d.saved_by}` : ''}. Berkas perlu diunggah ulang.</p>}
+                <NextRequirements next={stage.work?.next} error={(form.errors as Record<string, string>).handover} />
                 {part.outputs.length > 0 && (
                     <OutputFields outputs={part.outputs} value={form.data} errors={form.errors as Record<string, string>} onChange={(patch) => form.setData({ ...form.data, ...patch })} />
                 )}

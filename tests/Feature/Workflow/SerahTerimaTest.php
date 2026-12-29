@@ -169,4 +169,43 @@ class SerahTerimaTest extends WorkflowTestCase
         $kirim();
         $this->assertSame('selesai', $r->fresh()->status);
     }
+
+    public function test_wajib_mengirim_bila_tim_berikutnya_punya_syarat(): void
+    {
+        Package::where('code', 'sandi-tte')->update(['requirements' => 'Subdomain sudah aktif']);
+        $r = $this->mulai();
+        $dns = $this->st($r, 'dns');
+        $aksi = fn () => collect($this->langkah($r, 'infra@spbe.test', 'dns')['actions'])->firstWhere('type', 'complete');
+        $this->assertSame([['name' => 'Cek sertifikat', 'team' => $this->st($r, 'cek')->team->name, 'requirements' => 'Subdomain sudah aktif']], $aksi()['next'], 'Syarat cabang lain tidak ikut');
+
+        $this->as('infra@spbe.test');
+        $this->post("/tahap/{$dns->id}/complete", ['note' => ' '])->assertSessionHasErrors('handover');
+        $this->assertSame('in_progress', $this->st($r, 'dns')->status);
+        $this->post("/tahap/{$dns->id}/complete", ['output_texts' => ['kiriman_lain' => 'Sudah aktif sejak pagi']])->assertSessionHasNoErrors();
+        $this->assertSame('done', $this->st($r, 'dns')->status);
+
+        $this->assertSame('Subdomain sudah aktif', $this->langkah($r, 'sandi@spbe.test', 'cek')['texts']['requirements']);
+        $this->assertNull($this->langkah($r, 'opd.bkd@spbe.test', 'cek')['texts'], 'OPD tidak membaca tulisan tugas');
+        $this->selesaikan($r, 'cek', 'sandi@spbe.test'); // "Penutup" tidak punya syarat: boleh tanpa kiriman
+    }
+
+    public function test_catatan_dihitung_kiriman_dan_langkah_dilewati_ditembus(): void
+    {
+        Package::where('code', 'infra-rapat')->update(['requirements' => 'Sertifikat terpasang']);
+        $r = $this->mulai();
+        $this->st($r, 'cek')->update(['status' => 'skipped']);
+        $this->ditolak(fn () => $this->e->complete($this->st($r, 'dns'), null), 'handover');
+        $this->e->complete($this->st($r, 'dns'), 'Sertifikat tidak diperlukan');
+        $this->assertSame('done', $this->st($r, 'dns')->status);
+    }
+
+    public function test_layanan_terbit_memakai_syarat_saat_terbit(): void
+    {
+        $r = $this->mulai();
+        $v = $r->version;
+        $v->update(['package_snapshot' => \App\Workflow\PackageSet::take($v->definition)]);
+        Package::where('code', 'sandi-tte')->update(['requirements' => 'Syarat baru']);
+        $this->e->complete($this->st($r, 'dns'), null);
+        $this->assertSame('done', $this->st($r, 'dns')->status);
+    }
 }

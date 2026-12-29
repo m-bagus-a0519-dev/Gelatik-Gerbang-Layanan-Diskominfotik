@@ -32,7 +32,7 @@ final class ServiceBundle
 
     public const TEAM_FIELDS = ['code', 'name', 'kind', 'description', 'color', 'bidang'];
 
-    public const PACKAGE_FIELDS = ['code', 'name', 'description', 'is_active', 'outputs', 'inputs', 'needs', 'parts'];
+    public const PACKAGE_FIELDS = ['code', 'name', 'description', 'is_active', 'outputs', 'inputs', 'needs', 'parts', 'request_detail', 'requirements'];
 
     public const ITEM_FIELDS = ['id', 'name', 'description', 'catalog_source', 'fields', 'position'];
 

@@ -9,7 +9,7 @@ export interface FlowBox {
     id: string; kind: BoxKind; x: number; y: number;
     /** Kotak tim. */
     team?: string; package?: string; name?: string; optional?: boolean; optional_hint?: string; optional_field?: string; stall_days?: number;
-    /** Kotak OPD: formulir saat mengajukan/melanjutkan, formulir saat tim mulai, pilihan item, pembuka, penutup. */
+    /** Kotak OPD: formulir saat mengajukan/melanjutkan, pilihan item, pembuka, penutup. later: hanya di versi terbit lama. */
     /** auto: hasil dikirim lalu bagian berikutnya langsung berjalan, tanpa menunggu OPD. phase_name: nama bagian sesudah kotak ini. */
     auto?: boolean; phase_name?: string;
     title?: string; description?: string; form?: FormDef; later?: FormDef; items?: number[];
@@ -23,13 +23,9 @@ export interface ServiceMeta { name: string; description?: string | null; catego
 export type FlowDefinition = Definition & { flow: Flow };
 export type FlowIssue = Issue & { node?: string };
 
-export interface Material { need: string; label: string; source: 'tim' | 'opd' | 'belum'; from?: string }
-export interface Unasked { need: string; label: string; teams: string[] }
 export interface Analysis {
     roles: Record<string, 'check' | 'result' | 'team'>;
     opd_roles?: Record<string, 'gate' | 'branch'>;
-    materials: Record<string, Material[]>;
-    unasked: Record<string, Unasked[]>;
     segments: { source: string; close: string; teams: string[]; opds?: string[]; checked: boolean }[];
 }
 

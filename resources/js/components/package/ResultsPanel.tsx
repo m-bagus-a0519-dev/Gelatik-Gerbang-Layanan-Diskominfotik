@@ -6,7 +6,6 @@ import { uniqueKey, type WorkResult } from './types';
 
 /**
  * Kolom kanan editor tugas tim: "Hasil kerja tim", dikelompokkan untuk OPD (lampiran hasil resmi) dan untuk tim lain.
- * Hasil untuk tim lain yang belum dibutuhkan tugas mana pun diberi tanda.
  */
 export function ResultsPanel({ results, onChange, readOnly }: { results: WorkResult[]; onChange: (r: WorkResult[]) => void; readOnly: boolean }) {
     return (
@@ -15,7 +14,7 @@ export function ResultsPanel({ results, onChange, readOnly }: { results: WorkRes
             <Group title="Untuk OPD" tone="text-orange-800" official results={results} onChange={onChange} readOnly={readOnly}
                 hint="Ikut hasil resmi sebagai lampiran dan terbaca OPD." />
             <Group title="Untuk tim lain" tone="text-sky-800" official={false} results={results} onChange={onChange} readOnly={readOnly}
-                hint="Dibaca tim yang membutuhkannya; tidak terlihat OPD." />
+                hint="Dibaca tim sesudahnya di alur; tidak terlihat OPD." />
         </div>
     );
 }
@@ -42,8 +41,6 @@ function Group({ title, tone, official, results, onChange, readOnly, hint }: {
                             {!readOnly && <button type="button" onClick={() => onChange(results.filter((x) => x.key !== r.key))} aria-label={`Hapus hasil ${r.label}`} className="mt-2 text-slate-400 hover:text-rose-600"><Trash2 className="size-3.5" /></button>}
                         </div>
                         <div className="mt-1.5"><Checkbox label="Wajib dilampirkan" checked={!!r.required} onChange={(v) => set(r.key, { required: v })} /></div>
-                        {!official && (r.used_by ?? []).length === 0 && <p className="mt-1 text-[11px] font-medium text-amber-700">Belum dipakai tugas lain</p>}
-                        {!official && (r.used_by ?? []).length > 0 && <p className="mt-1 text-[11px] text-slate-500">Dipakai: {r.used_by!.join(', ')}</p>}
                     </li>
                 ))}
             </ul>

@@ -14,6 +14,7 @@ use App\Support\DefinitionRules;
 use App\Workflow\ComponentRules;
 use App\Workflow\DefinitionValidator;
 use App\Workflow\Flow\FlowTranslator;
+use App\Workflow\TeamTaskRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -153,6 +154,8 @@ final class ServiceBundleImport
         foreach ($this->data['packages'] as $p) {
             $pkg = $have->get($p['code']);
             $row = array_intersect_key($p, array_flip(ServiceBundle::PACKAGE_FIELDS));
+            // Berkas lama belum punya tulisan tugas: diisi dari daftar kebutuhannya.
+            $row += array_key_exists('request_detail', $p) ? [] : TeamTaskRules::textsFrom($p['needs'] ?? []);
             $write = ! $pkg || $update;
             if (! $pkg) {
                 $pkg = Package::create($row + ['team_id' => $this->team($p['team'])]);

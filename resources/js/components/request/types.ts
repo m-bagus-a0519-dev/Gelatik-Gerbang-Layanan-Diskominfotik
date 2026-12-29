@@ -9,7 +9,7 @@ export type Action =
     | { type: 'return_to_opd' } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
     | { type: 'show_card'; cards: { id: number; title: string; kind: string }[] }
     | { type: 'message' } | { type: 'decide_items' }
-    | { type: 'complete'; blocked: boolean; info_card: boolean; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
+    | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'send_back'; targets: { key: string; name: string; team: string }[] }
     | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null }
@@ -31,6 +31,8 @@ export interface StageData {
     outputs?: OutputData[];
     needs?: { ref: string; label: string; package: string; outputs: OutputData[] }[];
     notes?: { from: string; team: string; note: string }[];
+    /** Tulisan tugas langkah ini: detail permintaan dan syarat (docs/28 R0). */
+    texts?: { detail?: string | null; requirements?: string | null } | null;
     /** Kiriman semua tim sebelumnya di jalurnya, terdekat lebih dulu (docs/28 R4). */
     received?: { key: string; from: string; team: string; outputs: OutputData[] }[];
     /** Total waktu menunggu OPD (detik), tidak dihitung sebagai waktu tim. */
@@ -45,7 +47,7 @@ export interface WorkPart {
     designated: Person[]; i_am_designated: boolean; by?: string | null; at?: string | null; note?: string | null; skip_reason?: string | null; draft?: Draft | null;
     can_complete: boolean; can_skip: boolean; can_designate: boolean; candidates: Person[];
 }
-export interface StageWork { designated: Person[]; i_am_designated: boolean; draft?: Draft | null; can_designate: boolean; candidates: Person[]; parts: WorkPart[] }
+export interface StageWork { designated: Person[]; i_am_designated: boolean; draft?: Draft | null; can_designate: boolean; candidates: Person[]; parts: WorkPart[]; next?: NextRequirement[] }
 
 export interface OutputData {
     id: number; key: string; label: string; official: boolean; file?: string | null; size?: number; link?: string | null;
@@ -95,3 +97,6 @@ export interface RequestDetail {
     phases: PhaseData[]; stages: StageData[]; definition: Definition; teamNames?: Record<string, string>; layout?: Layout | null; items: ItemData[]; cards: CardData[];
     results: ResultData[]; activities: ActivityData[]; inquiries: InquiryData[]; inquiry_teams: { id: number; name: string }[];
 }
+
+/** Syarat tim berikutnya menurut garis, ditampilkan di dialog selesai. */
+export interface NextRequirement { name: string; team: string; requirements: string }

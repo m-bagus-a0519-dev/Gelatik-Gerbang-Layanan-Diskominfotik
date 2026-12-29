@@ -3,18 +3,16 @@
 namespace App\Workflow\Flow;
 
 use App\Models\Package;
-use App\Workflow\ComponentRules;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
  * Penerjemah gambar alur menjadi definisi mesin: bagian antar kotak OPD gerbang → fase, kotak tim & Verifikasi tengah → tahap tim,
- * kotak OPD cabang → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan dan kartu susulan.
+ * kotak OPD cabang → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan.
  */
 final class FlowCompiler
 {
     /** @param Collection<string, Package> $packages menurut kode */
-    public function __construct(private FlowGraph $graph, private FlowNeeds $needs, private Collection $packages) {}
+    public function __construct(private FlowGraph $graph, private Collection $packages) {}
 
     /** @return list<array> fase mesin */
     public function phases(): array
@@ -111,16 +109,14 @@ final class FlowCompiler
             'package' => $pkgCode,
             'name' => trim($node['name'] ?? '') ?: ($this->packages->get($pkgCode)?->name ?? 'Langkah tim'),
             'after' => $this->afterFor($id, $seg),
-            'reads' => array_values(array_unique($this->needs->reads[$id] ?? [])),
+            // Kiriman tim sebelumnya terbawa sepanjang jalur (docs/28 R4), tanpa rujukan nama data.
+            'reads' => [],
         ];
         if (! empty($node['optional'])) {
             $stage += ['optional' => true, 'optional_hint' => $node['optional_hint'] ?? ''] + array_filter(['optional_field' => $node['optional_field'] ?? null]);
         }
         if ((int) ($node['stall_days'] ?? 0) > 0) {
             $stage['stall_days'] = min(90, (int) $node['stall_days']);
-        }
-        if ($card = $this->startCard($id, $seg)) {
-            $stage['start_card'] = $card;
         }
 
         return $stage;
@@ -149,39 +145,5 @@ final class FlowCompiler
         }
 
         return $stage;
-    }
-
-    /**
-     * Isian "tanya saat tim mulai" untuk satu kotak tim: yang diatur di kotak OPD ditambah kebutuhan tim
-     * yang belum ditanyakan di kotak OPD (docs/09 poin 4: otomatis jadi formulir susulan saat tim mulai).
-     */
-    private function startCard(string $id, array $seg): ?array
-    {
-        $source = $this->graph->nodes[$seg['source']];
-        $mine = $this->needs->fromOpd[$id] ?? [];
-        $anyone = array_merge(...array_values(array_map(fn ($t) => $this->needs->fromOpd[$t] ?? [], array_combine($seg['teams'], $seg['teams']))) ?: [[]]);
-        $first = ! array_intersect($this->graph->prevOf($id), $seg['teams']);
-        $comps = array_values(array_filter($source['later']['components'] ?? [], function ($c) use ($mine, $anyone, $first) {
-            $names = FlowNeeds::provides($c);
-
-            return array_intersect($names, $mine) || (! array_intersect($names, $anyone) && $first);
-        }));
-        $comps = array_map(fn ($c) => array_diff_key($c, ['verify' => 0, 'verify_hint' => 0]), $comps);
-
-        $existingKeys = array_column($comps, 'key');
-        foreach ($this->needs->unaskedByStage[$id] ?? [] as $u) {
-            $k = 'auto_'.(Str::slug($u['need'], '_') ?: 'data');
-            if (! in_array($k, $existingKeys, true)) {
-                $existingKeys[] = $k;
-                $comps[] = ['key' => $k, 'type' => 'text', 'label' => $u['label'], 'required' => true, 'need' => $u['need']];
-            }
-        }
-
-        if (! array_filter($comps, fn ($c) => ! ComponentRules::isDisplay($c))) {
-            return null;
-        }
-
-        return ['key' => 'f_'.$source['id'].'_later', 'title' => ($source['later']['title'] ?? null) ?: 'Data tambahan',
-            'description' => $source['later']['description'] ?? null, 'components' => $comps];
     }
 }

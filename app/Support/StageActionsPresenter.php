@@ -6,6 +6,7 @@ use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Definition;
+use App\Workflow\Handover;
 use App\Workflow\OptionalSuggest;
 use App\Workflow\StageOutputs;
 use App\Workflow\WorkflowEngine;
@@ -67,7 +68,7 @@ class StageActionsPresenter
                 // Tugas yang dibagi ke sub-tim selesai lewat bagian-bagiannya, bukan tombol ini.
                 if (! $s->hasParts()) {
                     $a[] = ['type' => 'complete', 'blocked' => $openCards > 0, 'info_card' => $hasCompleteCard,
-                        'outputs' => StageOutputs::defs($r, $s)];
+                        'outputs' => StageOutputs::defs($r, $s), 'next' => Handover::next($r, $s)];
                 }
             }
             if ($s->status === 'review') {

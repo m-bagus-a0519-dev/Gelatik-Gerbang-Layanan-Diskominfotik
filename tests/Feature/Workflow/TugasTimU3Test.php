@@ -9,6 +9,7 @@ use App\Models\StagePart;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\TaskUsage;
+use App\Workflow\PackageSet;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -49,6 +50,31 @@ class TugasTimU3Test extends WorkflowTestCase
         $this->as('uji.keamanan@spbe.test');
         $this->e->completePart($s->fresh(), 'keamanan', $this->laporan('keamanan'));
         $this->assertSame('done', $this->st($r, 'uji_terpadu')->status, 'Selesai otomatis');
+    }
+
+    /** docs/28 R4: pada tugas yang dibagi, kiriman untuk tim berikutnya diperiksa di bagian terakhir; melewati bagian tidak ditahan. */
+    public function test_bagian_terakhir_wajib_mengirim_bila_tim_berikutnya_punya_syarat(): void
+    {
+        [$r, $s] = $this->ready();
+        $s->parts()->update(['output_keys' => []]);
+        Package::where('code', 'infra-rapat')->update(['requirements' => 'Hasil uji']);
+        Package::where('code', 'kiuf-uji-terpadu')->update(['outputs' => []]);
+        $def = $r->version->definition;
+        $def['phases'][0]['stages'][] = ['key' => 'sesudah', 'team' => 'INFRA', 'package' => 'infra-rapat', 'name' => 'Sesudah', 'after' => ['uji_terpadu']];
+        $r->version->update(['definition' => $def, 'package_snapshot' => PackageSet::take($def)]);
+        RequestStage::create(['service_request_id' => $r->id, 'phase_key' => 'f1', 'stage_key' => 'sesudah', 'type' => 'team', 'name' => 'Sesudah', 'status' => 'waiting',
+            'after' => ['uji_terpadu'], 'team_id' => Team::where('code', 'INFRA')->value('id'), 'package_id' => Package::where('code', 'infra-rapat')->value('id')]);
+        $this->as('koordinator.kiuf@spbe.test');
+        $this->e->completePart($s->fresh(), 'fungsi');
+        try {
+            $this->e->completePart($s->fresh(), 'keamanan');
+            $this->fail('Seharusnya ditolak');
+        } catch (ValidationException $e) {
+            $this->assertSame(['handover'], array_keys($e->errors()));
+        }
+        $this->assertSame('pending', StagePart::where('request_stage_id', $s->id)->where('part_key', 'keamanan')->value('status'));
+        $this->e->completePart($s->fresh(), 'keamanan', [], 'Hasil uji: aman');
+        $this->assertSame('done', $this->st($r, 'uji_terpadu')->status);
     }
 
     public function test_selesai_langsung_ditolak_pada_tahap_yang_dibagi(): void
@@ -175,21 +201,20 @@ class TugasTimU3Test extends WorkflowTestCase
         $this->as('superadmin@spbe.test');
         $o = fn ($k, $req = true, $off = true) => ['key' => $k, 'label' => ucfirst($k), 'required' => $req, 'official' => $off];
         $base = ['name' => $p->name, 'description' => '', 'is_active' => true, 'items' => [], 'cards' => [],
-            'needs' => [['key' => 'bahan', 'label' => 'Bahan uji']],
+            'request_detail' => 'Bahan uji', 'requirements' => 'Laporan awal',
             'outputs' => [$o('hasil_a'), $o('hasil_b', false, false)],
             'parts' => [['key' => 'a', 'name' => 'Bagian A', 'team_id' => Team::where('code', 'KIUF-FUNGSI')->value('id'), 'outputs' => ['hasil_a']]]];
 
         return $this->put("/paket/{$p->id}", array_replace($base, $over));
     }
 
-    public function test_editor_menyimpan_kebutuhan_dan_bagian_serta_menurunkan_inputs(): void
+    public function test_editor_menyimpan_tulisan_dan_bagian(): void
     {
         $p = Package::where('code', 'kiuf-uji-terpadu')->first();
         $this->simpan($p)->assertSessionHasNoErrors();
         $p->refresh();
-        $this->assertSame('bahan', $p->needs[0]['key']);
+        $this->assertSame(['Bahan uji', 'Laporan awal'], [$p->request_detail, $p->requirements]);
         $this->assertSame('a', $p->parts[0]['key']);
-        $this->assertSame([], $p->inputs ?? [], 'inputs diturunkan dari "from"; tanpa from kosong');
     }
 
     public function test_editor_menolak_bagian_yang_tidak_sah(): void
@@ -201,19 +226,17 @@ class TugasTimU3Test extends WorkflowTestCase
         $this->simpan($p, ['parts' => [['key' => 'a', 'name' => 'A', 'team_id' => $fungsi, 'outputs' => ['hasil_a']], ['key' => 'b', 'name' => 'B', 'team_id' => $fungsi, 'outputs' => ['hasil_a']]]])->assertSessionHasErrors('parts');
         $this->simpan($p, ['parts' => [['key' => 'a', 'name' => 'A', 'team_id' => $fungsi, 'outputs' => ['tidak_ada']]]])->assertSessionHasErrors('parts');
         $this->simpan($p, ['parts' => [['key' => 'a', 'name' => 'A', 'team_id' => $fungsi, 'outputs' => []]]])->assertSessionHasErrors('parts');
-        $this->simpan($p, ['needs' => [['key' => 'bahan', 'label' => 'Bahan', 'from' => 'tim-gaib:x']]])->assertSessionHasErrors();
+        $this->simpan($p, ['requirements' => str_repeat('x', 4001)])->assertSessionHasErrors('requirements');
         $this->assertNotSame('hasil_a', $p->fresh()->outputs[0]['key'] ?? null);
     }
 
-    public function test_sumber_kebutuhan_tim_opd_atau_hilang(): void
+    public function test_pemakaian_tugas_di_layanan_aktif(): void
     {
         $p = Package::where('code', 'kiuf-uji-terpadu')->first();
-        $rows = TaskUsage::for($p, [['key' => 'a', 'label' => 'Surat permohonan'], ['key' => 'b', 'label' => 'Bahan gaib', 'from' => 'x:y']]);
+        $rows = TaskUsage::for($p);
         $this->assertNotEmpty($rows);
         $row = collect($rows)->firstWhere('service', 'Uji kesesuaian terpadu');
         $this->assertNotNull($row);
-        $this->assertSame('opd', $row['sources']['a']['kind'], 'Tanpa penghasil di jalur → ditanyakan ke OPD');
-        $this->assertSame('hilang', $row['sources']['b']['kind'], 'Dipilih dari tim lain tetapi tak ada penghasil → bermasalah');
         $this->assertContains('Laporan uji fungsi terpadu', $row['to_opd']);
     }
 }

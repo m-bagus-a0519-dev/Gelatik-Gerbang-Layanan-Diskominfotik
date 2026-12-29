@@ -12,6 +12,7 @@ import { ResultSettings } from '@/components/builder/alur/ResultSettings';
 import { Stepper } from '@/components/builder/alur/Stepper';
 import { TeamBoxPanel } from '@/components/builder/alur/TeamBoxPanel';
 import { TeamStep } from '@/components/builder/alur/TeamStep';
+import { TeamTexts } from '@/components/builder/alur/TeamTexts';
 import { nextId, patchBox, removeBox, VERIF, type Analysis, type Flow, type FlowBox, type FlowDefinition, type FlowIssue, type ServiceMeta } from '@/components/builder/alur/types';
 import { useFlowCheck } from '@/components/builder/alur/useFlowCheck';
 import { IssueList } from '@/components/builder/IssueList';
@@ -90,7 +91,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
     const requestRemove = useCallback((id: string) => {
         const target = flow.nodes.find((b) => b.id === id);
         if (!target || target.kind === 'start' || target.kind === 'end') return;
-        const hasContent = (target.form?.components.length ?? 0) > 0 || (target.later?.components.length ?? 0) > 0 || !!target.package;
+        const hasContent = (target.form?.components.length ?? 0) > 0 || !!target.package;
         if (hasContent) { setConfirmRemoveId(id); return; }
         change(removeBox(flow, id));
         if (selected === id) setSelected(null);
@@ -133,7 +134,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
             <BuilderHeader serviceId={service.id} version={version} versions={versions} name={meta.name} dirty={dirty} readOnly={readOnly} canDiscard={!!service.active_version_id} onSave={() => save()} />
             {notes.length > 0 && !readOnly && (
                 <div className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-                    <p className="font-semibold">Layanan ini dipindahkan dari penyusun lama. Yang berbeda dari versi terbit:</p>
+                    <p className="font-semibold">Yang berbeda dari versi terbit, periksa sebelum menerbitkan:</p>
                     <ul className="mt-1 list-disc space-y-0.5 pl-5">{notes.map((n) => <li key={n.text}>{n.text}</li>)}</ul>
                 </div>
             )}
@@ -163,9 +164,9 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                     {step === 4 && (
                         <aside className="max-h-[640px] overflow-y-auto rounded-2xl bg-white ring-1 ring-slate-200 shadow-soft scrollbar-thin">
                             {!box && <p className="p-4 text-sm text-slate-500">Klik satu kotak di diagram untuk mengatur isinya.</p>}
-                            {box?.kind === 'team' && <fieldset disabled={readOnly}><TeamBoxPanel toggles={toggles} box={box} team={teams.find((t) => t.code === box.team)} teams={teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} /></fieldset>}
+                            {box?.kind === 'team' && <fieldset disabled={readOnly}><TeamBoxPanel toggles={toggles} box={box} team={teams.find((t) => t.code === box.team)} teams={teams} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} /></fieldset>}
                             {(box?.kind === 'start' || box?.kind === 'opd') && (
-                                <OpdBoxPanel box={box} flow={flow} analysis={analysis} teams={teams} templates={templates} inventoryStatuses={inventoryStatuses} readOnly={readOnly} onChange={patch} onRemove={box.kind === 'opd' ? () => requestRemove(box.id) : undefined} />
+                                <OpdBoxPanel box={box} flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} templates={templates} inventoryStatuses={inventoryStatuses} readOnly={readOnly} onChange={patch} onRemove={box.kind === 'opd' ? () => requestRemove(box.id) : undefined} />
                             )}
                             {box?.kind === 'end' && (
                                 <><PanelHeader context="Kotak OPD" title="OPD menerima hasil" />
@@ -173,7 +174,7 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                             )}
                             {box?.kind === 'verif' && analysis.roles[box.id] === 'team' && (
                                 <fieldset disabled={readOnly}>
-                                    <TeamBoxPanel toggles={toggles} box={{ ...box, team: box.team || 'VER' }} team={verTeam} teams={verTeam ? [...teams, verTeam] : teams} materials={analysis.materials[box.id] ?? []} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} />
+                                    <TeamBoxPanel toggles={toggles} box={{ ...box, team: box.team || 'VER' }} team={verTeam} teams={verTeam ? [...teams, verTeam] : teams} readOnly={readOnly} onChange={patch} onRemove={() => requestRemove(box.id)} />
                                 </fieldset>
                             )}
                             {box?.kind === 'verif' && analysis.roles[box.id] !== 'team' && (
@@ -205,6 +206,8 @@ export default function FlowBuilder({ service, version, versions, teams, verTeam
                         <p className="text-sm text-slate-600">
                             {opdLabels.length ? `Formulir pengajuan berisi: ${opdLabels.join(', ')}.` : 'OPD langsung mengajukan judul permohonan tanpa kolom tambahan di awal.'}
                         </p>
+                        <h3 className="text-sm font-semibold text-slate-900">Yang diminta tim</h3>
+                        <TeamTexts from="start" flow={flow} analysis={analysis} teams={teams} verTeam={verTeam} />
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                             <Button variant="secondary" onClick={() => setTesting(true)} disabled={!canRunTest}><PlayCircle /> Uji jalan</Button>
                             {!readOnly && <Button variant="accent" onClick={() => setConfirmPublish(true)} disabled={checking || failed || errors > 0}><Rocket /> Terbitkan layanan</Button>}

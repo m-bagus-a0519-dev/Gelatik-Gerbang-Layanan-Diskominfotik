@@ -104,10 +104,10 @@ class SuntingLayananTest extends WorkflowTestCase
         }
     }
 
-    public function test_pertanyaan_baru_dan_formulir_gabungan_dicatat_untuk_admin(): void
+    public function test_formulir_gabungan_dicatat_untuk_admin(): void
     {
         $notes = fn ($code) => implode(' ', array_column(LegacyFlow::convert(Service::where('code', $code)->first()->versions->first()->definition)['flow']['notes'] ?? [], 'text'));
-        $this->assertStringContainsString('Skenario uji', $notes('UKT'));
+        $this->assertSame('', $notes('UKT'), 'Kebutuhan tim dibaca admin di penyusun, bukan pertanyaan otomatis');
         $this->assertStringContainsString('digabung', $notes('APP'));
         $this->assertSame('', $notes('SUB'));
     }

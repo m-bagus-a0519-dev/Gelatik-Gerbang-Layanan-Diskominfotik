@@ -100,7 +100,6 @@ function Canvas({ flow, analysis, issues, teams, verTeam, readOnly, selected, ca
             data: {
                 kind: b.kind, label: b.kind === 'team' ? (b.name || team?.name || 'Tim') : boxTitle(b), sub, color: team?.color,
                 broken: (b.kind !== 'start' && b.kind !== 'end' && !flow.edges.some((e) => e.to === b.id)) || hasBlockingIssue,
-                marker: analysis.unasked[b.id]?.length,
                 onRemove: readOnly || b.kind === 'start' || b.kind === 'end' ? undefined : () => onRequestRemove(b.id),
             },
         };

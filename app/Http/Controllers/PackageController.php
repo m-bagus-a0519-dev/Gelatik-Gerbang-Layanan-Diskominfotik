@@ -99,59 +99,19 @@ class PackageController extends Controller
         if ($problem = TeamTaskRules::check($package, $d)) {
             return back()->withErrors(['parts' => $problem]);
         }
-        // Kebutuhan yang dipilih dari hasil kerja tim lain menjadi masukan paket (dibaca mesin alur).
-        if (isset($d['needs'])) {
-            $d['inputs'] = TeamTaskRules::inputsFrom($d['needs']);
-        }
-
         if (! ($d['is_active'] ?? true) && ($used = self::publishedUsers($package))) {
             return back()->with('error', 'Tugas tim masih dipakai layanan terbit ('.implode(', ', $used).'). Terbitkan versi layanan tanpa tugas ini dulu.');
         }
         DB::transaction(function () use ($package, $d) {
             // Setiap simpanan menjadi versi paket baru; layanan terbit tetap memakai salinan saat terbit.
             $package->update(['name' => $d['name'], 'description' => $d['description'] ?? null, 'is_active' => $d['is_active'] ?? true, 'version' => $package->version + 1]
-                + array_map('array_values', array_intersect_key($d, array_flip(['outputs', 'inputs', 'needs', 'parts']))));
+                + array_map('array_values', array_intersect_key($d, array_flip(['outputs', 'inputs', 'parts'])))
+                + array_intersect_key($d, array_flip(['request_detail', 'requirements'])));
             $keepItems = [];
             foreach ($d['items'] ?? [] as $i => $it) {
                 $row = ['name' => $it['name'], 'description' => $it['description'] ?? null, 'catalog_source' => $it['catalog_source'] ?? null, 'fields' => $it['fields'] ?? [], 'position' => $i];
                 $item = ! empty($it['id']) ? tap(PackageItem::where('package_id', $package->id)->findOrFail($it['id']))->update($row) : PackageItem::create($row + ['package_id' => $package->id]);
                 $keepItems[] = $item->id;
-            }
-            // 8a: Kebutuhan jenis "catalog" otomatis disinkronkan ke PackageItem agar pilihan katalog & DecideItem berjalan mulus.
-            $needsUpdated = $d['needs'] ?? null;
-            if (is_array($needsUpdated)) {
-                $changed = false;
-                foreach ($needsUpdated as $ni => $need) {
-                    if (($need['kind'] ?? 'data') !== 'catalog') {
-                        continue;
-                    }
-                    $src = $need['catalog_source'] ?? CatalogOptions::DEFAULT;
-                    $existing = ! empty($need['legacy_item_id'])
-                        ? PackageItem::where('package_id', $package->id)->find($need['legacy_item_id'])
-                        : PackageItem::where('package_id', $package->id)->where('name', $need['label'])->first();
-                    if ($existing) {
-                        $existing->update(['name' => $need['label'], 'catalog_source' => $src]);
-                        $keepItems[] = $existing->id;
-                        if (($need['legacy_item_id'] ?? null) !== $existing->id) {
-                            $needsUpdated[$ni]['legacy_item_id'] = $existing->id;
-                            $changed = true;
-                        }
-                    } else {
-                        $created = PackageItem::create([
-                            'package_id' => $package->id,
-                            'name' => $need['label'],
-                            'catalog_source' => $src,
-                            'fields' => [['key' => 'catalog_app_id', 'label' => $need['label'], 'type' => 'catalog', 'required' => true]],
-                            'position' => count($keepItems),
-                        ]);
-                        $keepItems[] = $created->id;
-                        $needsUpdated[$ni]['legacy_item_id'] = $created->id;
-                        $changed = true;
-                    }
-                }
-                if ($changed) {
-                    $package->update(['needs' => array_values($needsUpdated)]);
-                }
             }
             // Item yang sudah dipakai permohonan tidak dihapus agar riwayat tetap utuh.
             PackageItem::where('package_id', $package->id)->whereNotIn('id', $keepItems)

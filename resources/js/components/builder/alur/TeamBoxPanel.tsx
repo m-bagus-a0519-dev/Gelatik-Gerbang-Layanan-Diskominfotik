@@ -1,17 +1,16 @@
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { PanelHeader, PanelSection } from '@/components/builder/PanelSection';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select } from '@/components/ui/form';
 import type { TeamInfo } from '@/lib/flow';
-import type { FlowBox, Material } from './types';
+import { TaskTexts } from './TeamTexts';
+import type { FlowBox } from './types';
 
-/** Panel kotak tim: pilih tugas lewat kartu ringkas, tautan kelola tugas (docs/09 poin 6), bahan masuk, dan lanjutan. */
-export function TeamBoxPanel({ box, team, teams, materials, toggles, readOnly, onChange, onRemove }: {
-    box: FlowBox; team?: TeamInfo; teams: TeamInfo[]; materials: Material[]; toggles: { value: string; label: string }[]; readOnly: boolean;
+/** Panel kotak tim: pilih tugas lewat kartu ringkas, tautan kelola tugas (docs/09 poin 6), tulisan tim, dan lanjutan. */
+export function TeamBoxPanel({ box, team, teams, toggles, readOnly, onChange, onRemove }: {
+    box: FlowBox; team?: TeamInfo; teams: TeamInfo[]; toggles: { value: string; label: string }[]; readOnly: boolean;
     onChange: (patch: Partial<FlowBox>) => void; onRemove?: () => void;
 }) {
-    const name = (code?: string) => teams.find((t) => t.code === code)?.name ?? code;
     const pkg = team?.packages.find((p) => p.code === box.package);
     return (
         <>
@@ -41,18 +40,9 @@ export function TeamBoxPanel({ box, team, teams, materials, toggles, readOnly, o
                     </div>
                 )}
             </PanelSection>
-            <PanelSection title="Bahan masuk">
-                {materials.length ? (
-                    <ul className="space-y-1.5">
-                        {materials.map((m) => (
-                            <li key={m.need} className="flex items-start justify-between gap-2 text-sm">
-                                <span>{m.label}</span>
-                                {m.source === 'tim' ? <Badge tone="green">dari {name(m.from)}</Badge> : m.source === 'opd' ? <Badge tone="violet">dari OPD</Badge> : <Badge tone="amber">otomatis saat mulai</Badge>}
-                            </li>
-                        ))}
-                    </ul>
-                ) : <p className="text-sm text-slate-500">{box.package ? 'Tugas ini tidak meminta bahan khusus.' : 'Pilih tugas dulu.'}</p>}
-                <p className="text-xs text-slate-500">Kotak ini juga membaca semua data dari kotak sebelumnya di jalurnya.</p>
+            <PanelSection title="Yang dibutuhkan tim ini">
+                {pkg ? <TaskTexts pkg={pkg} /> : <p className="text-sm text-slate-500">Pilih tugas dulu.</p>}
+                <p className="text-xs text-slate-500">Tim ini menerima isian OPD dan kiriman semua tim sebelumnya di jalurnya, lalu memeriksanya sendiri.</p>
             </PanelSection>
             <details className="border-t border-slate-100 px-4 py-3">
                 <summary className="cursor-pointer text-sm font-medium text-brand-700">Lanjutan</summary>

@@ -36,13 +36,6 @@ final class LegacyFlow
         }
 
         $flow = (new self($definition))->flow();
-        // Kebutuhan tim yang dulu tidak ditanyakan sekarang muncul sebagai pertanyaan saat tim mulai; admin perlu tahu.
-        foreach ((array) (FlowTranslator::run(['flow' => $flow])['analysis']['unasked'] ?? []) as $node => $needs) {
-            if ($needs) {
-                $flow['notes'][] = ['node' => (string) $node, 'text' => 'Versi lama tidak menanyakan "'.implode('", "', array_column($needs, 'label')).'" yang dibutuhkan tim. Sekarang ditanyakan ke OPD saat tim mulai, kecuali Anda memasukkannya ke formulir.'];
-            }
-        }
-
         return ['flow' => $flow] + $definition;
     }
 
