@@ -8,7 +8,7 @@ export function TeamStep({ flow, teams, readOnly, onChange }: { flow: Flow; team
     const chosen = flow.teams ?? [VERIF];
     const used = new Set(flow.nodes.map((b) => (b.kind === 'verif' ? VERIF : b.team)));
     const rows = [
-        { code: VERIF, name: 'Tim Verifikasi', note: 'Pemeriksa berkas & penyusun hasil akhir (opsional di diagram)', always: true },
+        { code: VERIF, name: 'Tim Verifikasi', note: 'Memeriksa berkas di awal dan mengirim hasil di akhir. Wajib ada.', always: true },
         ...teams.map((t) => ({
             code: t.code, name: t.full_name, always: false,
             note: `${t.packages.length} tugas tim · ${t.admins ? `${t.admins} anggota` : 'belum punya anggota'}`,
