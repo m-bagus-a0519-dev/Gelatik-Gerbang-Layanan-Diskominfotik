@@ -1,4 +1,4 @@
-import type { Flow, FlowBox, FlowLine } from './types';
+import { nextId, patchBox, type Flow, type FlowBox, type FlowLine } from './types';
 
 /**
  * Tombol + di daftar tim (docs/28 A1): kotak baru menjadi langkah terakhir sebelum Tim Verifikasi penutup, atau sebelum
@@ -63,6 +63,29 @@ export function insertOnLine(flow: Flow, box: FlowBox, line: FlowLine): Flow {
         ...flow, nodes: [...nodes, { ...box, x, y }],
         edges: [...flow.edges.filter((e) => e.from !== line.from || e.to !== line.to), { from: line.from, to: box.id }, { from: box.id, to: line.to }],
     };
+}
+
+/**
+ * Pilihan "Kirim hasil dulu" di kotak OPD (uji 29 Des F3): hasil lewat Tim Verifikasi, jadi semua garis masuk diarahkan ke satu
+ * Tim Verifikasi tepat sebelum kotak itu. Yang sudah ada di salah satu cabang dipakai. Saat dimatikan, kotak itu dilepas lagi.
+ */
+export function setNewPhase(flow: Flow, id: string, on: boolean): Flow {
+    const at = Object.fromEntries(flow.nodes.map((n) => [n.id, n]));
+    const into = (x: string) => flow.edges.filter((e) => e.to === x).map((e) => e.from);
+    const before = into(id);
+    // Pemeriksa berkas tepat sesudah kotak OPD pembuka bukan penutup bagian.
+    const closing = before.find((x) => at[x]?.kind === 'verif' && !at[x].package && flow.edges.filter((e) => e.from === x).length === 1
+        && !into(x).some((p) => at[p]?.kind === 'start' || at[p]?.new_phase));
+    const patched = patchBox(flow, id, { new_phase: on || undefined, ...(on ? {} : { auto: undefined }) });
+    if (!on) return closing && before.length === 1 ? removeBox(patched, closing) : patched;
+    if (!before.length || (closing && before.length === 1)) return patched;
+
+    const box = at[id];
+    const ver = closing ?? nextId(flow, 'v');
+    const nodes = closing ? patched.nodes : [...patched.nodes.map((n) => (n.x >= box.x ? { ...n, x: n.x + GAP } : n)), { id: ver, kind: 'verif' as const, x: box.x, y: box.y }];
+    return { ...patched, nodes, edges: [
+        ...flow.edges.filter((e) => e.to !== id), ...before.filter((x) => x !== ver).map((from) => ({ from, to: ver })), { from: ver, to: id },
+    ] };
 }
 
 /** Hapus kotak dan sambungkan lagi kotak sebelum dan sesudahnya, kecuali keduanya masih terhubung lewat jalur lain. */

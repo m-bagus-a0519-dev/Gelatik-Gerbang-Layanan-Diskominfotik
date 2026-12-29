@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { ComponentValue } from '@/components/CardFields';
 import { Checkbox, Field, Textarea } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
+import { cn } from '@/lib/utils';
 import type { ActionOf, AnswerRef, StageData } from '../types';
 import { AnswerPicker } from './AnswerPicker';
 
@@ -52,8 +53,9 @@ export function NoteDialog({ stage, action, title, description, label, submit, d
             disabled={!form.data.note.trim()} onSubmit={() => form.post(`/tahap/${stage.id}/${action}`, { preserveScroll: true, onSuccess: onClose })}>
             <Field label={label} required error={form.errors.note}><Textarea rows={4} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             {fields.length > 0 && <div className="mt-4"><AnswerPicker fields={fields} value={form.data.fields} onChange={(v) => form.setData('fields', v)} error={form.errors.fields} /></div>}
-            {askFile && !form.data.fields.length && (
-                <div className="mt-4">
+            {/* Tidak berlaku saat ada jawaban yang dicentang, tetapi tempatnya tetap agar dialog tidak bergeser dan centang berikutnya tidak meleset. */}
+            {askFile && (
+                <div className={cn('mt-4', form.data.fields.length > 0 && 'invisible')}>
                     <Checkbox checked={form.data.require_file} onChange={(v) => form.setData('require_file', v)} label="Wajib unggah berkas baru"
                         description={fields.length > 0 ? 'Untuk berkas tambahan yang tidak ditanyakan di formulir. Berkasnya terbaca semua tim.' : 'Centang bila yang salah adalah berkasnya. OPD tidak bisa menjawab dengan catatan saja.'} />
                 </div>

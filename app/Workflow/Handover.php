@@ -5,6 +5,7 @@ namespace App\Workflow;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\StageOutput;
+use App\Support\OutputPresenter;
 
 /**
  * Syarat antartim (docs/28 R0 dan R4): tulisan syarat milik tugas, syarat tim berikutnya menurut garis, dan kewajiban
@@ -37,13 +38,24 @@ final class Handover
                 $seen[$x->stage_key] = true;
                 if ($x->type === 'opd' || $x->status === 'skipped') {
                     $todo[] = $x->stage_key;
-                } elseif ($x->type === 'team' && filled($need = self::texts($r, $x)['requirements'])) {
+                } elseif ($x->type === 'team' && filled($need = self::unmet($r, $x, $s))) {
                     $out[] = ['name' => $x->name, 'team' => $x->team->name, 'requirements' => $need];
                 }
             }
         }
 
         return $out;
+    }
+
+    /** Tulisan syarat tahap $x tanpa baris yang hasilnya sudah dikirim tim lain sebelumnya; dicocokkan dengan nama hasilnya, tulisan bebas tetap ditagih. */
+    private static function unmet(ServiceRequest $r, RequestStage $x, RequestStage $sender): string
+    {
+        $from = OutputPresenter::upstream($r, $x)->pluck('id')->reject(fn ($id) => $id === $sender->id);
+        $name = fn (string $line) => mb_strtolower(trim(preg_replace('/^\s*[-*•]\s*|\s*\(dari tim lain\)\s*$/iu', '', $line)));
+        $sent = StageOutput::whereIn('request_stage_id', $from)->whereNull('replaced_at')->pluck('label')->map($name)->all();
+        $lines = preg_split('/\R/u', (string) self::texts($r, $x)['requirements']);
+
+        return trim(implode("\n", array_filter($lines, fn ($line) => $name($line) === '' || ! in_array($name($line), $sent, true))));
     }
 
     /** Tolak selesai tanpa kiriman bila tim berikutnya punya syarat. Catatan serah terima juga dihitung kiriman. */

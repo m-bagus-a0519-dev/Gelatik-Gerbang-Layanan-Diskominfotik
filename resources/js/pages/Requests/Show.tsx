@@ -129,7 +129,7 @@ export default function RequestShow(p: RequestDetail) {
                     <div className="flex items-center gap-2 text-sm font-semibold text-amber-700">
                         <AlertTriangle className="size-4" /> Perlu Anda isi: {openCards.length} formulir
                     </div>
-                    {openCards.map((c) => <CardBlock key={c.id} card={c} highlight />)}
+                    {openCards.map((c) => <CardBlock key={c.id} card={c} highlight openCount={openCards.length} />)}
                 </div>
             )}
             {!isOpd && openCards.length > 0 && (
@@ -139,7 +139,7 @@ export default function RequestShow(p: RequestDetail) {
                     </summary>
                     <div className="space-y-3 p-3 pt-0">
                         {r.letter && <p className="px-2 text-sm text-amber-900">Pemohon tidak punya akun. Minta datanya ke {r.letter.contact_name}{(r.letter.contact_phone || r.letter.contact_email) && ` (${[r.letter.contact_phone, r.letter.contact_email].filter(Boolean).join(', ')})`}, lalu isi di sini.</p>}
-                        {openCards.map((c) => <CardBlock key={c.id} card={c} highlight />)}
+                        {openCards.map((c) => <CardBlock key={c.id} card={c} highlight openCount={openCards.length} />)}
                     </div>
                 </details>
             )}

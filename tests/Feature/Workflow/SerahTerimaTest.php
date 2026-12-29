@@ -3,6 +3,7 @@
 namespace Tests\Feature\Workflow;
 
 use App\Models\Package;
+use App\Models\PackageItem;
 use App\Models\Result;
 use App\Models\Service;
 use App\Models\ServiceRequest;
@@ -10,6 +11,7 @@ use App\Models\ServiceVersion;
 use App\Models\StageOutput;
 use App\Models\User;
 use App\Support\RequestExport;
+use App\Workflow\Handover;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use ZipArchive;
@@ -257,5 +259,42 @@ class SerahTerimaTest extends WorkflowTestCase
         Package::where('code', 'sandi-tte')->update(['requirements' => 'Syarat baru']);
         $this->e->complete($this->st($r, 'dns'), null);
         $this->assertSame('done', $this->st($r, 'dns')->status);
+    }
+
+    /** Uji ulang 29 Des, F8: syarat yang hasilnya sudah dikirim tim lain tidak ditagih lagi, syarat lain tetap. */
+    public function test_syarat_yang_sudah_dikirim_tim_lain_tidak_ditagih_lagi(): void
+    {
+        Package::where('code', 'infra-rapat')->update(['requirements' => "- Subdomain aktif (dari tim lain)\n- Sertifikat terpasang"]);
+        $r = $this->mulai();
+        $dns = $this->st($r, 'dns');
+        $this->selesaikan($r, 'dns', 'infra@spbe.test', ['subdomain_aktif' => ['text' => 'uji.bogor.go.id']]);
+        $syarat = fn () => Handover::next($r->fresh(), $this->st($r, 'cek'))[0]['requirements'] ?? null;
+        $this->assertSame('- Sertifikat terpasang', $syarat());
+
+        StageOutput::where('request_stage_id', $dns->id)->update(['replaced_at' => now()]);
+        $this->assertStringContainsString('Subdomain aktif', $syarat(), 'Kiriman yang sudah diganti tidak dihitung');
+        StageOutput::where('request_stage_id', $dns->id)->update(['replaced_at' => null]);
+
+        $this->as('sandi@spbe.test');
+        $this->e->accept($this->st($r, 'cek'));
+        $this->respondAll($r, 'cek');
+        $this->as('sandi@spbe.test');
+        $this->ditolak(fn () => $this->e->complete($this->st($r, 'cek'), null), 'handover');
+        Package::where('code', 'infra-rapat')->update(['requirements' => '- Subdomain aktif (dari tim lain)']);
+        $this->e->complete($this->st($r, 'cek'), null);
+        $this->assertSame('done', $this->st($r, 'cek')->status);
+    }
+
+    /** Uji ulang 29 Des, F2: tim tahu OPD tidak memilih item langkahnya; langkahnya tetap bisa diselesaikan dengan catatan. */
+    public function test_tim_melihat_pilihan_yang_tidak_diminta_opd(): void
+    {
+        $def = Service::where('code', 'SUB')->first()->activeVersion->definition;
+        $item = PackageItem::whereHas('package', fn ($q) => $q->where('code', $def['phases'][0]['stages'][0]['package']))->firstOrFail();
+        $tanpa = $this->submit('SUB');
+        $this->assertSame([$item->name], $this->langkah($tanpa, 'infra@spbe.test', 'dns')['unchosen']);
+        $this->assertSame([], $this->langkah($tanpa, 'opd.bkd@spbe.test', 'dns')['unchosen'], 'OPD tidak membaca keterangan tim');
+
+        $dengan = $this->submit('SUB', items: [['package_item_id' => $item->id, 'stage_key' => 'dns', 'data' => []]]);
+        $this->assertSame([], $this->langkah($dengan, 'infra@spbe.test', 'dns')['unchosen']);
     }
 }

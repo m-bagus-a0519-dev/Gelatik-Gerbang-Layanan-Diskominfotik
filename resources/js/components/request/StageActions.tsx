@@ -56,7 +56,7 @@ export function StageActions({ stage, onDecideItems }: { stage: StageData; onDec
             {open === 'verify' && <VerifyDialog stage={stage} action={get('verify')!} onClose={close} />}
             {open === 'return_to_opd' && (
                 <NoteDialog stage={stage} action="return" title="Kembalikan berkas ke OPD" label="Apa yang perlu diperbaiki?" submit="Kembalikan" askFile fields={get('return_to_opd')?.fields} onClose={close}
-                    description="OPD akan menerima formulir perbaikan berisi catatan ini. Tim yang sedang bekerja paralel akan diberi tahu." />
+                    description="OPD akan menerima formulir perbaikan berisi catatan ini. Tim yang bekerja bersamaan akan diberi tahu." />
             )}
             {open === 'reject' && (
                 <NoteDialog stage={stage} action="reject" title="Tolak permohonan" label="Alasan penolakan" submit="Tolak permohonan" danger askIdentity={get('reject')?.has_account} onClose={close}

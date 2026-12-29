@@ -46,7 +46,7 @@ function readView(): 'split' | 'grid' {
 function estimateOf(s: Svc): string {
     if (s.emergency) return 'Segera';
     if (s.estimate_label) return s.estimate_label;
-    return s.phases.length > 1 ? 'Bertahap' : '1 bagian';
+    return `${s.phases.length} bagian`;
 }
 
 export default function Catalog({ services }: { services: Svc[] }) {

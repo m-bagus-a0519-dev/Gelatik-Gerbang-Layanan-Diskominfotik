@@ -7,6 +7,7 @@ import type { TeamInfo } from '@/lib/flow';
 import { FormEditor } from './FormEditor';
 import { ResultSettings } from './ResultSettings';
 import { TeamTexts } from './TeamTexts';
+import { setNewPhase } from './insert-box';
 import { boxTitle, type Analysis, type Flow, type FlowBox, type FormDef } from './types';
 
 /**
@@ -70,8 +71,8 @@ export function OpdBoxPanel({ box, flow, analysis, teams, verTeam, templates, in
                 <summary className="cursor-pointer text-sm font-medium text-brand-700">Lanjutan</summary>
                 <fieldset disabled={readOnly} className="mt-3 space-y-3">
                     {box.kind === 'opd' && (
-                        <Checkbox label="Kirim hasil dulu, lalu mulai bagian baru" checked={newPhase} onChange={(v) => onChange({ new_phase: v || undefined, ...(v ? {} : { auto: undefined }) })}
-                            description="OPD menerima hasil sampai di sini, lalu bagian baru dimulai dari kotak ini. Harus ada Tim Verifikasi tepat sebelum kotak ini. Matikan bila hanya perlu meminta data." />
+                        <Checkbox label="Kirim hasil dulu, lalu mulai bagian baru" checked={newPhase} onChange={(v) => onFlow(setNewPhase(flow, box.id, v))}
+                            description="OPD menerima hasil sampai di sini, lalu bagian baru dimulai dari kotak ini. Tim Verifikasi dipasang otomatis tepat sebelum kotak ini. Matikan bila hanya perlu meminta data." />
                     )}
                     {(box.kind === 'start' || newPhase) && <Field label="Nama bagian sesudah kotak ini" hint="Tampil di perjalanan permohonan"><Input value={box.phase_name ?? ''} placeholder={box.kind === 'start' ? 'Pengajuan' : box.title || 'Lanjutan'} onChange={(e) => onChange({ phase_name: e.target.value || undefined })} /></Field>}
                     {box.kind === 'opd' && !box.auto && (

@@ -107,7 +107,7 @@ export function ProgressTrack({
                     ))}
                     {[...parallel].map(([col, n]) => (
                         <div key={col} className="absolute text-center text-[11px] font-medium text-slate-400" style={{ left: cx(col) - LABEL_W / 2, width: LABEL_W, top: TOP - 22 }}>
-                            paralel × {n}
+                            {n} bersamaan
                         </div>
                     ))}
                     <TrackEdges model={model} width={size.w} height={size.h} />

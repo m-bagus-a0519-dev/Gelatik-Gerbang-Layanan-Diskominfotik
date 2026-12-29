@@ -36,6 +36,8 @@ export interface StageData {
     notes?: { key: string; from: string; team: string; note: string }[];
     /** Tulisan tugas langkah ini: detail permintaan dan syarat (docs/28 R0). */
     texts?: { detail?: string | null; requirements?: string | null } | null;
+    /** Pilihan yang ditawarkan ke OPD untuk langkah ini tetapi tidak dipilih. */
+    unchosen?: string[];
     /** Kiriman semua tim sebelumnya di jalurnya, terdekat lebih dulu (docs/28 R4). */
     received?: { key: string; from: string; team: string; outputs: OutputData[] }[];
     /** Total waktu menunggu OPD (detik), tidak dihitung sebagai waktu tim. */

@@ -11,6 +11,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Definition;
 use App\Workflow\Handover;
+use App\Workflow\ItemOffer;
 use Illuminate\Support\Arr;
 
 /**
@@ -121,6 +122,7 @@ class RequestPresenter
                     default => [],
                 },
                 'texts' => $isOpd || $s->type !== 'team' ? null : Handover::texts($r, $s),
+                'unchosen' => $isOpd || $s->type !== 'team' ? [] : ItemOffer::unchosen($r, $s),
                 // Keluaran tahap ini dan keluaran tim lain yang dibutuhkan paketnya (serah terima antartim), hanya internal.
                 'outputs' => $isOpd ? [] : OutputPresenter::ofStage($r, $s),
                 'needs' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::needs($r, $s),
