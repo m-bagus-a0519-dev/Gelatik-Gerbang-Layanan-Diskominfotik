@@ -133,7 +133,7 @@ export function ApplyForm({ service, itemGroups, cards, catalogs, action, letter
                     <ItemsStep items={form.data.items} onItems={(v) => form.setData('items', v)} groups={itemGroups} itemById={itemById} catalogs={catalogs} errors={errors} required={service.require_items} />
                 )}
                 {cur === 'kirim' && (
-                    <ReviewStep data={form.data} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />
+                    <ReviewStep data={form.data} cards={cards} catalogs={catalogs} serviceName={service.name} emergency={service.emergency} onBehalf={letter} itemById={itemById} serverError={Object.values(serverErrors)[0]} />
                 )}
 
                 <div className="flex items-center justify-between">
