@@ -11,7 +11,7 @@ export type Action =
     | { type: 'message' } | { type: 'decide_items' }
     | { type: 'complete'; blocked: boolean; info_card: boolean; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'send_back'; targets: { key: string; name: string; team: string }[] }
-    | { type: 'dismiss_notice' } | { type: 'resolve_review' }
+    | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
     | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null }
     | { type: 'reassign'; current?: number | null; members: { id: number; name: string }[] }
     | { type: 'skip_stage' };
@@ -31,12 +31,14 @@ export interface StageData {
     outputs?: OutputData[];
     needs?: { ref: string; label: string; package: string; outputs: OutputData[] }[];
     notes?: { from: string; team: string; note: string }[];
+    /** Kiriman semua tim sebelumnya di jalurnya, terdekat lebih dulu (docs/28 R4). */
+    received?: { key: string; from: string; team: string; outputs: OutputData[] }[];
     /** Total waktu menunggu OPD (detik), tidak dihitung sebagai waktu tim. */
     opd_wait_seconds?: number;
 }
 
 export interface Person { id: number; name: string }
-export interface Draft { note?: string | null; info_status?: string | null; info_message?: string | null; links?: Record<string, string>; saved_by?: string | null; saved_at?: string | null }
+export interface Draft { note?: string | null; info_status?: string | null; info_message?: string | null; links?: Record<string, string>; texts?: Record<string, string>; saved_by?: string | null; saved_at?: string | null }
 export interface WorkPart {
     key: string; name: string; team: string; team_id: number; status: 'pending' | 'done' | 'skipped';
     outputs: { key: string; label: string; required?: boolean; official?: boolean }[];
@@ -48,6 +50,8 @@ export interface StageWork { designated: Person[]; i_am_designated: boolean; dra
 export interface OutputData {
     id: number; key: string; label: string; official: boolean; file?: string | null; size?: number; link?: string | null;
     download?: string | null; by?: string | null; created_at: string;
+    /** Tulisan antartim (tidak pernah dikirim ke OPD) dan tanda sudah diganti kiriman baru. */
+    text?: string | null; replaced?: boolean;
 }
 
 export interface CardData {

@@ -35,7 +35,6 @@ export function StageActions({ stage, onDecideItems }: { stage: StageData; onDec
     ];
     const internal = [
         ...item('reassign', 'Alihkan ke anggota lain', 'Penanggung jawab langkah berganti.', <UserRoundCog />),
-        ...item('send_back', 'Tinjau ulang langkah sebelumnya', 'Kembalikan masalah ke tim langkah sebelumnya.', <CornerUpLeft />),
         ...item('skip_stage', 'Lewati langkah ini', 'Khusus koordinator untuk langkah opsional yang tidak diperlukan.', <SkipForward />),
     ];
     const stop = item('reject', 'Tolak permohonan', 'Semua langkah dihentikan, wajib alasan.', <ShieldX />, true);
@@ -46,7 +45,8 @@ export function StageActions({ stage, onDecideItems }: { stage: StageData; onDec
             {btn('verify', 'Berkas lengkap', <CheckCheck />, 'primary')}
             {btn('consolidate', 'Kirim hasil akhir', <FileUp />, 'accent')}
             {btn('complete', 'Selesaikan langkah', <CheckCheck />, 'primary')}
-            {btn('resolve_review', 'Jawab tinjauan ulang', <CornerUpLeft />, 'primary')}
+            {btn('send_back', 'Kembalikan', <Undo2 />)}
+            {btn('resolve_review', 'Jawab pengembalian', <CornerUpLeft />, 'primary')}
             {get('dismiss_notice') && <Button size="sm" variant="soft" onClick={() => post('dismiss-notice')}>Lanjutkan pekerjaan</Button>}
             {get('decide_items') && onDecideItems && <Button size="sm" variant="secondary" onClick={onDecideItems}><Hand /> Putuskan item</Button>}
             <MenuButton label="Minta tindakan OPD" icon={<Send />} items={toOpd} />
@@ -66,7 +66,7 @@ export function StageActions({ stage, onDecideItems }: { stage: StageData; onDec
             {open === 'show_card' && <ShowCardDialog stage={stage} action={get('show_card')!} onClose={close} />}
             {open === 'message' && <MessageDialog stage={stage} onClose={close} />}
             {open === 'send_back' && <SendBackDialog stage={stage} action={get('send_back')!} onClose={close} />}
-            {open === 'resolve_review' && <ReviewDialog stage={stage} onClose={close} />}
+            {open === 'resolve_review' && <ReviewDialog stage={stage} action={get('resolve_review')!} onClose={close} />}
             {open === 'consolidate' && <ConsolidateDialog stage={stage} action={get('consolidate')!} onClose={close} />}
             {open === 'reassign' && <ReassignDialog stage={stage} action={get('reassign')!} onClose={close} />}
             {open === 'skip_stage' && <SkipStageDialog stage={stage} onClose={close} />}

@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature\Workflow;
+
+use App\Models\Package;
+use App\Models\Result;
+use App\Models\Service;
+use App\Models\ServiceRequest;
+use App\Models\ServiceVersion;
+use App\Models\StageOutput;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+
+/** Serah terima antartim (docs/28 R4): kirim apa pun bentuknya, terima sepanjang jalur, periksa, kembalikan, kirim pengganti. */
+class SerahTerimaTest extends WorkflowTestCase
+{
+    /** Verifikasi → dns → cek → akhir, dan cabang "samping" yang sejajar dengan dns. Berhenti saat dns dikerjakan. */
+    private function mulai(): ServiceRequest
+    {
+        $svc = Service::where('code', 'SUB')->first();
+        $def = $svc->activeVersion->definition;
+        Package::where('code', $def['phases'][0]['stages'][0]['package'])->firstOrFail()
+            ->update(['outputs' => [['key' => 'subdomain_aktif', 'label' => 'Subdomain aktif', 'required' => false, 'official' => true]]]);
+        array_push($def['phases'][0]['stages'],
+            ['key' => 'cek', 'team' => 'SANDI', 'package' => 'sandi-tte', 'name' => 'Cek sertifikat', 'after' => ['dns']],
+            ['key' => 'akhir', 'team' => 'INFRA', 'package' => 'infra-rapat', 'name' => 'Penutup', 'after' => ['cek']],
+            ['key' => 'samping', 'team' => 'IDS', 'package' => 'ids-telaah', 'name' => 'Cabang lain', 'after' => ['ver']]);
+        $v = ServiceVersion::create(['service_id' => $svc->id, 'number' => 2, 'status' => 'published', 'definition' => $def]);
+        $svc->update(['active_version_id' => $v->id]);
+        $r = $this->submit('SUB');
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f1.ver'));
+        $this->as('infra@spbe.test');
+        $this->e->accept($this->st($r, 'dns'));
+
+        return $r;
+    }
+
+    private function selesaikan(ServiceRequest $r, string $key, string $email, array $outputs = []): void
+    {
+        $this->as($email);
+        if ($this->st($r, $key)->status === 'ready') {
+            $this->e->accept($this->st($r, $key));
+            $this->respondAll($r, $key); // formulir "saat tim mulai", bila tugasnya punya
+            $this->as($email);
+        }
+        $this->e->complete($this->st($r, $key), null, 'berhasil', null, $outputs);
+    }
+
+    private function langkah(ServiceRequest $r, string $email, string $key): array
+    {
+        $page = $this->actingAs(User::where('email', $email)->firstOrFail())->get("/permohonan/{$r->id}")->assertOk()->viewData('page')['props'];
+
+        return collect($page['stages'])->firstWhere('key', $key);
+    }
+
+    private function ditolak(callable $fn, string $kunci): void
+    {
+        try {
+            $fn();
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey($kunci, $e->errors());
+
+            return;
+        }
+        $this->fail('Seharusnya ditolak');
+    }
+
+    public function test_tulisan_diterima_untuk_hasil_wajib_dan_tidak_bocor_ke_opd(): void
+    {
+        $r = $this->submit('APP');
+        $this->finishAppPhase1($r);
+        $this->respondAll($r);
+        $this->as('verifikasi@spbe.test');
+        $this->e->verify($this->st($r, 'f2.ver'));
+        $this->as('uji.keamanan@spbe.test');
+        $this->e->accept($this->st($r, 'uji_keamanan'));
+        $s = $this->st($r, 'uji_keamanan');
+        $this->ditolak(fn () => $this->e->complete($s, null, 'berhasil', null, ['laporan' => ['text' => '   ']]), 'outputs.laporan');
+
+        $this->post("/tahap/{$s->id}/complete", ['output_texts' => ['laporan' => 'Belum tersedia, menunggu alat uji.']])->assertSessionHasNoErrors();
+        $o = StageOutput::where('request_stage_id', $s->id)->firstOrFail();
+        $this->assertSame('Belum tersedia, menunggu alat uji.', $o->text);
+        $this->assertFalse($o->official, 'Tulisan saja tidak menjadi lampiran resmi');
+
+        foreach (['uji_fungsi' => 'uji.fungsi', 'uji_integrasi' => 'uji.integrasi', 'uji_beban' => 'uji.beban'] as $key => $user) {
+            $this->selesaikan($r, $key, "{$user}@spbe.test", ['laporan' => ['link' => 'https://contoh.go.id', 'text' => 'Rahasia dapur tim.']]);
+        }
+        $this->as('verifikasi@spbe.test');
+        $this->e->consolidate($this->st($r, 'f2.kons'), 'Berita acara', null, 'https://x.go.id', null);
+        $this->as('opd.bkd@spbe.test');
+        $page = $this->get("/permohonan/{$r->id}")->assertOk();
+        $page->assertDontSee('Rahasia dapur tim.')->assertDontSee('menunggu alat uji');
+        $this->assertCount(3, collect($page->viewData('page')['props']['results'])->firstWhere('phase', 'f2')['attachments']);
+    }
+
+    public function test_dikembalikan_sebelum_mulai_lalu_kiriman_diganti(): void
+    {
+        $r = $this->mulai();
+        $this->selesaikan($r, 'dns', 'infra@spbe.test', ['subdomain_aktif' => UploadedFile::fake()->create('salah.pdf', 5)]);
+
+        $cek = $this->st($r, 'cek');
+        $this->as('sandi@spbe.test');
+        $this->assertSame('ready', $cek->status);
+        $this->post("/tahap/{$cek->id}/send-back", ['target' => 'dns', 'note' => 'Berkasnya keliru'])->assertSessionHasNoErrors();
+        $this->assertSame('review', $this->st($r, 'dns')->status);
+        $this->post("/tahap/{$this->st($r, 'dns')->id}/resolve-review", ['decision' => 'fixed', 'note' => 'x', 'output_texts' => ['subdomain_aktif' => 'y']])->assertForbidden();
+
+        $this->as('infra@spbe.test');
+        $this->post("/tahap/{$this->st($r, 'dns')->id}/resolve-review", ['decision' => 'fixed', 'note' => 'Sudah diganti',
+            'outputs' => ['subdomain_aktif' => UploadedFile::fake()->create('benar.pdf', 5)]])->assertSessionHasNoErrors();
+        $this->assertNull($this->st($r, 'cek')->notice);
+
+        $kiriman = $this->langkah($r, 'sandi@spbe.test', 'cek')['received'][0]['outputs'];
+        $this->assertSame([['benar.pdf', false], ['salah.pdf', true]], array_map(fn ($o) => [$o['file'], $o['replaced']], $kiriman), 'Yang lama tetap tersimpan');
+
+        $this->selesaikan($r, 'cek', 'sandi@spbe.test');
+        $this->selesaikan($r, 'akhir', 'infra@spbe.test');
+        $this->selesaikan($r, 'samping', 'ids@spbe.test');
+        $this->as('verifikasi@spbe.test');
+        $this->e->consolidate($this->st($r, 'f1.kons'), 'Hasil', null, 'https://x.go.id', null);
+        $result = Result::where('service_request_id', $r->id)->latest('id')->firstOrFail();
+        $this->assertSame(['benar.pdf'], StageOutput::where('result_id', $result->id)->pluck('original_name')->all(), 'Yang diganti tidak ikut hasil akhir');
+    }
+
+    public function test_kiriman_terbawa_sepanjang_jalur_bukan_cabang_lain(): void
+    {
+        $r = $this->mulai();
+        $this->selesaikan($r, 'samping', 'ids@spbe.test', ['kiriman_lain' => ['text' => 'Dari cabang lain']]);
+        $this->selesaikan($r, 'dns', 'infra@spbe.test', ['kiriman_lain' => ['text' => 'Dari dns']]);
+        $this->selesaikan($r, 'cek', 'sandi@spbe.test', ['kiriman_lain' => ['text' => 'Dari cek']]);
+
+        $this->assertSame(['cek', 'dns'], array_column($this->langkah($r, 'infra@spbe.test', 'akhir')['received'], 'key'), 'Terdekat lebih dulu, tanpa cabang lain');
+        $this->assertEqualsCanonicalizing(['cek', 'dns', 'samping'], array_column($this->langkah($r, 'verifikasi@spbe.test', 'f1.kons')['received'], 'key'));
+        $this->assertSame([], $this->langkah($r, 'opd.bkd@spbe.test', 'akhir')['received']);
+    }
+
+    public function test_dikembalikan_ke_opd_sebelum_mulai(): void
+    {
+        $r = $this->mulai();
+        $this->selesaikan($r, 'dns', 'infra@spbe.test');
+        $cek = $this->st($r, 'cek');
+        $this->as('sandi@spbe.test');
+        $this->post("/tahap/{$cek->id}/send-back", ['target' => '@opd', 'note' => 'NIP pada SK tidak terbaca'])->assertSessionHasNoErrors();
+        $this->assertSame('ready', $this->st($r, 'cek')->status, 'Belum dianggap mulai');
+
+        $this->respondAll($r, 'cek');
+        $this->assertContains('Pesan dari '.$cek->team->name.': NIP pada SK tidak terbaca', array_column($this->langkah($r, 'sandi@spbe.test', 'cek')['inputs'], 'card'));
+        $this->as('sandi@spbe.test');
+        $this->e->accept($this->st($r, 'cek'));
+    }
+
+    public function test_verifikasi_akhir_mengembalikan_ke_tim_dan_menunggu(): void
+    {
+        $r = $this->mulai();
+        foreach (['dns' => 'infra', 'cek' => 'sandi', 'akhir' => 'infra', 'samping' => 'ids'] as $key => $user) {
+            $this->selesaikan($r, $key, "{$user}@spbe.test");
+        }
+        $this->as('verifikasi@spbe.test');
+        $kirim = fn () => $this->e->consolidate($this->st($r, 'f1.kons'), 'Hasil', null, 'https://x.go.id', null);
+        $this->ditolak(fn () => $this->e->sendBack($this->st($r, 'f1.kons'), 'f1.ver', 'x'), 'target');
+        $this->e->sendBack($this->st($r, 'f1.kons'), 'cek', 'Nama pejabat keliru');
+        $this->ditolak($kirim, 'stage');
+
+        $this->as('sandi@spbe.test');
+        $this->e->resolveReview($this->st($r, 'cek'), 'fixed', 'Sudah dibetulkan', ['kiriman_lain' => ['text' => 'Nama sudah benar']]);
+        $this->as('verifikasi@spbe.test');
+        $kirim();
+        $this->assertSame('selesai', $r->fresh()->status);
+    }
+}

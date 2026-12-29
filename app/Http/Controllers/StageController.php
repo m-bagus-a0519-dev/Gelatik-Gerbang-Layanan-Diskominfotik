@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StageOutputInput;
 use App\Models\Activity;
 use App\Models\RequestItem;
 use App\Models\RequestStage;
 use App\Models\User;
 use App\Support\Access;
+use App\Support\StageActionsPresenter;
 use App\Workflow\Actions\CompleteStage;
 use App\Workflow\Actions\DecideItem;
 use App\Workflow\Actions\ResolveReview;
@@ -57,19 +59,16 @@ class StageController extends Controller
                 $this->engine->messageOpd($stage, $d['message'], (bool) ($d['needs_reply'] ?? false));
             }, 'Pesan terkirim ke OPD.'),
             'complete' => $this->run(function () use ($request, $stage) {
-                $d = $request->validate(['note' => 'nullable|string|max:4000', 'info_status' => 'nullable|in:'.implode(',', CompleteStage::INFO_STATUSES), 'info_message' => 'nullable|string|max:4000',
-                    'outputs' => 'array', 'outputs.*' => 'file|max:'.config('portal.max_upload_kb'), 'output_links' => 'array', 'output_links.*' => 'nullable|url:http,https|max:2000']);
-                // Keluaran paket (Fitur baris 36): berkas atau tautan per kunci keluaran.
-                $outputs = array_filter($request->file('outputs', []) + ($d['output_links'] ?? []));
-                $this->engine->complete($stage, $d['note'] ?? null, $d['info_status'] ?? 'berhasil', $d['info_message'] ?? null, $outputs);
+                $d = $request->validate(['note' => 'nullable|string|max:4000', 'info_status' => 'nullable|in:'.implode(',', CompleteStage::INFO_STATUSES), 'info_message' => 'nullable|string|max:4000'] + StageOutputInput::rules());
+                $this->engine->complete($stage, $d['note'] ?? null, $d['info_status'] ?? 'berhasil', $d['info_message'] ?? null, StageOutputInput::given($request));
             }, 'Langkah selesai dan diserahterimakan.'),
             'send-back' => $this->run(function () use ($request, $stage) {
                 $d = $request->validate(['target' => 'required|string', 'note' => 'required|string|max:2000']);
-                $this->engine->sendBack($stage, $d['target'], $d['note']);
-            }, 'Masalah dikirim ke langkah sebelumnya untuk ditinjau ulang.'),
+                $d['target'] === StageActionsPresenter::OPD ? $this->engine->messageOpd($stage, $d['note'], true) : $this->engine->sendBack($stage, $d['target'], $d['note']);
+            }, 'Dikembalikan. Anda diberi tahu setelah dijawab.'),
             'resolve-review' => $this->run(function () use ($request, $stage) {
-                $d = $request->validate(['decision' => 'required|in:'.implode(',', array_keys(ResolveReview::DECISIONS)), 'note' => 'required|string|max:2000']);
-                $this->engine->resolveReview($stage, $d['decision'], $d['note']);
+                $d = $request->validate(['decision' => 'required|in:'.implode(',', array_keys(ResolveReview::DECISIONS)), 'note' => 'required|string|max:2000'] + StageOutputInput::rules());
+                $this->engine->resolveReview($stage, $d['decision'], $d['note'], StageOutputInput::given($request));
             }, 'Tinjauan ulang dijawab.'),
             'dismiss-notice' => $this->run(fn () => $this->engine->dismissNotice($stage), 'Pekerjaan dilanjutkan.'),
             'reassign' => $this->run(function () use ($request, $stage) {

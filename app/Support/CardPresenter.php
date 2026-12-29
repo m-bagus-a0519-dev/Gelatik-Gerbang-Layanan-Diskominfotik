@@ -69,9 +69,6 @@ final class CardPresenter
     public static function stageInputs(RequestStage $s, ServiceRequest $r, User $u): array
     {
         $serviceCards = $r->cards->whereIn('purpose', ['service', 'followup', 'opd_stage']);
-        if ($serviceCards->isEmpty()) {
-            return [];
-        }
         $packageFields = $s->package
             ? Definition::of($r->version)->packages()->cards($s->package->code)->flatMap(fn ($c) => collect($c->components ?? [])->pluck('field'))->filter()->unique()->values()->all()
             : [];
@@ -79,6 +76,12 @@ final class CardPresenter
         foreach (ServiceCards::inputsFor($s, $serviceCards, $packageFields) as ['card' => $ci, 'component' => $comp]) {
             $out[$ci->id] ??= ['card' => $ci->title, 'status' => $ci->status, 'components' => []];
             $out[$ci->id]['components'][] = self::component($comp, $ci, $r, $u, []);
+        }
+
+        // Jawaban OPD atas permintaan langkah ini sendiri (Kembalikan ke OPD, pesan, klarifikasi).
+        foreach ($r->cards->where('request_stage_id', $s->id)->where('kind', 'request')->whereIn('purpose', ['card', 'tanya_opd'])->whereNotNull('responded_at') as $ci) {
+            $out[$ci->id] = ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                'components' => array_map(fn ($c) => self::component($c, $ci, $r, $u, []), $ci->components ?? [])];
         }
 
         return array_values($out);

@@ -14,7 +14,7 @@ class SaveDraft
 {
     public function __construct(private StageGuard $guard) {}
 
-    /** @param  array{note?: ?string, info_status?: ?string, info_message?: ?string, links?: array<string, ?string>}  $data */
+    /** @param  array{note?: ?string, info_status?: ?string, info_message?: ?string, links?: array<string, ?string>, texts?: array<string, ?string>}  $data */
     public function handle(RequestStage $s, ?string $partKey, array $data): void
     {
         DB::transaction(function () use ($s, $partKey, $data) {
@@ -22,7 +22,7 @@ class SaveDraft
             $this->guard->type($s, 'team');
             $this->guard->started($s, 'Mulai kerjakan tahap ini lebih dulu.');
             $draft = ['note' => $data['note'] ?? null, 'info_status' => $data['info_status'] ?? null, 'info_message' => $data['info_message'] ?? null,
-                'links' => array_filter($data['links'] ?? []), 'saved_by' => auth()->user()?->name, 'saved_at' => now()->toIso8601String()];
+                'links' => array_filter($data['links'] ?? []), 'texts' => array_filter($data['texts'] ?? []), 'saved_by' => auth()->user()?->name, 'saved_at' => now()->toIso8601String()];
             if ($partKey === null) {
                 if ($s->hasParts()) {
                     $this->guard->fail('stage', 'Tugas ini dibagi ke sub-tim; simpan draf pada bagiannya.');

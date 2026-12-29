@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { OutputFields } from './OutputFields';
+import { emptyOutputs, OutputFields, outputsMissing } from './OutputFields';
 import { Eye, Lock, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
@@ -18,11 +18,11 @@ const infoOptions = [
 
 export function CompleteDialog({ stage, action, onClose }: { stage: StageData; action: ActionOf<'complete'>; onClose: () => void }) {
     const d = stage.work?.draft;
-    const form = useForm({ note: d?.note ?? '', info_status: d?.info_status ?? 'berhasil', info_message: d?.info_message ?? '', outputs: {} as Record<string, File>, output_links: { ...(d?.links ?? {}) } as Record<string, string> });
-    const saveDraft = () => router.post(`/tahap/${stage.id}/draf`, { note: form.data.note, info_status: form.data.info_status, info_message: form.data.info_message, links: form.data.output_links }, { preserveScroll: true });
+    const form = useForm({ note: d?.note ?? '', info_status: d?.info_status ?? 'berhasil', info_message: d?.info_message ?? '', ...emptyOutputs(d) });
+    const saveDraft = () => router.post(`/tahap/${stage.id}/draf`, { note: form.data.note, info_status: form.data.info_status, info_message: form.data.info_message, links: form.data.output_links, texts: form.data.output_texts }, { preserveScroll: true });
     const designated = stage.work?.designated ?? [];
     const outputs = action.outputs ?? [];
-    const missing = outputs.some((o) => o.required && !form.data.outputs[o.key] && !form.data.output_links[o.key]);
+    const missing = outputsMissing(outputs, form.data);
     return (
         <FormDialog onClose={onClose} title={`Selesaikan "${stage.name}"`} description="Langkah berikutnya akan berjalan bila syaratnya terpenuhi."
             submitLabel="Tandai selesai" disabled={action.blocked || missing} processing={form.processing}
@@ -46,9 +46,7 @@ export function CompleteDialog({ stage, action, onClose }: { stage: StageData; a
                         </section>
                     )}
                     {outputs.length > 0 && (
-                        <OutputFields outputs={outputs} files={form.data.outputs} links={form.data.output_links} errors={form.errors as Record<string, string>}
-                            onFile={(k, f) => form.setData('outputs', f ? { ...form.data.outputs, [k]: f } : Object.fromEntries(Object.entries(form.data.outputs).filter(([x]) => x !== k)))}
-                            onLink={(k, v) => form.setData('output_links', { ...form.data.output_links, [k]: v })} />
+                        <OutputFields outputs={outputs} value={form.data} errors={form.errors as Record<string, string>} onChange={(patch) => form.setData({ ...form.data, ...patch })} />
                     )}
                     <section className="space-y-2 rounded-xl bg-slate-100/80 p-4 ring-1 ring-slate-300">
                         <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Lock className="size-3.5" /> Hanya untuk tim, tidak terlihat OPD</p>

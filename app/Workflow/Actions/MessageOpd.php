@@ -20,7 +20,8 @@ class MessageOpd
         return DB::transaction(function () use ($s, $message, $needsReply) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s);
+            // Boleh sebelum mulai: tim memeriksa bahan dulu, lalu meminta yang kurang. Langkahnya tetap "siap" sampai dimulai.
+            $this->guard->active($s);
 
             $ci = $needsReply
                 ? $this->cards->system($r, $s, 'pesan_balasan', ['team' => $s->team->name], ['message' => $message])

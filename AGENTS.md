@@ -98,7 +98,7 @@ di luar website (SOP, persuratan, koordinasi tim), dan sistem harus mendukungnya
 | Pemeriksaan kartu layanan dan item per fase (peringatan tidak menahan terbit) | `app/Workflow/ServiceCardValidator.php` (cermin `resources/js/lib/service-card-validate.ts`) |
 | Aturan bentuk komponen kartu (paket dan kartu layanan), isian baku, jenis berkas | `app/Workflow/ComponentRules.php`, nilai di `config/workflow.php` → `standard_fields`, `prefill_sources`, `upload_types` |
 | Paket berversi: layanan terbit membaca salinan paket saat terbit | `app/Workflow/PackageSet.php` (lewat `Definition::of($version)->packages()`); salinan diambil di `ServiceBuilderController::publish`. Jangan membaca `Card::`/`PackageItem::` langsung di mesin alur |
-| Keluaran dan masukan paket, lampiran teknis hasil resmi | `CompleteStage::storeOutputs`, model `StageOutput`, `Consolidate::attachOfficialOutputs`, tampilan `app/Support/OutputPresenter.php` |
+| Keluaran dan masukan paket, kiriman pengganti, lampiran teknis hasil resmi | `app/Workflow/StageOutputs.php` (berkas, tautan, tulisan; tulisan tidak pernah ke OPD), isian HTTP `StageOutputInput`, `Actions/SendBackForReview` dan `ResolveReview`, model `StageOutput`, `Consolidate::attachOfficialOutputs`, tampilan `app/Support/OutputPresenter.php` |
 | Penerbitan ulang hasil, tutup "tidak dilanjutkan" | `Actions/ReissueResult.php`, `Actions/CloseNotContinued.php`, `ResultController` |
 | Fase ditutup oleh tim (tanpa konsolidasi) | `Actions/CloseByTeam.php`, dipicu `app/Listeners/CloseByTeamWhenReady.php` |
 | Waktu menunggu OPD per tahap | `CardService::setStatus` (semua perubahan ke/dari `waiting_opd` lewat sini) |
@@ -152,7 +152,7 @@ di luar website (SOP, persuratan, koordinasi tim), dan sistem harus mendukungnya
 | Formulir "tanya saat tim mulai" (`stage.start_card`, kartu `purpose=followup`) | `app/Workflow/StartCards.php`, dipanggil `Actions/AcceptStage.php` |
 | Layanan bentuk lama (definisi tanpa `flow`) | `app/Workflow/Flow/LegacyFlow.php`: diubah menjadi gambar saat dilihat, dibuat draf, diimpor, atau diterbitkan. Versi terbit di basis data tidak diubah. Kunci formulir (`form.key`) dipertahankan karena dipakai bot. Yang tidak sama persis dicatat di `flow.notes` |
 | Masukan dari OPD di tahap tim (isian kartu layanan untuk tim itu) | `components/request/StageInputs.tsx` |
-| Keluaran tahap dan masukan dari tim lain, lampiran teknis hasil | `components/request/StageHandover.tsx`, `dialogs/OutputFields.tsx`, `ResultList.tsx` + `dialogs/ReissueDialog.tsx` |
+| Keluaran tahap dan masukan dari tim lain, lampiran teknis hasil | `components/request/StageHandover.tsx`, `StageMaterials.tsx` (bahan di "Tindakan Anda"), `dialogs/OutputFields.tsx`, `ResultList.tsx` + `dialogs/ReissueDialog.tsx` |
 | Uji jalan di penyusun (apa yang tampil di tiap titik, sebagai OPD atau tim) | `components/builder/testrun/` (`points.ts` = logika, `PointPanel`, `TestRunDialog`); kepala penyusun `components/builder/alur/BuilderHeader.tsx` |
 | Tabel isian berulang, isian bersyarat | `components/TableField.tsx`, `components/package/ColumnsEditor.tsx`, `lib/card-visibility.ts` (cermin `CardValueRules::visible`), `components/package/ShowIfSetting.tsx` |
 | Peringatan kombinasi kartu paket, salin kartu dari paket lain | `components/package/card-warnings.ts`, `components/package/CopyCardDialog.tsx` |

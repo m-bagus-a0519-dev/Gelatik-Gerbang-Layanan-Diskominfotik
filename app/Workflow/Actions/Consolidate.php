@@ -27,6 +27,9 @@ class Consolidate
             $r = $this->guard->lock($kons);
             $this->guard->type($kons, 'consolidation');
             $this->guard->status($kons, ['ready'], 'Konsolidasi belum siap: masih ada langkah yang berjalan.');
+            if ($kons->notice === 'menunggu_tinjauan') {
+                $this->guard->fail('stage', 'Masih menunggu jawaban tim yang Anda minta memperbaiki.');
+            }
             if (! $file && ! $link) {
                 $this->guard->fail('file', 'Unggah berkas hasil atau isi tautan.');
             }
@@ -52,7 +55,7 @@ class Consolidate
      */
     public static function attachOfficialOutputs(int $requestId, string $phaseKey, Result $result): void
     {
-        StageOutput::where('service_request_id', $requestId)->where('official', true)->whereNull('result_id')
+        StageOutput::where('service_request_id', $requestId)->where('official', true)->whereNull('result_id')->whereNull('replaced_at')
             ->whereHas('stage', fn ($q) => $q->where('phase_key', $phaseKey))->update(['result_id' => $result->id]);
     }
 }

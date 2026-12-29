@@ -7,6 +7,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Definition;
 use App\Workflow\OptionalSuggest;
+use App\Workflow\StageOutputs;
 use App\Workflow\WorkflowEngine;
 
 /**
@@ -15,6 +16,9 @@ use App\Workflow\WorkflowEngine;
  */
 class StageActionsPresenter
 {
+    /** Tujuan "Kembalikan" ke OPD pemohon, di samping kunci langkah. */
+    public const OPD = '@opd';
+
     /** Tindakan yang tersedia untuk satu tahap (dipanggil hanya bila pengguna berhak bertindak). */
     public static function for(RequestStage $s, ServiceRequest $r, $stagesByKey): array
     {
@@ -29,10 +33,16 @@ class StageActionsPresenter
             $a[] = ['type' => 'return_to_opd'];
             $a[] = ['type' => 'reject', 'has_account' => $r->user_id !== null];
         }
-        if ($s->type === 'consolidation' && $s->status === 'ready') {
+        if ($s->type === 'consolidation' && $s->status === 'ready' && $s->notice !== 'menunggu_tinjauan') {
             $def = Definition::of($r->version);
             $a[] = ['type' => 'consolidate', 'result_label' => $def->phase($s->phase_key)['result_label'] ?? 'Hasil layanan',
                 'is_last' => ! $def->nextPhase($s->phase_key), 'next' => $def->nextPhase($s->phase_key)['name'] ?? null];
+        }
+        if (in_array($s->type, ['team', 'consolidation'], true) && $active && $s->notice !== 'menunggu_tinjauan' && ($targets = self::targets($s, $r, $stagesByKey))) {
+            $a[] = ['type' => 'send_back', 'targets' => $targets];
+        }
+        if ($s->type === 'team' && $active && $s->notice === 'berkas_dikembalikan') {
+            $a[] = ['type' => 'dismiss_notice'];
         }
         if ($s->type === 'team') {
             if (in_array($s->status, ['in_progress', 'waiting_opd'], true)) {
@@ -57,20 +67,11 @@ class StageActionsPresenter
                 // Tugas yang dibagi ke sub-tim selesai lewat bagian-bagiannya, bukan tombol ini.
                 if (! $s->hasParts()) {
                     $a[] = ['type' => 'complete', 'blocked' => $openCards > 0, 'info_card' => $hasCompleteCard,
-                        'outputs' => $s->package ? $set->outputs($s->package->code) : []];
-                }
-                $targets = collect(app(WorkflowEngine::class)->ancestors($r, $s))->map(fn ($k) => $stagesByKey[$k] ?? null)->filter()
-                    ->filter(fn ($t) => in_array($t->status, ['done', 'in_progress', 'waiting_opd'], true))
-                    ->map(fn ($t) => ['key' => $t->stage_key, 'name' => $t->name, 'team' => $t->team->name])->values()->all();
-                if ($targets && $s->notice !== 'menunggu_tinjauan') {
-                    $a[] = ['type' => 'send_back', 'targets' => $targets];
-                }
-                if ($s->notice === 'berkas_dikembalikan') {
-                    $a[] = ['type' => 'dismiss_notice'];
+                        'outputs' => StageOutputs::defs($r, $s)];
                 }
             }
             if ($s->status === 'review') {
-                $a[] = ['type' => 'resolve_review'];
+                $a[] = ['type' => 'resolve_review', 'outputs' => array_map(fn ($o) => ['required' => false] + $o, StageOutputs::defs($r, $s))];
             }
         }
         if ($s->type !== 'team' && $s->status === 'review') {
@@ -78,6 +79,17 @@ class StageActionsPresenter
         }
 
         return $a;
+    }
+
+    /** Tujuan pengembalian: langkah sebelumnya di jalurnya, dan OPD pemohon untuk langkah tim. */
+    private static function targets(RequestStage $s, ServiceRequest $r, $stagesByKey): array
+    {
+        $types = $s->type === 'consolidation' ? ['team'] : ['team', 'verification'];
+        $out = collect(app(WorkflowEngine::class)->ancestors($r, $s))->map(fn ($k) => $stagesByKey[$k] ?? null)->filter()
+            ->filter(fn ($t) => in_array($t->type, $types, true) && in_array($t->status, ['done', 'in_progress', 'waiting_opd'], true))
+            ->map(fn ($t) => ['key' => $t->stage_key, 'name' => $t->name, 'team' => $t->team->name])->values()->all();
+
+        return $s->type === 'team' ? [...$out, ['key' => self::OPD, 'name' => 'OPD pemohon', 'team' => $r->opd->name]] : $out;
     }
 
     private static function hint(ServiceRequest $r, string $key): ?string

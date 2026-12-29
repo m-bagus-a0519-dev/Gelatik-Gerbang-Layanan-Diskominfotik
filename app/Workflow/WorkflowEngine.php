@@ -131,9 +131,9 @@ class WorkflowEngine
         app(Actions\SendBackForReview::class)->handle($s, $targetKey, $note);
     }
 
-    public function resolveReview(RequestStage $target, string $decision, string $note): void
+    public function resolveReview(RequestStage $target, string $decision, string $note, array $outputs = []): void
     {
-        app(Actions\ResolveReview::class)->handle($target, $decision, $note);
+        app(Actions\ResolveReview::class)->handle($target, $decision, $note, $outputs);
     }
 
     public function dismissNotice(RequestStage $s): void

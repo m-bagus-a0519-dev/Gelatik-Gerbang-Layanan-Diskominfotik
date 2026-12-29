@@ -10,6 +10,7 @@ use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Definition;
+use Illuminate\Support\Arr;
 
 /**
  * Menyusun data permohonan untuk halaman React (ringkasan untuk daftar, detail untuk halaman permohonan).
@@ -115,7 +116,8 @@ class RequestPresenter
                 // Keluaran tahap ini dan keluaran tim lain yang dibutuhkan paketnya (serah terima antartim), hanya internal.
                 'outputs' => $isOpd ? [] : OutputPresenter::ofStage($r, $s),
                 'needs' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::needs($r, $s),
-                'notes' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::notes($r, $s),
+                'received' => $isOpd || ! in_array($s->type, ['team', 'consolidation'], true) ? [] : OutputPresenter::received($r, $s),
+                'notes' => $isOpd || ! in_array($s->type, ['team', 'consolidation'], true) ? [] : OutputPresenter::notes($r, $s),
                 'opd_wait_seconds' => $s->opd_wait_seconds + ($s->waiting_since ? WorkingDays::seconds($s->waiting_since, now()) : 0),
             ];
         })->values();
@@ -160,7 +162,7 @@ class RequestPresenter
                 'download' => $res->path ? "/hasil/{$res->id}" : null,
                 'replaced' => (bool) $res->replaced_by,
                 // Lampiran teknis dari tim (keluaran bertanda lampiran resmi) yang ikut hasil ini.
-                'attachments' => $r->outputs->where('result_id', $res->id)->map(fn ($o) => ($isOpd ? ['by' => OfficerNames::forOpd($o->uploader)] : []) + OutputPresenter::row($o))->values(),
+                'attachments' => $r->outputs->where('result_id', $res->id)->map(fn ($o) => ($isOpd ? ['by' => OfficerNames::forOpd($o->uploader)] : []) + Arr::except(OutputPresenter::row($o), 'text'))->values(),
                 'can_reissue' => ! $res->replaced_by && ($u->isSuperadmin() || $u->isVerifier()),
             ])->values(),
             'activities' => $r->activities->when($isOpd, fn ($c) => $c->where('internal', false))->map(fn ($a) => [
