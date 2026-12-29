@@ -41,11 +41,11 @@ class AiGuide
             'tulis di catatan bahwa tim/tugas tim itu perlu dibuat dulu oleh tim yang bersangkutan.', '',
             '## Aturan alur (model baru: tugas tim, kebutuhan, hasil kerja, kotak OPD)', '',
             '1. Alur disusun dari **kotak OPD** ("OPD mengajukan" di awal, "OPD menerima hasil" di akhir, dan kotak OPD di tengah bila ada jeda) dan **langkah tim**. Di JSON mesin, tiap batas kotak OPD disimpan sebagai blok `phases` (`"submission"` untuk pengajuan awal, `"opd"` untuk kotak OPD di tengah dengan `opening_card`, atau `"auto"` bila langsung lanjut).',
-            '2. **Tim Verifikasi** memeriksa kelengkapan berkas di awal (bila diperlukan) dan menyusun **hasil akhir** (`result_label`) di penutupan.',
+            '2. **Tim Verifikasi** wajib di awal (memeriksa berkas) dan di akhir (menyusun **hasil akhir**, `result_label`). Keduanya ditambahkan otomatis; jangan ditulis sebagai langkah dan jangan memakai `"closing": "team"`.',
             '3. Setiap **langkah** dikerjakan satu tim/sub-tim memakai satu **tugas tim** (`package`) milik tim itu beserta **kebutuhan** dan **hasil kerja** (`outputs`) yang didefinisikan tim.',
             '4. `after` menentukan urutan langkah: `["ver"]` setelah verifikasi (bawaan), `["@start"]` bersamaan dengan verifikasi, atau daftar kunci langkah lain yang harus selesai dulu.',
             '5. Tidak boleh ada garis melingkar. Pengembalian, perbaikan, dan pembatalan sudah ditangani sistem; jangan digambar.',
-            '6. Langkah boleh `optional: true` dengan `optional_hint` (kapan dipilih). Tim Verifikasi memilihnya saat klasifikasi.',
+            '6. Jangan memakai langkah opsional (`optional`). Semua langkah dijalankan. Bila ada pekerjaan yang hanya kadang diperlukan, tulis di catatan supaya admin memutuskan, misalnya dengan layanan terpisah.',
             '7. `gap_stages` = langkah yang berjalan setelah satu bagian selesai, selama OPD menyiapkan bagian berikutnya.',
             '8. Layanan darurat (tanpa menunggu verifikasi manual): `"verification_mode": "auto"`.',
             '9. Kunci (`key`) huruf kecil, angka, garis bawah; unik di seluruh layanan.',
@@ -55,8 +55,8 @@ class AiGuide
             '13. Data mengikuti garis. `verify: true` + `verify_hint` = diperiksa Tim Verifikasi. Isian kata sandi wajib `secret: true` (jenis `text`) dengan `recipients` berisi kode tim pembaca.',
             '14. `field` = data/informasi baku (daftar di bawah). Formulir tugas tim yang semua isian wajibnya sudah dijawab di formulir kotak OPD tidak ditanyakan dua kali.',
             '15. `items` = nomor pilihan katalog yang ditawarkan ke OPD pada bagian itu.',
-            '16. Verifikasi hanya berjalan bila ada isian `verify: true` atau langkah opsional tanpa `optional_field`. `"closing": "team"` = ditutup langsung oleh tim tanpa penyusunan hasil akhir oleh Tim Verifikasi.',
-            '17. Langkah opsional bisa mengikuti isian ya/tidak: `"optional_field": "kunciFormulir.kunciIsian"`. Kotak OPD di tengah boleh punya `"wait": {"remind_days": 14, "deadline_days": 90}`.',
+            '16. Tandai `verify: true` pada setiap isian yang harus diperiksa Tim Verifikasi, minimal satu, misalnya surat permohonan.',
+            '17. Satu isian `text` yang wajib, tidak rahasia, dan tanpa `show_if` di formulir pengajuan boleh diberi `"as_title": true`; jawabannya menjadi judul permohonan. Kotak OPD di tengah boleh punya `"wait": {"remind_days": 14, "deadline_days": 90}`.',
             '18. Jenis `table` = tabel isian berulang (`columns`: `key`, `label`, `type` text/number/date; `max_rows`). `show_if: {"key": "isianLain", "value": true}` = isian tampil hanya bila isian lain bernilai itu.', '',
             '## Data dan informasi baku (`field`)', '');
         foreach (config('workflow.standard_fields') as $k => $label) {
@@ -84,7 +84,7 @@ class AiGuide
         }
 
         $w('## Setelah JSON', '',
-            'Tuliskan ringkasan alur dalam kalimat biasa dan daftar hal yang perlu dikonfirmasi ke tim (misalnya tim yang belum punya paket yang cocok).', '');
+            'Tuliskan ringkasan alur dalam kalimat biasa dan daftar hal yang perlu dikonfirmasi ke tim (misalnya tim yang belum punya tugas tim yang cocok).', '');
 
         return implode("\n", $lines);
     }
@@ -94,9 +94,8 @@ class AiGuide
     {
         $picks = $teams->flatMap(fn ($t) => $t->packages->map(fn ($p) => [$t->code, $p]))->take(2)->values();
         $stages = $picks->map(fn ($x, $i) => array_filter([
-            'key' => 'tahap_'.chr(97 + $i), 'team' => $x[0], 'package' => $x[1]->code, 'name' => $x[1]->name,
-            'after' => $i === 0 ? ['ver'] : ['tahap_a'],
-            'optional' => $i === 1 ? true : null, 'optional_hint' => $i === 1 ? 'Kapan langkah ini dipilih' : null,
+            'key' => 'langkah_'.chr(97 + $i), 'team' => $x[0], 'package' => $x[1]->code, 'name' => $x[1]->name,
+            'after' => $i === 0 ? ['ver'] : ['langkah_a'],
         ], fn ($v) => $v !== null))->all();
 
         return [
@@ -104,13 +103,13 @@ class AiGuide
             'service' => ['name' => 'Nama layanan', 'category' => 'Kategori', 'description' => 'Deskripsi untuk OPD'],
             'verification_mode' => 'manual',
             'phases' => [[
-                'key' => 'f1', 'name' => 'Nama fase', 'opened_by' => 'submission',
+                'key' => 'f1', 'name' => 'Nama bagian', 'opened_by' => 'submission',
                 'service_cards' => [['key' => 'surat', 'title' => 'Surat permohonan', 'components' => [
                     ['key' => 'surat', 'type' => 'upload', 'label' => 'Surat permohonan bertanda tangan', 'required' => true, 'field' => 'surat_permohonan', 'verify' => true, 'verify_hint' => 'Ditandatangani kepala perangkat daerah.'],
                     ['key' => 'ringkasan', 'type' => 'note', 'label' => 'Ringkasan kebutuhan', 'required' => true, 'recipients' => $picks->pluck(0)->unique()->values()->all()],
                 ]]],
                 'items' => [],
-                'result_label' => 'Nama hasil resmi', 'stages' => $stages,
+                'result_label' => 'Nama hasil akhir', 'stages' => $stages,
             ]],
         ];
     }

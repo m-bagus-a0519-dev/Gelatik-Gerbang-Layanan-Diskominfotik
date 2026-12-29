@@ -170,11 +170,12 @@ ambang "lama tidak bergerak" dari prop `stalledDays` (keduanya dari `config/work
   **keanggotaan tim** (`team_memberships`): `anggota` mengerjakan tahap dan paket unitnya (anggota Tim Verifikasi = verifikator),
   `koordinator` memantau tim + sub-timnya tanpa mengerjakan. Satu orang bisa anggota satu tim dan koordinator tim lain.
   Pakai `User::workTeamIds()` (bertindak), `teamScopeIds()` (melihat), `isVerifier()`, `isCoordinator()`; jangan memeriksa nama peran lama.
-- **Paket** diubah anggota unit pemiliknya (setara); bila koordinator menunjuk pengelola paket, hanya mereka. Admin website hanya melihat.
+- **Paket** diubah anggota unit pemiliknya (setara); bila koordinator menunjuk pengelola paket, hanya mereka. Admin website boleh mengubah atas nama tim (diaudit).
 - **Tim** (satu tingkat sub-tim) → **Paket** → **Item** (pilihan OPD, bisa dari katalog data) dan **Kartu** (interaksi dengan OPD).
 - **Kartu**: `kind` request/info; `show_when` submission/stage_start/manual/complete; komponen note/text/upload/choice/multi/date/number/url/toggle/table,
   plus tampilan saja heading/info. `show_if` = isian bersyarat (tersembunyi = tidak wajib, tidak disimpan). Komponen boleh punya `field` (isian baku), `prefill`, `accept`/`max_kb` (unggahan).
-- **Kartu layanan** (`phases[].service_cards`): milik versi layanan, disusun admin website di penyusun (tampilan Kartu layanan).
+- **Kartu layanan** (`phases[].service_cards`): milik versi layanan, disusun admin website di kotak "OPD mengajukan" (penyusun, langkah 4).
+  Satu isian boleh menjadi judul permohonan (`as_title`, `App\Workflow\TitleQuestion`).
   Tampil di formulir pengajuan (fase pertama, sebelum item) atau sebelum kartu pembuka fase. Isiannya punya `recipients` (kode tim),
   `verify` + `verify_hint` (Tim Verifikasi), `secret`. Kartu paket yang semua isian wajibnya tercakup isian baku kartu layanan tidak dimunculkan.
   Item kebutuhan per fase di `phases[].items`; tanpa kunci itu (bentuk lama) semua item ditawarkan saat pengajuan.
@@ -185,7 +186,7 @@ ambang "lama tidak bergerak" dari prop `stalledDays` (keduanya dari `config/work
 - **Tim Verifikasi wajib** di awal dan akhir layanan sebelum terbit (docs/28 R2, pengecualian yang disetujui pemilik dari larangan mengunci
   pilihan admin; `FlowRules::verification`). Darurat: `verify_always`, diperiksa bersamaan dengan tim teknis.
 - **Verifikasi fase** hanya berjalan bila perlu (`Definition::needsVerification`): ada isian `verify`, kartu `ver_cards` lama, atau tahap opsional
-  tanpa `optional_field`; fase bentuk lama selalu diperiksa. Titik resmi = konsolidasi (atau `closing: team`), titik tunggu = fase `opened_by: opd`.
+  tanpa `optional_field`; fase bentuk lama selalu diperiksa. Titik resmi = konsolidasi (`closing: team` hanya versi terbit lama), titik tunggu = fase `opened_by: opd`.
 - **Paket berversi**: mesin alur membaca kartu/item/keluaran lewat `Definition::of($version)->packages()` (salinan saat terbit).
 
 ## Resep
@@ -244,5 +245,5 @@ npm run types                      # cek TypeScript (wajib hijau)
 npm run dev / npm run build        # tampilan
 ```
 
-Setelah refaktor antarmuka, jalankan alur peramban (Playwright) untuk peran yang terdampak; lihat
+Setelah refaktor antarmuka, periksa alur di peramban untuk peran yang terdampak. Skrip lama di `tests/browser` belum mengikuti layar sekarang; lihat
 `docs/04-status-dan-rencana.md` bagian "Uji peramban".
