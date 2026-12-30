@@ -118,6 +118,28 @@ class ApiModuleTest extends WorkflowTestCase
         $this->assertSame(1, ApiCall::where('action', 'POST api/v1/pengajuan')->where('status', 403)->count());
     }
 
+    public function test_lampiran_resmi_tim_terbaca_di_hasil_dan_kiriman_internal_tidak(): void
+    {
+        $r = ServiceRequest::whereHas('service', fn ($q) => $q->where('code', 'SUB'))->firstOrFail();
+        $stage = $r->stages()->where('type', 'team')->firstOrFail();
+        $x = \App\Models\Result::create(['service_request_id' => $r->id, 'phase_key' => $stage->phase_key, 'title' => 'Hasil', 'sent_by' => 0]);
+        $buat = function (string $nama, bool $resmi) use ($r, $stage, $x) {
+            Storage::put("uji/{$nama}", 'isi');
+
+            return \App\Models\StageOutput::create(['service_request_id' => $r->id, 'request_stage_id' => $stage->id, 'output_key' => $nama, 'label' => $nama,
+                'official' => $resmi, 'path' => "uji/{$nama}", 'original_name' => $nama, 'uploaded_by' => $this->u('infra')->id, 'result_id' => $resmi ? $x->id : null]);
+        };
+        [$resmi, $internal] = [$buat('resmi.pdf', true), $buat('internal.pdf', false)];
+        $url = "/api/v1/permohonan/{$r->id}/hasil";
+
+        $hasil = collect($this->api($this->key(6))->getJson($url)->assertOk()->json('data'))->firstWhere('id', $x->id);
+        $this->assertSame([null, ['resmi.pdf']], [$hasil['berkas'], array_column($hasil['lampiran'], 'berkas')]);
+        $this->get("{$url}/{$x->id}/lampiran/{$resmi->id}")->assertOk();
+        $this->getJson("{$url}/{$x->id}/lampiran/{$internal->id}")->assertNotFound();
+        $this->getJson("{$url}/99999/lampiran/{$resmi->id}")->assertNotFound();
+        $this->api($this->key(5))->getJson("{$url}/{$x->id}/lampiran/{$resmi->id}")->assertForbidden();
+    }
+
     public function test_layanan_penuh_menjadi_permohonan_dan_kiriman_ulang_tidak_ganda(): void
     {
         $k = $this->key(3);
@@ -135,6 +157,19 @@ class ApiModuleTest extends WorkflowTestCase
         // Kunci lain dengan external_ref sama adalah kiriman lain.
         $this->send($this->key(2))->assertCreated();
         $this->assertSame(2, ServiceRequest::where('channel', 'bot')->count());
+    }
+
+    public function test_judul_boleh_kosong_bila_ada_pertanyaan_judul(): void
+    {
+        $s = Service::where('code', 'SUB')->firstOrFail();
+        $def = $s->activeVersion->definition;
+        $def['phases'][0]['service_cards'][0]['components'][] = ['key' => 'nama', 'type' => 'text', 'label' => 'Nama kegiatan', 'required' => true, 'as_title' => true];
+        $s->activeVersion->update(['definition' => $def]);
+        $k = $this->key(3);
+        $this->assertFalse($this->api($k)->getJson('/api/v1/layanan/SUB')->assertOk()->json('data.judul_wajib'));
+        $this->send($k, ['judul' => null])->assertStatus(422)->assertJsonValidationErrors('isian.s_surat.nama');
+        $this->send($k, ['judul' => null, 'isian' => ['s_surat' => ['ringkasan' => 'Jadwal bus', 'nama' => 'Terminal terpadu']]])->assertCreated();
+        $this->assertSame('Terminal terpadu', ServiceRequest::where('channel', 'bot')->latest('id')->value('title'));
     }
 
     public function test_isian_diperiksa_seperti_formulir_web(): void

@@ -11,6 +11,7 @@ import { PwaStatusBars } from '@/components/pwa/PwaStatusBars';
 import { Slot } from '@/components/Slot';
 import { Tapis } from '@/components/Tapis';
 import { Flash } from '@/layouts/Flash';
+import { matchesService } from '@/lib/service-search';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 
@@ -75,12 +76,12 @@ export default function PublicHome({
     }, [services]);
 
     const filtered = useMemo(() => {
-        const q = query.trim().toLowerCase();
+        const q = query.trim();
         return services.filter((s) => {
             const cat = s.category?.trim() || 'Lainnya';
             if (activeCat && cat !== activeCat) return false;
             if (!q) return true;
-            return [s.name, s.description ?? '', cat, s.code].some((v) => v.toLowerCase().includes(q));
+            return matchesService(q, { ...s, category: cat });
         });
     }, [services, query, activeCat]);
 
@@ -325,7 +326,7 @@ export default function PublicHome({
                     <Tapis className="pointer-events-none absolute inset-0 text-gold-400" opacity={0.13} />
                     <div className="relative mx-auto max-w-6xl px-6 py-16">
                         <h2 className="text-[32px] font-extrabold tracking-[-0.02em]">Cara kerja portal</h2>
-                        <p className="mt-1 text-sm text-brand-200">Empat tahap jelas yang dapat dipantau bersama oleh OPD dan tim teknis.</p>
+                        <p className="mt-1 text-sm text-brand-200">Empat langkah jelas yang dapat dipantau bersama oleh OPD dan tim teknis.</p>
                         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {howItWorks.map((step) => (
                                 <div key={step.n} className="rounded-2xl bg-white/8 p-5 ring-1 ring-white/12">

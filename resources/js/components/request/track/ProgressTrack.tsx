@@ -55,7 +55,9 @@ export function ProgressTrack({
 
     const size = sizeOf(model);
     const parallel = parallelCounts(model);
-    const current = model.nodes.find((n) => n.status === 'in_progress' || ACTIVE_STATUSES.includes(n.status));
+    // Semua langkah yang sedang berjalan. Titik hasil memakai nama hasilnya sebagai keterangan, jadi pelaksananya diambil dari langkahnya.
+    const current = model.nodes.filter((n) => n.kind !== 'start' && ACTIVE_STATUSES.includes(n.status))
+        .map((n) => ({ label: n.label, team: n.kind === 'kons' ? (n.stage?.team.name ?? 'Tim Verifikasi') : n.team }));
     let seq = 0;
 
     return (
@@ -64,8 +66,8 @@ export function ProgressTrack({
                 <div>
                     <h3 className="text-sm font-semibold text-slate-900">Perjalanan permohonan</h3>
                     <p className="text-xs text-slate-500">
-                        {current && !closed
-                            ? `Sekarang: ${current.label}${current.team ? ` di ${current.team}` : ''}`
+                        {current.length > 0 && !closed
+                            ? `Sekarang: ${new Intl.ListFormat('id').format(current.map((n) => `${n.label}${n.team ? ` di ${n.team}` : ''}`))}`
                             : closed
                                 ? 'Permohonan sudah ditutup'
                                 : 'Belum ada langkah yang berjalan'}
@@ -105,7 +107,7 @@ export function ProgressTrack({
                     ))}
                     {[...parallel].map(([col, n]) => (
                         <div key={col} className="absolute text-center text-[11px] font-medium text-slate-400" style={{ left: cx(col) - LABEL_W / 2, width: LABEL_W, top: TOP - 22 }}>
-                            paralel × {n}
+                            {n} bersamaan
                         </div>
                     ))}
                     <TrackEdges model={model} width={size.w} height={size.h} />

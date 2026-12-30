@@ -24,7 +24,7 @@ export function StageList({ stages, phases, definition, onDecideItems }: { stage
                         </summary>
                         {list.length === 0 ? (
                             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                                Belum dimulai. Rencana langkah: Verifikasi berkas, {planned.map((s) => s.name + (s.optional ? ' (opsional)' : '')).join(', ') || 'tanpa langkah tim'}, Konsolidasi.
+                                Belum dimulai. Rencana langkah: Verifikasi berkas, {planned.map((s) => s.name + (s.optional ? ' (opsional)' : '')).join(', ') || 'tanpa langkah tim'}, Hasil akhir.
                             </p>
                         ) : (
                             <ol className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">

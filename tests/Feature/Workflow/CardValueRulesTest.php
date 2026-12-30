@@ -60,9 +60,32 @@ class CardValueRulesTest extends TestCase
         $this->assertNotNull(CardValueRules::error($c, 'https://'.str_repeat('a', 2000).'.id'));
     }
 
+    public function test_jam_disimpan_seragam_dan_tulisan_bebas_ditolak(): void
+    {
+        $c = $this->komponen('time');
+        foreach (['09:00' => '09:00', '9.30' => '09:30', ' 23:59:00 ' => '23:59'] as $raw => $jadi) {
+            $this->assertSame($jadi, CardValueRules::normalize($c, $raw));
+            $this->assertNull(CardValueRules::error($c, $jadi));
+        }
+        foreach (['pagi jam 9', '24:00', '12:60', '9', '09:00-10:00'] as $raw) {
+            $this->assertSame('Isian harus berupa jam, misalnya 09:00.', CardValueRules::error($c, CardValueRules::normalize($c, $raw)), $raw);
+        }
+        $this->assertNull(CardValueRules::normalize($c, ['09:00']));
+    }
+
+    public function test_email_harus_alamat_yang_sah(): void
+    {
+        $c = $this->komponen('email');
+        $this->assertSame('budi@contoh.go.id', CardValueRules::normalize($c, ' budi@contoh.go.id '));
+        $this->assertNull(CardValueRules::error($c, 'budi@contoh.go.id'));
+        foreach (['budi', 'budi@', 'budi contoh.go.id', 'a@b.id, c@d.id'] as $raw) {
+            $this->assertSame('Isian harus berupa alamat email, misalnya nama@contoh.go.id.', CardValueRules::error($c, $raw), $raw);
+        }
+    }
+
     public function test_kosong_hanya_ditolak_bila_wajib(): void
     {
-        foreach (['choice', 'multi', 'date', 'number', 'url', 'text'] as $type) {
+        foreach (['choice', 'multi', 'date', 'time', 'number', 'url', 'email', 'text'] as $type) {
             $this->assertNull(CardValueRules::error($this->komponen($type, ['options' => self::OPSI]), null), $type);
             $this->assertNotNull(CardValueRules::error($this->komponen($type, ['options' => self::OPSI], wajib: true), null), $type);
         }

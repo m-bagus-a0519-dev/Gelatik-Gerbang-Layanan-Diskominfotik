@@ -38,6 +38,8 @@ export interface SharedProps {
 
 export interface RequestSummary {
     id: number; ticket_no: string | null; title: string; status: string; status_label: string;
+    /** Status untuk lencana: sama dengan status, kecuali semua langkah aktif sedang menunggu OPD. */
+    display_status?: string;
     is_emergency?: boolean; is_stalled?: boolean;
     can_inquire?: boolean; inquiry_teams?: { id: number; name: string }[];
     service: { id: number; name: string; icon: string; code: string };
@@ -59,7 +61,7 @@ export interface Paginated<T> {
 /** Nilai satu isian kartu yang dikirim OPD: teks, ya/tidak, atau daftar pilihan (jenis pilih beberapa). */
 export type CardValue = string | boolean | string[] | Record<string, string>[];
 
-export type ComponentType = 'note' | 'text' | 'upload' | 'choice' | 'multi' | 'date' | 'number' | 'url' | 'toggle' | 'table' | 'heading' | 'info';
+export type ComponentType = 'note' | 'text' | 'upload' | 'choice' | 'multi' | 'date' | 'time' | 'number' | 'url' | 'email' | 'toggle' | 'table' | 'heading' | 'info';
 /** Komponen tampilan saja (judul bagian, teks info): tidak punya nilai dan tidak diisi OPD. */
 export const DISPLAY_TYPES: ComponentType[] = ['heading', 'info'];
 export const isDisplay = (c: { type: string }) => (DISPLAY_TYPES as string[]).includes(c.type);
@@ -73,6 +75,8 @@ export interface CardComponent {
     need?: string; accept?: string[] | null; max_kb?: number | null;
     /** Khusus kartu layanan: tim penerima, tanda periksa Tim Verifikasi, rahasia. */
     recipients?: string[]; verify?: boolean; verify_hint?: string | null; secret?: boolean;
+    /** Jawabannya dipakai sebagai judul permohonan (App\Workflow\TitleQuestion). */
+    as_title?: boolean;
     /** Tabel isian berulang: kolom dan batas baris. */
     columns?: { key: string; label: string; type: 'text' | 'number' | 'date' }[]; max_rows?: number | null;
     /** Isian bersyarat: tampil bila isian lain di kartu yang sama bernilai tertentu. */
@@ -81,6 +85,8 @@ export interface CardComponent {
     initial?: string | null;
     hidden?: 'expired' | 'restricted';
     value?: unknown;
+    /** Perbaikan berkas: jawaban lama di formulir perbaikan, dan tanda di pertanyaan asli yang jawabannya sudah diganti. */
+    before?: unknown; repaired?: boolean;
 }
 
 /** Kartu layanan: milik versi layanan, disusun admin website, tampil saat pengajuan atau saat OPD membuka fase. */
@@ -90,6 +96,10 @@ export interface StageDef {
     key: string; team: string; package: string; name: string; optional?: boolean; optional_hint?: string; after?: string[];
     /** Tahap opsional yang mengikuti isian ya/tidak kartu layanan: "kunciKartu.kunciIsian". */
     optional_field?: string | null;
+    /** Disusun sejak docs/28 R0: formulir tugas "saat langkah mulai" tidak muncul sendiri lagi. */
+    asked_up_front?: boolean;
+    /** Kotak OPD di tengah alur (docs/28 R10): OPD mengisi formulirnya sendiri, tanpa tim dan tugas. */
+    type?: 'team' | 'opd'; form?: ServiceCardDef;
 }
 export interface PhaseDef {
     key: string; name: string; opened_by: 'submission' | 'opd' | 'auto';
@@ -101,6 +111,8 @@ export interface PhaseDef {
     closing?: 'verification' | 'team';
     /** Penyusun alur: kotak Tim Verifikasi ada di awal bagian ini. */
     verify?: boolean;
+    /** Layanan darurat sejak docs/28 R2: berkas tetap diperiksa, bersamaan dengan tim teknis. */
+    verify_always?: boolean;
     /** Titik tunggu: pengingat ke OPD dan batas waktu (hari). */
     wait?: { remind_days?: number; deadline_days?: number };
 }

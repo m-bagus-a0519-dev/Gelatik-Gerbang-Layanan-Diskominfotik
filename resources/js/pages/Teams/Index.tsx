@@ -115,11 +115,11 @@ function ManagersDialog({ team, onClose }: { team: T; onClose: () => void }) {
     const toggle = (id: number) => form.setData('user_ids', form.data.user_ids.includes(id) ? form.data.user_ids.filter((x) => x !== id) : [...form.data.user_ids, id]);
     return (
         <Dialog open onOpenChange={onClose} title={`Pengelola tugas tim ${team.name}`}
-            description="Bawaan: semua anggota setara mengelola tugas tim unit ini. Bila Anda menunjuk pengelola, hanya mereka yang bisa mengubah kartu, item, dan template."
+            description="Bawaan: semua anggota setara mengelola tugas tim unit ini. Bila Anda menunjuk pengelola, hanya mereka yang bisa mengubah formulir, pilihan, dan template."
             footer={<><Button variant="ghost" onClick={onClose}>Batal</Button><Button onClick={() => form.put(`/tim/${team.id}/pengelola-paket`, { onSuccess: onClose, preserveScroll: true })} disabled={form.processing}>Simpan</Button></>}>
             <div className="space-y-2">
                 {workers.map((m) => <Checkbox key={m.id} checked={form.data.user_ids.includes(m.id)} onChange={() => toggle(m.id)} label={m.name} />)}
-                <p className="pt-2 text-xs text-slate-500">{form.data.user_ids.length ? `${form.data.user_ids.length} pengelola dipilih.` : 'Tidak ada yang dipilih: semua anggota boleh mengelola paket.'}</p>
+                <p className="pt-2 text-xs text-slate-500">{form.data.user_ids.length ? `${form.data.user_ids.length} pengelola dipilih.` : 'Tidak ada yang dipilih: semua anggota boleh mengelola tugas tim.'}</p>
             </div>
         </Dialog>
     );

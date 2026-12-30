@@ -23,4 +23,5 @@ Route::middleware('kunci:6')->group(function () {
     Route::get('/permohonan/{id}/berkas/{berkas}', [ReadController::class, 'attachment'])->whereNumber(['id', 'berkas']);
     Route::get('/permohonan/{id}/hasil', [ReadController::class, 'results'])->whereNumber('id');
     Route::get('/permohonan/{id}/hasil/{hasil}', [ReadController::class, 'resultFile'])->whereNumber(['id', 'hasil']);
+    Route::get('/permohonan/{id}/hasil/{hasil}/lampiran/{lampiran}', [ReadController::class, 'resultAttachment'])->whereNumber(['id', 'hasil', 'lampiran']);
 });

@@ -42,17 +42,15 @@ class RequestExport
         $n = 0;
         foreach ($data['cards'] as $ci => $card) {
             foreach ($card['components'] as $comp) {
-                if ($comp['type'] !== 'upload' || ! ($comp['value']['url'] ?? null)) {
-                    continue;
+                // Berkas yang berlaku, dan berkas lama yang sudah diganti lewat perbaikan.
+                foreach ($comp['type'] === 'upload' ? [$comp['value']['url'] ?? null, $comp['before']['url'] ?? null] : [] as $url) {
+                    $a = $url ? $atts[(int) Str::afterLast($url, '/')] ?? null : null;
+                    if (! $a || isset($files[$url]) || ! Storage::exists($a->path)) {
+                        continue;
+                    }
+                    $files[$url] = sprintf('lampiran/%02d-%s', ++$n, self::safe($a->original_name));
+                    self::addStoredFile($zip, $a->path, $files[$url]);
                 }
-                $id = (int) Str::afterLast($comp['value']['url'], '/');
-                $a = $atts[$id] ?? null;
-                if (! $a || ! Storage::exists($a->path)) {
-                    continue;
-                }
-                $name = sprintf('lampiran/%02d-%s', ++$n, self::safe($a->original_name));
-                self::addStoredFile($zip, $a->path, $name);
-                $files["/lampiran/{$id}"] = $name;
             }
         }
         if ($r->letter_path && Storage::exists($r->letter_path)) {
@@ -67,6 +65,15 @@ class RequestExport
                 $name = sprintf('hasil/%02d-%s', ++$n, self::safe($x->original_name));
                 self::addStoredFile($zip, $x->path, $name);
                 $files["/hasil/{$x->id}"] = $name;
+            }
+        }
+
+        // Lampiran resmi tim yang sudah ikut hasil; bisa menjadi satu-satunya berkas hasil (docs/28 N3).
+        foreach ($r->outputs->where('official', true)->whereNotNull('result_id')->whereNotNull('path') as $o) {
+            if (Storage::exists($o->path)) {
+                $name = sprintf('hasil/%02d-%s', ++$n, self::safe($o->original_name));
+                self::addStoredFile($zip, $o->path, $name);
+                $files["/keluaran/{$o->id}"] = $name;
             }
         }
 

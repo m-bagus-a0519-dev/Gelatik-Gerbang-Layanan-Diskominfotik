@@ -9,6 +9,7 @@ use App\Models\CardInstance;
 use App\Models\RequestItem;
 use App\Models\RequestStage;
 use App\Models\User;
+use App\Workflow\AnswerRepair;
 use App\Workflow\CardService;
 use App\Workflow\PhaseManager;
 use App\Workflow\RequestStatusResolver;
@@ -36,14 +37,15 @@ class RespondCard
                 $this->phases->ensureOpeningAllowed($r, $ci);
             }
             $this->cards->storeResponses($ci, $values, $files, $user, true);
+            AnswerRepair::apply($ci);
             if ($ci->purpose === 'opening') {
                 foreach ($items as $it) {
                     RequestItem::create(['service_request_id' => $r->id, 'package_item_id' => $it['package_item_id'], 'stage_key' => $it['stage_key'], 'data' => $it['data'] ?? []]);
                 }
             }
             Activity::log($r, 'card_responded', $user === null || $user->role === Role::Opd
-                ? 'OPD merespons kartu "'.$ci->title.'"'.($user ? '.' : ' lewat '.($r->apiKey?->name ?? 'bot').'.')
-                : "Kartu \"{$ci->title}\" diisi oleh {$user->name} atas nama OPD.");
+                ? 'OPD mengisi formulir "'.$ci->title.'"'.($user ? '.' : ' lewat '.($r->apiKey?->name ?? 'bot').'.')
+                : "Formulir \"{$ci->title}\" diisi oleh {$user->name} atas nama OPD.");
             $stage = $ci->stage;
 
             match ($ci->purpose) {

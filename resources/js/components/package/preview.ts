@@ -18,6 +18,8 @@ export function sampleValue(c: CardComponent): unknown {
         case 'choice': return c.options?.[0] ?? '';
         case 'multi': return (c.options ?? []).slice(0, 2);
         case 'date': return '2026-12-15';
+        case 'time': return '09:00';
+        case 'email': return 'nama@contoh.go.id';
         case 'number': return c.min ?? 1;
         case 'url': return 'https://contoh.lampungprov.go.id';
         case 'toggle': return true;
@@ -34,14 +36,14 @@ export function buildPreviewCard(card: CardDef, team: { name: string; color: str
 
     return {
         id: 0,
-        title: card.title || 'Kartu baru',
+        title: card.title || 'Formulir baru',
         description: card.description,
         kind: card.kind,
         purpose: 'card',
         status: isInfo ? 'closed' : sudah ? 'responded' : 'open',
         info_status: isInfo && sudah ? 'berhasil' : null,
         message: isInfo && sudah ? 'Contoh pesan dari tim.' : null,
-        stage: { key: 'pratinjau', name: 'Nama tahap', phase: '', team: team.name, color: team.color, type: 'team' },
+        stage: { key: 'pratinjau', name: 'Nama langkah', phase: '', team: team.name, color: team.color, type: 'team' },
         components: card.components.map((c) => ({
             ...c,
             template: c.template_id ? { name: 'Template dokumen', url: '#' } : null,

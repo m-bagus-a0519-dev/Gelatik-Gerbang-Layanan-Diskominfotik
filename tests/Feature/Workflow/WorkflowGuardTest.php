@@ -88,7 +88,7 @@ class WorkflowGuardTest extends WorkflowTestCase
         $this->e->accept($this->st($r, 'uji_fungsi'));
         $this->rejects(fn () => $this->e->sendBack($this->st($r, 'uji_fungsi'), 'uji_beban', 'x'), 'uji beban bukan syarat uji fungsi');
         $this->rejects(fn () => $this->e->sendBack($this->st($r, 'uji_fungsi'), 'telaah_data', 'x'), 'tahap di fase lain');
-        $this->rejects(fn () => $this->e->sendBack($this->st($r, 'uji_beban'), 'f2.ver', 'x'), 'tahap pengirim belum dikerjakan');
+        $this->rejects(fn () => $this->e->sendBack($this->st($r, 'f2.kons'), 'uji_fungsi', 'x'), 'langkah pengirim belum mendapat giliran');
     }
 
     public function test_jawab_tinjauan_ditolak_bila_tahap_tidak_sedang_ditinjau(): void

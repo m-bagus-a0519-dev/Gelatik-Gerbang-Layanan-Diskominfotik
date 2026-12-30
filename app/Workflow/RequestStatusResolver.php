@@ -29,11 +29,14 @@ class RequestStatusResolver
         if ($phase?->status === 'waiting_opd') {
             return 'jeda';
         }
+        $def = Definition::of($r->version);
+        $emergency = ! empty($def->phase((string) $r->current_phase)['verify_always']);
         $ver = RequestStage::where('service_request_id', $r->id)->where('stage_key', Definition::verKey((string) $r->current_phase))->first();
 
         return match ($ver?->status) {
             'waiting_opd' => 'perbaikan',
-            'ready', 'in_progress', 'waiting' => 'verifikasi',
+            // Darurat: tim teknis sudah bekerja selagi berkas diperiksa.
+            'ready', 'in_progress', 'waiting' => $emergency ? 'diproses' : 'verifikasi',
             default => 'diproses',
         };
     }

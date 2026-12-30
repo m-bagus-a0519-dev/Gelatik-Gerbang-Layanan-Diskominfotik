@@ -9,8 +9,12 @@ use App\Models\ServiceRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Modules\Slots;
+use App\Workflow\DefinitionValidator;
+use App\Workflow\Flow\FlowTranslator;
+use App\Workflow\Flow\LegacyFlow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Modules\Ai\Support\AiGuide;
 use Tests\TestCase;
 
 /** Uji modul M1 (modules/Ai): isolasi saat sakelar mati, panduan dinamis saat nyala, dan batas privasi data. */
@@ -86,5 +90,16 @@ class AiModuleTest extends TestCase
         $this->actingAs($this->u('opd.bkd@spbe.test'))->get('/penyusun/panduan-ai')->assertForbidden();
         $this->actingAs($this->u('ids@spbe.test'))->get('/penyusun/panduan-ai')->assertForbidden();
         $this->actingAs($this->u('superadmin@spbe.test'))->get('/penyusun/panduan-ai')->assertOk();
+    }
+
+    /** Contoh di panduan harus lolos aturan penyusun yang berlaku (docs/28 R2, R8). */
+    public function test_contoh_panduan_bisa_diimpor_dan_tanpa_langkah_opsional(): void
+    {
+        $guide = AiGuide::markdown();
+        preg_match('/```json\n(.+?)\n```/s', $guide, $m);
+        $def = json_decode($m[1], true);
+        $this->assertStringNotContainsString('"optional"', $m[1]);
+        $flow = LegacyFlow::convert($def);
+        $this->assertSame([], DefinitionValidator::errors(FlowTranslator::run($flow)['issues']));
     }
 }

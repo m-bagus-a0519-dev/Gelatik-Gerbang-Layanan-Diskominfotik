@@ -6,21 +6,15 @@ use App\Models\Package;
 use App\Models\Team;
 
 /**
- * Aturan bentuk "kebutuhan" dan "bagian sub-tim" pada tugas tim (paket), dipakai PackageController::update.
- * Kebutuhan ditulis sebagai apa yang dibutuhkan; yang dipilih dari hasil kerja tim lain menyimpan rujukannya di `from`,
- * dan rujukan itu menjadi `inputs` yang dibaca mesin alur. Sumber per layanan dihitung dari alur (TaskUsage), bukan disimpan.
+ * Aturan bentuk tugas tim (paket), dipakai PackageController::update: dua tulisan biasa (detail permintaan dan syarat, docs/28 R0)
+ * yang dibaca orang dan tidak dicocokkan sistem, serta "bagian sub-tim". Daftar kebutuhan lama (`needs`) hanya disalin ke tulisan.
  */
 final class TeamTaskRules
 {
     public static function rules(): array
     {
         return [
-            'needs' => 'array|max:40', 'needs.*.key' => 'required|alpha_dash|max:60|distinct', 'needs.*.label' => 'required|string|max:200',
-            'needs.*.from' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9_-]+:[A-Za-z0-9_-]+$/'],
-            'needs.*.kind' => 'nullable|in:data,catalog',
-            'needs.*.catalog_source' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\CatalogOptions::SOURCES))],
-            'needs.*.when' => 'nullable|in:submission,stage_start',
-            'needs.*.legacy_item_id' => 'nullable|integer',
+            'request_detail' => 'nullable|string|max:4000', 'requirements' => 'nullable|string|max:4000',
             'parts' => 'array|max:20', 'parts.*.key' => 'required|alpha_dash|max:60|distinct', 'parts.*.name' => 'required|string|max:200',
             'parts.*.team_id' => 'required|integer', 'parts.*.outputs' => 'array', 'parts.*.outputs.*' => 'string|max:60',
         ];
@@ -28,20 +22,14 @@ final class TeamTaskRules
 
     public static function attributes(): array
     {
-        return ['needs.*.label' => 'nama kebutuhan', 'parts.*.name' => 'nama bagian', 'parts.*.team_id' => 'sub-tim pemegang'];
+        return ['request_detail' => 'detail permintaan', 'requirements' => 'syarat', 'parts.*.name' => 'nama bagian', 'parts.*.team_id' => 'sub-tim pemegang'];
     }
 
-    /** Pesan galat bila isi kebutuhan/bagian saling bertentangan; null bila sah. */
+    /** Pesan galat bila isi bagian saling bertentangan; null bila sah. */
     public static function check(Package $package, array $d): ?string
     {
         $outputs = collect($d['outputs'] ?? $package->outputs ?? []);
         $keys = $outputs->pluck('key');
-        foreach ($d['needs'] ?? [] as $n) {
-            $from = $n['from'] ?? null;
-            if ($from && ! self::refExists($from, $package)) {
-                return "Kebutuhan \"{$n['label']}\" merujuk hasil kerja yang tidak ada atau milik tugas ini sendiri.";
-            }
-        }
         $parts = $d['parts'] ?? [];
         if (! $parts) {
             return null;
@@ -89,13 +77,16 @@ final class TeamTaskRules
         })->filter()->values()->all();
     }
 
-    private static function refExists(string $ref, Package $own): bool
+    /**
+     * Tulisan dari daftar kebutuhan lama: yang dari OPD menjadi detail permintaan, yang dari tim lain menjadi syarat.
+     *
+     * @return array{request_detail: ?string, requirements: ?string}
+     */
+    public static function textsFrom(array $needs): array
     {
-        [$code, $key] = explode(':', $ref, 2);
-        if ($code === $own->code) {
-            return false;
-        }
+        $lines = fn (bool $fromTeam) => implode("\n", array_map(fn ($n) => '- '.$n['label'].($fromTeam ? ' (dari tim lain)' : ''),
+            array_filter($needs, fn ($n) => ! empty($n['from']) === $fromTeam && filled($n['label'] ?? null)))) ?: null;
 
-        return collect(Package::where('code', $code)->value('outputs') ?? [])->contains('key', $key);
+        return ['request_detail' => $lines(false), 'requirements' => $lines(true)];
     }
 }

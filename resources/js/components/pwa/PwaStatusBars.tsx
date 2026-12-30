@@ -5,7 +5,7 @@ import { useBrand } from '@/components/Brand';
 import { InstallGuideSheet, InstallPromptSheet } from '@/components/pwa/InstallFlow';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
-import { install, isIos, isStandalone, onInstallChange, type InstallOutcome } from '@/lib/install';
+import { dismissForSession, install, isDismissedForSession, isIos, isStandalone, onInstallChange, type InstallOutcome } from '@/lib/install';
 import { browserUnblockGuide, getNotificationStatus, requestNotificationPermission, type NotifStatus } from '@/lib/notifications-permission';
 import { setBadge, syncPush } from '@/lib/push';
 import { applyPwaUpdate, hasPwaUpdate, onPwaUpdate } from '@/lib/pwa';
@@ -16,14 +16,18 @@ import type { SharedProps } from '@/types';
  * - Hanya SATU peringatan tampil pada satu waktu dengan prioritas:
  *   notifikasi diblokir > aplikasi belum dipasang (HP) > notifikasi belum aktif (HP).
  * - Mengambang tanpa mendorong isi halaman; tombol tutup (×) menyembunyikan sementara
- *   dan muncul lagi saat halaman dimuat ulang bila status belum berubah.
+ *   dan muncul lagi saat halaman dimuat ulang bila status belum berubah; ajakan pasang baru muncul lagi di kunjungan berikutnya.
+ * - Ajakan pasang dan notifikasi tidak tampil di halaman yang diisi (formulir pengajuan dan permohonan).
  */
 
 let synced = false;
 
 export function PwaStatusBars({ authenticated, signingIn = false }: { authenticated: boolean; signingIn?: boolean }) {
     const brand = useBrand();
-    const unread = usePage<SharedProps>().props.notifications?.unread ?? 0;
+    const { props, url } = usePage<SharedProps>();
+    const unread = props.notifications?.unread ?? 0;
+    // Halaman yang diisi: pita bawah di HP menutupi tombol Lanjut dan Kirim.
+    const onForm = /\/ajukan|^\/permohonan\/\d+/.test(url);
     const [offline, setOffline] = useState(() => (typeof navigator !== 'undefined' ? !navigator.onLine : false));
     const [updateReady, setUpdateReady] = useState(() => hasPwaUpdate());
     const [installed, setInstalled] = useState(() => isStandalone());
@@ -31,6 +35,8 @@ export function PwaStatusBars({ authenticated, signingIn = false }: { authentica
 
     // State per muatan halaman (bukan sessionStorage): bisa di-close, lalu muncul lagi saat reload bila belum beres.
     const [closed, setClosed] = useState(false);
+    // Ajakan pasang yang ditutup baru muncul lagi di kunjungan berikutnya (docs/14 §1).
+    const [installClosed, setInstallClosed] = useState(() => isDismissedForSession('pwaBannerDismissed'));
 
     const [installGuide, setInstallGuide] = useState<Exclude<InstallOutcome, 'prompted'> | null>(null);
     const [unblockOpen, setUnblockOpen] = useState(false);
@@ -83,8 +89,8 @@ export function PwaStatusBars({ authenticated, signingIn = false }: { authentica
     const guide = browserUnblockGuide();
 
     const showBlocked = authenticated && !closed && notifStatus === 'denied';
-    const showInstall = authenticated && !closed && !showBlocked && !installed;
-    const showNotifDefault = authenticated && !closed && !showBlocked && !showInstall && notifStatus === 'default';
+    const showInstall = authenticated && !onForm && !installClosed && !showBlocked && !installed;
+    const showNotifDefault = authenticated && !closed && !onForm && !showBlocked && installed && notifStatus === 'default';
 
     return (
         <>
@@ -158,7 +164,7 @@ export function PwaStatusBars({ authenticated, signingIn = false }: { authentica
                     <button
                         type="button"
                         aria-label="Tutup peringatan pasang"
-                        onClick={() => setClosed(true)}
+                        onClick={() => { dismissForSession('pwaBannerDismissed'); setInstallClosed(true); }}
                         className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                     >
                         <X className="size-3.5" />
@@ -194,7 +200,7 @@ export function PwaStatusBars({ authenticated, signingIn = false }: { authentica
                 </div>
             )}
 
-            <InstallPromptSheet paused={signingIn} />
+            <InstallPromptSheet paused={signingIn || onForm} />
             <InstallGuideSheet outcome={installGuide} onClose={() => setInstallGuide(null)} />
 
             <BottomSheet

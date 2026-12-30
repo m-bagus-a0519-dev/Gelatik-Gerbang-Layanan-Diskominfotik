@@ -6,6 +6,7 @@ use App\Events\Workflow\CardShown;
 use App\Models\Activity;
 use App\Models\RequestStage;
 use App\Workflow\CardService;
+use App\Workflow\Handover;
 use App\Workflow\StageGuard;
 use App\Workflow\StageOutputs;
 use App\Workflow\StageParts;
@@ -21,14 +22,14 @@ class CompleteStage
 {
     public const INFO_STATUSES = ['berhasil', 'perubahan', 'masalah'];
 
-    public function __construct(private StageGuard $guard, private CardService $cards, private StageScheduler $scheduler, private StageOutputs $outputs) {}
+    public function __construct(private StageGuard $guard, private CardService $cards, private StageScheduler $scheduler, private StageOutputs $outputs, private Handover $handover) {}
 
     public function handle(RequestStage $s, ?string $note, string $infoStatus, ?string $infoMessage, array $outputs = [], bool $viaParts = false): void
     {
         DB::transaction(function () use ($s, $note, $infoStatus, $infoMessage, $outputs, $viaParts) {
             $r = $this->guard->lock($s);
             $this->guard->type($s, 'team');
-            $this->guard->started($s, 'Tahap belum dikerjakan.');
+            $this->guard->started($s, 'Langkah ini belum dikerjakan.');
             if (! $viaParts && $s->hasParts()) {
                 $this->guard->fail('stage', 'Tugas ini dibagi ke sub-tim. Selesaikan bagian-bagiannya; tugas selesai otomatis bila semua bagian selesai.');
             }
@@ -38,6 +39,9 @@ class CompleteStage
             }
 
             $this->outputs->store($r, $s, $outputs);
+            if (! $viaParts) {
+                $this->handover->ensureSent($r, $s, $note);
+            }
             $s->update(['status' => 'done', 'completed_at' => now(), 'handover_note' => $note, 'notice' => null, 'draft' => null]);
             foreach ($this->cards->packageCards($s, 'complete') as $card) {
                 $ci = $this->cards->instantiate($r, $s, $card, ['info_status' => $infoStatus, 'message' => $infoMessage]);

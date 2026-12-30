@@ -15,8 +15,10 @@ export interface OutputDef { key: string; label: string; required?: boolean; off
 /** Ringkasan paket untuk penyusun: item dan kartu (beserta komponen) untuk kartu layanan dan penawaran item. */
 export interface PackageInfo {
     id?: number; code: string; name: string; description?: string | null; items: number;
-    item_list: { id: number; name: string; description?: string | null }[];
+    item_list: { id: number; name: string; description?: string | null; /** Isian yang dijawab OPD bila memilih item ini. */ asks?: string[] }[];
     outputs: OutputDef[]; inputs: string[]; version: number;
+    /** Tulisan tim: yang perlu diketahui dari OPD, dan yang harus ada sebelum dikerjakan (docs/28 R0). */
+    request_detail?: string | null; request_mark?: string | null; /** Formulir tugas yang sudah menanyakan semua permintaannya sendiri. */ asked_by?: string | null; requirements?: string | null;
     cards: { id: number; title: string; description?: string | null; kind: string; show_when: string; components: CardComponent[] }[];
 }
 
@@ -110,7 +112,8 @@ export const flowFeature = (key: string) => flowFeatures.includes(key);
 
 /** Apakah fase diperiksa Tim Verifikasi (cermin Definition::needsVerification). */
 export function needsVerification(def: Definition, phase: PhaseDef): boolean {
-    if (def.verification_mode === 'auto') return false;
+    if (phase.verify_always) return true;
+    if (def.verification_mode === 'auto' || phase.verify === false) return false;
     if (phase.verify || phase.service_cards === undefined || (phase.ver_cards ?? []).length) return true;
     if (phase.service_cards.some((c) => c.components.some((x) => x.verify))) return true;
     return phase.stages.some((s) => s.optional && (!s.optional_field || !flowFeature('opsional_ikut_isian')));

@@ -39,6 +39,8 @@ export default function RequestShow(p: RequestDetail) {
     const [dialog, setDialog] = useState<'cancel' | 'inquire' | 'close_wait' | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const toItems = () => { setOpen('item'); requestAnimationFrame(() => document.getElementById('bagian-item')?.scrollIntoView({ behavior: 'smooth' })); };
+    const resultsFirst = isOpd && openCards.some((c) => c.purpose === 'opening');
+    const results = p.results.length > 0 && <div className="mb-4"><ResultList results={p.results} /></div>;
     const openInquiries = p.inquiries.filter((q) => !q.answer);
     const toInquiries = () => { setOpen('pimpinan'); requestAnimationFrame(() => document.getElementById('bagian-pimpinan')?.scrollIntoView({ behavior: 'smooth' })); };
 
@@ -65,7 +67,8 @@ export default function RequestShow(p: RequestDetail) {
         { key: 'riwayat', label: 'Riwayat lengkap', body: <Timeline activities={p.activities} /> },
         { key: 'kartu', label: 'Semua formulir dengan OPD', count: otherCards.length, body: otherCards.length ? <div className="space-y-4">{otherCards.map((c) => <CardBlock key={c.id} card={c} />)}</div> : <EmptyState title="Belum ada formulir">Formulir dari tim akan muncul di sini.</EmptyState> },
         ...(p.items.length ? [{ key: 'item', label: 'Pilihan katalog yang diminta', count: p.items.length, body: <ItemList items={p.items} stages={p.stages} /> }] : []),
-        { key: 'peta', label: 'Peta alur lengkap', body: <FlowTab definition={p.definition} layout={p.layout} stages={p.stages} /> },
+        // Peta dipasang saat dibuka: ukurannya tidak bisa dihitung selama bagiannya terlipat.
+        { key: 'peta', label: 'Peta alur lengkap', body: open === 'peta' && <FlowTab definition={p.definition} layout={p.layout} stages={p.stages} /> },
         ...(!isOpd ? [{ key: 'pimpinan', label: 'Pertanyaan pimpinan', count: p.inquiries.length, body: <InquiryList inquiries={p.inquiries} /> }] : []),
     ];
 
@@ -79,7 +82,7 @@ export default function RequestShow(p: RequestDetail) {
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                             <span className="font-semibold tabular-nums text-slate-700">{r.ticket_no}</span>
-                            <RequestStatusBadge status={r.status} />
+                            <RequestStatusBadge status={r.display_status ?? r.status} />
                             {r.verification_mode === 'auto' && <Badge tone="red">Layanan darurat</Badge>}
                             {r.letter && <Badge tone="sky">{r.letter.source === 'bot' ? 'Lewat bot' : 'Dari surat resmi'}</Badge>}
                         </div>
@@ -119,12 +122,14 @@ export default function RequestShow(p: RequestDetail) {
                     <Button variant="secondary" onClick={toInquiries}>Jawab</Button>
                 </div>
             )}
+            {/* Hasil bagian sebelumnya dibaca dulu sebelum OPD memutuskan melanjutkan. */}
+            {resultsFirst && results}
             {isOpd && openCards.length > 0 && (
                 <div className="mb-4 space-y-3">
                     <div className="flex items-center gap-2 text-sm font-semibold text-amber-700">
                         <AlertTriangle className="size-4" /> Perlu Anda isi: {openCards.length} formulir
                     </div>
-                    {openCards.map((c) => <CardBlock key={c.id} card={c} highlight />)}
+                    {openCards.map((c) => <CardBlock key={c.id} card={c} highlight openCount={openCards.length} />)}
                 </div>
             )}
             {!isOpd && openCards.length > 0 && (
@@ -134,7 +139,7 @@ export default function RequestShow(p: RequestDetail) {
                     </summary>
                     <div className="space-y-3 p-3 pt-0">
                         {r.letter && <p className="px-2 text-sm text-amber-900">Pemohon tidak punya akun. Minta datanya ke {r.letter.contact_name}{(r.letter.contact_phone || r.letter.contact_email) && ` (${[r.letter.contact_phone, r.letter.contact_email].filter(Boolean).join(', ')})`}, lalu isi di sini.</p>}
-                        {openCards.map((c) => <CardBlock key={c.id} card={c} highlight />)}
+                        {openCards.map((c) => <CardBlock key={c.id} card={c} highlight openCount={openCards.length} />)}
                     </div>
                 </details>
             )}
@@ -156,7 +161,10 @@ export default function RequestShow(p: RequestDetail) {
                     )}
                 </div>
             )}
-            {p.results.length > 0 && <div className="mb-4"><ResultList results={p.results} /></div>}
+            {!resultsFirst && results}
+
+            {/* Tautan pemohon disalin tepat sesudah mengajukan, jadi tidak ditaruh di dasar halaman. */}
+            {r.letter && <div className="mb-4"><LetterCard id={r.id} letter={r.letter} /></div>}
 
             <ProgressTrack definition={p.definition} stages={p.stages} closed={['selesai', 'ditolak', 'dibatalkan'].includes(r.status)} extra={extra} teamNames={p.teamNames} />
 
@@ -174,7 +182,6 @@ export default function RequestShow(p: RequestDetail) {
                 </div>
                 <aside className="space-y-5">
                     <SummaryCard r={r} />
-                    {r.letter && <LetterCard id={r.id} letter={r.letter} />}
                     {isOpd && <TeamProgress stages={p.stages} />}
                     <Slot name="request.detail.aside" />
                 </aside>

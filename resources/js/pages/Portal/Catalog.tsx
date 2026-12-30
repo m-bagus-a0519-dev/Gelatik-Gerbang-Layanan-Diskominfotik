@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronRight, Clock, Columns2, LayoutGrid, Search, Siren, X, Zap } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { matchesService } from '@/lib/service-search';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,6 +24,7 @@ interface Svc {
     icon: string;
     category: string;
     description: string;
+    keywords?: string | null;
     estimate_label?: string | null;
     is_fast?: boolean;
     featured?: boolean;
@@ -44,7 +46,7 @@ function readView(): 'split' | 'grid' {
 function estimateOf(s: Svc): string {
     if (s.emergency) return 'Segera';
     if (s.estimate_label) return s.estimate_label;
-    return s.phases.length > 1 ? 'Bertahap' : '1 bagian';
+    return `${s.phases.length} bagian`;
 }
 
 export default function Catalog({ services }: { services: Svc[] }) {
@@ -63,11 +65,11 @@ export default function Catalog({ services }: { services: Svc[] }) {
     const emergencySvc = useMemo(() => services.find((s) => s.emergency) ?? null, [services]);
 
     const list = useMemo(() => {
-        const term = q.trim().toLowerCase();
+        const term = q.trim();
         return services.filter(
             (s) =>
                 (!cat || s.category === cat) &&
-                (!term || `${s.name} ${s.description} ${s.category} ${s.code}`.toLowerCase().includes(term)),
+                (!term || matchesService(term, s)),
         );
     }, [services, cat, q]);
 
@@ -125,14 +127,14 @@ export default function Catalog({ services }: { services: Svc[] }) {
                                 onClick={() => switchView('split')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'split' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <Columns2 className="size-3.5" /> Split-View
+                                <Columns2 className="size-3.5" /> Daftar dan rincian
                             </button>
                             <button
                                 type="button"
                                 onClick={() => switchView('grid')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'grid' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <LayoutGrid className="size-3.5" /> Grid
+                                <LayoutGrid className="size-3.5" /> Kotak
                             </button>
                         </div>
                     }

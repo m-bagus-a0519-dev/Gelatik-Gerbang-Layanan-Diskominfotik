@@ -9,7 +9,7 @@ import type { CardDef } from './types';
 export interface OtherCard { id: number; title: string; description?: string | null; kind: 'request' | 'info'; show_when: string; package: string; team: string; components: CardComponent[] }
 
 /**
- * Salin kartu dari paket tim lain (temuan F-11) sebagai titik awal. Template milik tim di luar keluarga tim ini
+ * Salin formulir dari paket tim lain (temuan F-11) sebagai titik awal. Template milik tim di luar keluarga tim ini
  * dilepas karena tidak bisa dipakai; kartu salinan berdiri sendiri (perubahan kartu asal tidak ikut).
  */
 export function CopyCardDialog({ cards, templateIds, onCopy, onClose }: {
@@ -27,9 +27,9 @@ export function CopyCardDialog({ cards, templateIds, onCopy, onClose }: {
         });
     };
     return (
-        <FormDialog onClose={onClose} title="Salin kartu dari paket lain" icon={<Copy />} submitLabel="Salin kartu" disabled={!pick} onSubmit={copy}
-            description="Kartu disalin ke paket ini dan bisa diubah. Template milik tim lain dilepas.">
-            <Input placeholder="Cari judul kartu, paket, atau tim" value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
+        <FormDialog onClose={onClose} title="Salin formulir dari tugas lain" icon={<Copy />} submitLabel="Salin formulir" disabled={!pick} onSubmit={copy}
+            description="Formulir disalin ke tugas ini dan bisa diubah. Template milik tim lain dilepas.">
+            <Input placeholder="Cari judul formulir, tugas, atau tim" value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
             <div className="max-h-80 space-y-1.5 overflow-y-auto scrollbar-thin">
                 {list.map((c) => (
                     <button key={c.id} type="button" onClick={() => setPick(c.id)}
@@ -38,7 +38,7 @@ export function CopyCardDialog({ cards, templateIds, onCopy, onClose }: {
                         <p className="text-xs text-slate-500">{c.package} — {c.team} · {c.kind === 'info' ? 'Informasi' : 'Permintaan'}, {showWhenLabel[c.show_when]} · {c.components.length} komponen</p>
                     </button>
                 ))}
-                {!list.length && <p className="text-sm text-slate-500">Tidak ada kartu yang cocok.</p>}
+                {!list.length && <p className="text-sm text-slate-500">Tidak ada formulir yang cocok.</p>}
             </div>
         </FormDialog>
     );

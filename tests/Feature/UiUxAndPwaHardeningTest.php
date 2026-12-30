@@ -128,4 +128,22 @@ class UiUxAndPwaHardeningTest extends TestCase
         $this->assertNotContains('/layanan', $urls);
         $this->assertContains('/permohonan', $urls);
     }
+
+    /** Uji 30 Des, G5: layanan darurat paling atas di beranda tim. */
+    public function test_layanan_darurat_paling_atas_di_beranda_tim(): void
+    {
+        $worker = User::where('email', 'verifikasi@spbe.test')->firstOrFail();
+        $antrean = collect(MemberDashboard::for($worker)['queue']);
+        $biasa = $antrean->firstWhere('emergency', false);
+        $this->assertNotNull($biasa);
+        $r = ServiceRequest::findOrFail($antrean->last()['request']['id']);
+        $v = $r->version->replicate()->fill(['number' => 99, 'definition' => ['verification_mode' => 'auto'] + $r->version->definition]);
+        $v->save();
+        $r->update(['service_version_id' => $v->id]);
+
+        $data = MemberDashboard::for($worker);
+        $this->assertSame($r->id, $data['queue'][0]['request']['id']);
+        $this->assertTrue($data['queue'][0]['emergency']);
+        $this->assertStringContainsString('Darurat', $data['nextTask']['kind'] === 'stage' ? $data['nextTask']['tag'] : 'Darurat');
+    }
 }

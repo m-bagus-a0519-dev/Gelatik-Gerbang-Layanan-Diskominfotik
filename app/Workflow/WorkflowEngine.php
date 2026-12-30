@@ -51,9 +51,9 @@ class WorkflowEngine
         app(Actions\VerifyStage::class)->handle($ver, $selected, $note);
     }
 
-    public function returnToOpd(RequestStage $ver, string $note, bool $requireFile = false): void
+    public function returnToOpd(RequestStage $ver, string $note, bool $requireFile = false, array $fields = []): void
     {
-        app(Actions\ReturnToOpd::class)->handle($ver, $note, $requireFile);
+        app(Actions\ReturnToOpd::class)->handle($ver, $note, $requireFile, $fields);
     }
 
     public function reject(RequestStage $ver, string $reason, bool $invalidIdentity = false): void
@@ -82,9 +82,9 @@ class WorkflowEngine
         return app(Actions\ShowCard::class)->handle($s, $cardId, $message);
     }
 
-    public function messageOpd(RequestStage $s, string $message, bool $needsReply): CardInstance
+    public function messageOpd(RequestStage $s, string $message, bool $needsReply, array $fields = []): CardInstance
     {
-        return app(Actions\MessageOpd::class)->handle($s, $message, $needsReply);
+        return app(Actions\MessageOpd::class)->handle($s, $message, $needsReply, $fields);
     }
 
     public function decideItem(RequestItem $item, RequestStage $s, string $decision, ?string $note): void
@@ -126,14 +126,14 @@ class WorkflowEngine
         app(Actions\SaveDraft::class)->handle($s, $partKey, $data);
     }
 
-    public function sendBack(RequestStage $s, string $targetKey, string $note): void
+    public function sendBack(RequestStage $s, string $targetKey, string $note, array $fields = []): void
     {
-        app(Actions\SendBackForReview::class)->handle($s, $targetKey, $note);
+        app(Actions\SendBackForReview::class)->handle($s, $targetKey, $note, $fields);
     }
 
-    public function resolveReview(RequestStage $target, string $decision, string $note): void
+    public function resolveReview(RequestStage $target, string $decision, string $note, array $outputs = []): void
     {
-        app(Actions\ResolveReview::class)->handle($target, $decision, $note);
+        app(Actions\ResolveReview::class)->handle($target, $decision, $note, $outputs);
     }
 
     public function dismissNotice(RequestStage $s): void

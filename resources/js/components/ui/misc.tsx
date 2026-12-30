@@ -75,7 +75,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
                     ))}
                 </select>
             )}
-            <div role="tablist" className={cn('gap-1 overflow-x-auto border-b border-slate-200 scrollbar-thin', compact ? 'hidden sm:flex' : 'flex')}>
+            <div role="tablist" className={cn('gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 scrollbar-thin', compact ? 'hidden sm:flex' : 'flex')}>
                 {items.map((it) => (
                     <button
                         key={it.value}

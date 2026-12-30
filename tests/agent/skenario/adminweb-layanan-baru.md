@@ -4,8 +4,8 @@
 Tiara, admin website Bidang Tata Kelola SPBE. Paham proses bisnis, bukan programmer. Ia diberi SOP singkat:
 
 > **Layanan sertifikat elektronik untuk aplikasi OPD.** OPD mengajukan dengan surat permohonan. Tim Verifikasi memeriksa
-> berkas. Setelah itu Tim Persandian menerbitkan sertifikat elektronik. Bila aplikasi belum punya subdomain resmi, Sub Tim
-> Infrastruktur dan Deployment membuatkan subdomain lebih dulu. Hasil akhir: surat keterangan sertifikat terbit.
+> berkas. Setelah itu Sub Tim Infrastruktur dan Deployment menyiapkan subdomain resmi, lalu Tim Persandian menerbitkan
+> sertifikat elektronik. Hasil akhir: surat keterangan sertifikat terbit.
 
 ## Akun
 `adminweb@spbe.test` / `password`
@@ -20,10 +20,10 @@ dalam hal ini agen sendiri yang berperan sebagai "AI" yang mengolah panduan, lal
 - Jangan mengubah layanan lain yang sudah terbit.
 
 ## Kriteria berhasil (diperiksa setelah sesi)
-- Ada layanan baru yang terbit, tampil di katalog OPD, dengan tahap Persandian dan tahap subdomain yang opsional.
+- Ada layanan baru yang terbit, tampil di katalog OPD, dengan langkah subdomain lalu langkah Persandian, serta Tim Verifikasi di awal dan akhir.
 - Daftar pemeriksaan sebelum terbit kosong.
 
 ## Perhatikan
-- Apakah persona paham pola awal (A–D) dan bedanya mode kolom dengan editor diagram?
+- Apakah persona paham lima langkah penyusun, terutama menyambung kotak dan memasang pertanyaan OPD?
 - Apakah daftar masalah sebelum terbit membantu memperbaiki, atau malah membingungkan?
 - Bila memakai panduan AI: apakah langkah unduh → olah → impor jelas, dan apakah impornya langsung berhasil?

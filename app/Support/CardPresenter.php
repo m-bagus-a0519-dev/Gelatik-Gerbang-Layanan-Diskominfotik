@@ -3,10 +3,12 @@
 namespace App\Support;
 
 use App\Enums\Role;
+use App\Models\Attachment;
 use App\Models\CardInstance;
 use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Workflow\AnswerRepair;
 use App\Workflow\ComponentRules;
 use App\Workflow\Definition;
 use App\Workflow\ServiceCards;
@@ -51,13 +53,20 @@ final class CardPresenter
         if (ComponentRules::isDisplay($comp)) {
             return $out;
         }
+        if (! empty($comp['replaces'])) {
+            $out['before'] = self::before($comp, $r);
+            if ($filling && $comp['type'] !== 'upload') {
+                $out['initial'] = $out['before']; // OPD cukup membetulkan jawaban lamanya
+            }
+        } elseif (AnswerRepair::repaired($r, $c, $comp['key'])) {
+            $out['repaired'] = true;
+        }
         // Yang sedang mengisi kartu terbuka perlu isiannya; setelah terkirim, aturan rahasia berlaku lagi.
         if (! $filling && ! empty($comp['secret']) && ! ServiceCards::canSeeSecret($u, $comp, $r)) {
             return $out + ['hidden' => ServiceCards::secretExpired($comp, $r) ? 'expired' : 'restricted'];
         }
         if ($comp['type'] === 'upload') {
-            $a = $c->attachments->firstWhere('component_key', $comp['key']);
-            $out['value'] = $a ? ['name' => $a->original_name, 'url' => "/lampiran/{$a->id}", 'size' => $a->size] : null;
+            $out['value'] = self::fileValue($c->file($comp['key']));
         } else {
             $out['value'] = $c->responses[$comp['key']] ?? null;
         }
@@ -65,13 +74,32 @@ final class CardPresenter
         return $out;
     }
 
+    /** Jawaban sebelum diperbaiki, di formulir perbaikan. Jawaban lama isian rahasia tidak pernah disimpan. */
+    private static function before(array $comp, ServiceRequest $r): mixed
+    {
+        $old = $comp['before'] ?? null;
+
+        return $comp['type'] === 'upload' ? self::fileValue(isset($old['attachment_id']) ? $r->attachments->firstWhere('id', $old['attachment_id']) : null) : $old;
+    }
+
+    private static function fileValue(?Attachment $a): ?array
+    {
+        return $a ? ['name' => $a->original_name, 'url' => "/lampiran/{$a->id}", 'size' => $a->size] : null;
+    }
+
+    /** Jawaban OPD yang diperiksa Tim Verifikasi di bagian itu: formulir layanan, formulir pembuka, dan perbaikan berkas (docs/28 B4). */
+    public static function verificationInputs(RequestStage $s, ServiceRequest $r, User $u): array
+    {
+        return $r->cards->where('request_stage_id', $s->id)->where('kind', 'request')->whereIn('purpose', ['service', 'opening', 'perbaikan'])->whereNotNull('responded_at')
+            ->map(fn ($ci) => ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                'components' => collect($ci->components ?? [])->reject(fn ($c) => ComponentRules::isDisplay($c) || self::replacing($c, $ci))->map(fn ($c) => self::component($c, $ci, $r, $u, []))->values()->all()])
+            ->filter(fn ($g) => $g['components'])->values()->all();
+    }
+
     /** Isian kartu layanan untuk tahap tim (penerima atau isian baku paketnya), dikelompokkan per kartu. */
     public static function stageInputs(RequestStage $s, ServiceRequest $r, User $u): array
     {
         $serviceCards = $r->cards->whereIn('purpose', ['service', 'followup', 'opd_stage']);
-        if ($serviceCards->isEmpty()) {
-            return [];
-        }
         $packageFields = $s->package
             ? Definition::of($r->version)->packages()->cards($s->package->code)->flatMap(fn ($c) => collect($c->components ?? [])->pluck('field'))->filter()->unique()->values()->all()
             : [];
@@ -81,6 +109,29 @@ final class CardPresenter
             $out[$ci->id]['components'][] = self::component($comp, $ci, $r, $u, []);
         }
 
+        // Perbaikan berkas yang tidak menunjuk pertanyaan tertentu tetap harus sampai ke tim (uji 29 Des, F1).
+        foreach ($r->cards->where('purpose', 'perbaikan')->whereNotNull('responded_at') as $ci) {
+            if ($comps = array_values(array_filter($ci->components ?? [], fn ($c) => ! self::replacing($c, $ci)))) {
+                $out[$ci->id] = ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                    'components' => array_map(fn ($c) => self::component($c, $ci, $r, $u, []), $comps)];
+            }
+        }
+
+        // Jawaban OPD atas permintaan langkah ini sendiri dan langkah sebelumnya (Kembalikan ke OPD, pesan, klarifikasi, formulir tugas).
+        foreach ($r->cards->whereIn('request_stage_id', [$s->id, ...OutputPresenter::upstream($r, $s)->pluck('id')])->where('kind', 'request')->whereIn('purpose', ['card', 'tanya_opd'])->whereNotNull('responded_at') as $ci) {
+            if ($comps = array_values(array_filter($ci->components ?? [], fn ($c) => ! self::replacing($c, $ci)))) {
+                $out[$ci->id] = ['card' => $ci->message ? "{$ci->title}: {$ci->message}" : $ci->title, 'status' => $ci->status,
+                    'components' => array_map(fn ($c) => self::component($c, $ci, $r, $u, []), $comps)];
+            }
+        }
+
         return array_values($out);
+    }
+
+    /** Isian perbaikan yang tidak perlu diulang: sudah menempati pertanyaan aslinya, atau penjelasan opsional yang kosong. */
+    private static function replacing(array $comp, CardInstance $ci): bool
+    {
+        return ! empty($comp['replaces'])
+            || (($ci->purpose === 'perbaikan' || collect($ci->components)->contains(fn ($c) => ! empty($c['replaces']))) && empty($comp['required']) && blank($ci->responses[$comp['key']] ?? null));
     }
 }

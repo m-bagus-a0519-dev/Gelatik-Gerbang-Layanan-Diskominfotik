@@ -5,7 +5,7 @@ import { Button, type ButtonProps } from './button';
 export interface MenuItem { label: ReactNode; hint?: string; icon?: ReactNode; onSelect: () => void; danger?: boolean }
 
 /** Tombol dengan daftar pilihan (menu tarik-turun ringan). Menu tertutup saat memilih, klik di luar, atau Escape. */
-export function MenuButton({ label, icon, items, variant = 'secondary' }: { label: ReactNode; icon?: ReactNode; items: MenuItem[]; variant?: ButtonProps['variant'] }) {
+export function MenuButton({ label, icon, items, variant = 'secondary', size = 'sm' }: { label: ReactNode; icon?: ReactNode; items: MenuItem[]; variant?: ButtonProps['variant']; size?: ButtonProps['size'] }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -20,7 +20,7 @@ export function MenuButton({ label, icon, items, variant = 'secondary' }: { labe
     if (!items.length) return null;
     return (
         <div ref={ref} className="relative">
-            <Button size="sm" variant={variant} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{icon}{label}<ChevronDown className="size-3.5" /></Button>
+            <Button size={size} variant={variant} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{icon}{label}<ChevronDown className="size-3.5" /></Button>
             {open && (
                 <div role="menu" className="absolute left-0 z-30 mt-1 w-72 overflow-hidden rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200">
                     {items.map((it, i) => (

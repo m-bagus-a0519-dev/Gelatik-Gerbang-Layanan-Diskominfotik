@@ -8,6 +8,7 @@ use App\Models\ServiceRequest;
 use App\Models\StagePart;
 use App\Models\User;
 use App\Workflow\Definition;
+use App\Workflow\Handover;
 use App\Workflow\StageParts;
 
 /**
@@ -30,6 +31,7 @@ final class StageWorkPresenter
             'designated' => $designated->map->only(['id', 'name'])->values(),
             'i_am_designated' => $designated->contains('id', $u->id),
             'draft' => $canAct ? $s->draft : null,
+            'next' => $canAct && $started && $s->hasParts() ? Handover::next($r, $s) : [],
             'can_designate' => $manage,
             'candidates' => $manage ? self::people(StageParts::eligible($s, null)) : [],
             'parts' => $s->parts()->with(['team', 'completer'])->get()->map(fn (StagePart $p) => self::part($p, $s, $u, $canAct, $started, $manage, $defs))->values(),

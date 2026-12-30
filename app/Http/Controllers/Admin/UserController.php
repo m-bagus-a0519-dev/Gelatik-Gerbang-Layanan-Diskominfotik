@@ -38,7 +38,7 @@ class UserController extends Controller
             ->get()->filter(fn ($s) => ! $user->is_active || ! in_array($s->team_id, $user->workTeamIds()));
 
         return $this->done('Akun diperbarui.'.($held->isNotEmpty()
-            ? ' Perhatian: ia masih memegang '.$held->count().' tahap ('.$held->map(fn ($s) => "{$s->request->ticket_no} {$s->name}")->implode(', ').'). Minta timnya menekan Alihkan.'
+            ? ' Perhatian: ia masih memegang '.$held->count().' langkah ('.$held->map(fn ($s) => "{$s->request->ticket_no} {$s->name}")->implode(', ').'). Minta timnya menekan Alihkan.'
             : ''), $user, $random);
     }
 

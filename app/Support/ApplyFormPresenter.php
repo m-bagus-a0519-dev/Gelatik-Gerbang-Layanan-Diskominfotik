@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Workflow\Definition;
 use App\Workflow\ItemOffer;
 use App\Workflow\ServiceCards;
+use App\Workflow\TitleQuestion;
 
 /**
  * Menyusun data formulir pengajuan OPD dan katalog layanan dari definisi alur: item yang bisa dipilih
@@ -70,7 +71,7 @@ class ApplyFormPresenter
 
         return [
             'service' => ['id' => $service->id, 'code' => $service->code, 'name' => $service->name, 'description' => $service->description, 'icon' => $service->icon,
-                'emergency' => $def->verificationMode() === 'auto', 'require_items' => $groups && $service->require_items,
+                'emergency' => $def->verificationMode() === 'auto', 'require_items' => $groups && $service->require_items, 'title_from' => TitleQuestion::of($def),
                 'phases' => collect($def->phases())->map(fn ($p) => ['name' => $p['name'], 'opened_by' => $p['opened_by'] ?? 'auto', 'result_label' => $p['result_label'] ?? null])],
             'itemGroups' => $groups,
             'cards' => self::forOpd(self::submissionCards($def, $first), $u, $opd),
@@ -122,7 +123,9 @@ class ApplyFormPresenter
                 $def = $s->activeVersion->definition ?? [];
                 $phases = collect($def['phases'] ?? [])->map(fn ($p) => [
                     'name' => $p['name'],
+                    // Langkah "menunggu OPD" (Kotak OPD di tengah) tidak punya tim.
                     'teams' => collect($p['stages'] ?? [])
+                        ->filter(fn ($st) => ! empty($st['team']))
                         ->map(fn ($st) => $teamNames[$st['team']] ?? $st['team'])
                         ->filter()
                         ->unique()
@@ -137,6 +140,7 @@ class ApplyFormPresenter
                     'icon' => $s->icon,
                     'category' => $s->category,
                     'description' => $s->description,
+                    'keywords' => $s->keywords,
                     'estimate_label' => $s->estimate_label,
                     'is_fast' => (bool) $s->is_fast,
                     'featured' => (bool) $s->featured,

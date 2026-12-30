@@ -26,23 +26,19 @@ final class LegacyFlow
     /** @var array<string, string> "kunciKartu.kunciIsian" lama => rujukan baru */
     private array $fields = [];
 
-    private function __construct(private array $def) {}
+    private function __construct(private array $def, private bool $addVerification) {}
 
-    /** Definisi yang sudah berupa gambar dikembalikan apa adanya. */
-    public static function convert(array $definition): array
+    /**
+     * Definisi yang sudah berupa gambar dikembalikan apa adanya. $addVerification: pasangkan Tim Verifikasi yang kini wajib
+     * (docs/28 R2); dimatikan saat hanya melihat versi terbit, supaya gambarnya sama dengan yang berjalan.
+     */
+    public static function convert(array $definition, bool $addVerification = true): array
     {
         if (FlowTranslator::isFlow($definition) || ! is_array($definition['phases'] ?? null) || ! $definition['phases']) {
             return $definition;
         }
 
-        $flow = (new self($definition))->flow();
-        // Kebutuhan tim yang dulu tidak ditanyakan sekarang muncul sebagai pertanyaan saat tim mulai; admin perlu tahu.
-        foreach ((array) (FlowTranslator::run(['flow' => $flow])['analysis']['unasked'] ?? []) as $node => $needs) {
-            if ($needs) {
-                $flow['notes'][] = ['node' => (string) $node, 'text' => 'Versi lama tidak menanyakan "'.implode('", "', array_column($needs, 'label')).'" yang dibutuhkan tim. Sekarang ditanyakan ke OPD saat tim mulai, kecuali Anda memasukkannya ke formulir.'];
-            }
-        }
-
+        $flow = (new self($definition, $addVerification))->flow();
         return ['flow' => $flow] + $definition;
     }
 
@@ -63,7 +59,7 @@ final class LegacyFlow
         }
         $this->nodes['end'] = ['id' => 'end', 'kind' => 'end'];
         foreach ($phases as $i => $p) {
-            $this->phase($p, $sources[$i], $sources[$i + 1] ?? 'end', ! $emergency && $def->needsVerification($p), $i);
+            $this->phase($p, $sources[$i], $sources[$i + 1] ?? 'end', ! $emergency && $def->needsVerification($p), $i, $emergency);
         }
         $teams = array_values(array_unique(array_filter(array_column($this->nodes, 'team'))));
 
@@ -74,6 +70,9 @@ final class LegacyFlow
     private function opdBox(string $id, int $i, array $p): array
     {
         $box = ['id' => $id, 'kind' => $i === 0 ? 'start' : 'opd', 'phase_name' => $p['name'] ?? ''];
+        if ($i > 0) {
+            $box['new_phase'] = true; // layanan lama berfase tetap berganti fase seperti semula (docs/28 R10)
+        }
         if ($i > 0 && ($p['opened_by'] ?? 'auto') !== 'opd') {
             $box['auto'] = true;
         } elseif ($i > 0) {
@@ -133,13 +132,20 @@ final class LegacyFlow
         return ['key' => $cards[0]['key'], 'title' => $cards[0]['title'], 'description' => $cards[0]['description'] ?? null, 'components' => $comps];
     }
 
-    private function phase(array $p, string $source, string $close, bool $verify, int $i): void
+    private function phase(array $p, string $source, string $close, bool $verify, int $i, bool $emergency): void
     {
+        // Tim Verifikasi wajib di awal dan akhir (docs/28 R2): dipasangkan bila versi lama tidak punya.
         $entry = $source;
-        if ($verify) {
-            $entry = $this->id('v_periksa'.($i + 1));
-            $this->nodes[$entry] = ['id' => $entry, 'kind' => 'verif'];
-            $this->line($source, $entry);
+        $check = null;
+        if ($verify || ($i === 0 && $this->addVerification)) {
+            $check = $this->id('v_periksa'.($i + 1));
+            $this->nodes[$check] = ['id' => $check, 'kind' => 'verif'];
+            $this->line($source, $check);
+            $entry = $emergency ? $source : $check; // darurat: tim teknis tidak menunggu pemeriksaan
+            if (! $verify) {
+                $this->notes[] = ['node' => $check, 'text' => $emergency ? 'Tim Verifikasi ditambahkan di awal dan memeriksa berkas sambil tim teknis bekerja. Dulu pemeriksaan dilewati.'
+                    : 'Tim Verifikasi ditambahkan di awal untuk memeriksa berkas. Dulu permohonan langsung ke tim.'];
+            }
         }
         $own = $p['stages'] ?? [];
         $waited = array_merge([], ...array_map(fn ($s) => $s['after'] ?? [], $own));
@@ -162,14 +168,18 @@ final class LegacyFlow
                 $this->line($a === '@start' ? $source : ($a === 'ver' ? $entry : ($this->ids[$a] ?? $entry)), $id);
             }
         }
+        $byTeam = ($p['closing'] ?? null) === 'team';
         $target = $close;
-        if (($p['closing'] ?? null) !== 'team') {
+        if (! $byTeam || $this->addVerification) {
             $target = $this->id('v_hasil'.($i + 1));
             $this->nodes[$target] = ['id' => $target, 'kind' => 'verif'];
             $this->line($target, $close);
         }
+        if ($byTeam && $this->addVerification) {
+            $this->notes[] = ['node' => $target, 'text' => 'Tim Verifikasi ditambahkan di akhir untuk mengirim hasil. Dulu permohonan selesai begitu tim selesai.'];
+        }
         // Kotak yang belum punya lanjutan di bagian ini menuju hasil akhir (atau langsung ke kotak OPD berikutnya).
-        foreach (array_filter([$verify ? $entry : null, ...array_map(fn ($s) => $this->ids[$s['key']], $own)]) as $id) {
+        foreach (array_filter([$check, ...array_map(fn ($s) => $this->ids[$s['key']], $own)]) as $id) {
             if (! array_filter($this->edges, fn ($e) => $e[0] === $id)) {
                 $this->line($id, $target);
             }

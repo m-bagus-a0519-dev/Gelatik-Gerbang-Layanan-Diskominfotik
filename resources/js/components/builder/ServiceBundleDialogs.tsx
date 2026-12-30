@@ -7,7 +7,7 @@ import { Checkbox, FileInput } from '@/components/ui/form';
 
 /** Ekspor dan impor susunan layanan antar portal (docs/27): layanan beserta tim, tugas tim, dan template dokumennya. */
 
-interface Row { code: string; name: string; exists: boolean; has_draft?: boolean }
+interface Row { code: string; name: string; exists: boolean; has_draft?: boolean; deleted?: boolean }
 interface Preview { exported_at: string | null; portal: string | null; services: Row[]; teams: Row[]; packages: Row[]; templates: number }
 
 const toggle = <T,>(list: T[], v: T, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
@@ -83,7 +83,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                             <p className="text-sm font-semibold text-slate-900">Layanan yang diambil</p>
                             {preview.services.map((s) => (
                                 <Checkbox key={s.code} checked={picked.includes(s.code)} onChange={(v) => setPicked(toggle(picked, s.code, v))} label={s.name}
-                                    description={!s.exists ? 'Baru' : s.has_draft ? 'Sudah ada. Drafnya di portal ini akan diganti' : 'Sudah ada. Masuk sebagai draf versi baru'} />
+                                    description={s.deleted ? 'Ada di Layanan terhapus. Pulihkan dulu bila ingin mengimpornya' : !s.exists ? 'Baru' : s.has_draft ? 'Sudah ada. Drafnya di portal ini akan diganti' : 'Sudah ada. Masuk sebagai draf versi baru'} />
                             ))}
                         </div>
                         <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">

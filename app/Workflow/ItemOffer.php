@@ -3,6 +3,8 @@
 namespace App\Workflow;
 
 use App\Models\PackageItem;
+use App\Models\RequestStage;
+use App\Models\ServiceRequest;
 
 /**
  * Item kebutuhan yang ditawarkan ke OPD di satu fase (Fitur baris 39). Admin website memilih item per fase lewat
@@ -54,6 +56,18 @@ final class ItemOffer
         }
 
         return $out;
+    }
+
+    /** @return list<string> pilihan yang ditawarkan ke OPD untuk tahap ini bila tidak satu pun dipilih; tahapnya tetap berjalan (docs/28 R8/R9) */
+    public static function unchosen(ServiceRequest $r, RequestStage $s): array
+    {
+        if ($r->items->contains('stage_key', $s->stage_key)) {
+            return [];
+        }
+        $def = Definition::of($r->version);
+        $asked = array_filter($def->phases(), fn ($p) => ($p['opened_by'] ?? null) !== 'auto' && $def->phaseIndex($p['key']) <= $def->phaseIndex($s->phase_key));
+
+        return collect($asked)->flatMap(fn ($p) => self::forPhase($def, $p))->where('stage.key', $s->stage_key)->pluck('item.name')->unique()->values()->all();
     }
 
     /** Item yang ditawarkan untuk pasangan item + tahap itu, atau null bila tidak termasuk tawaran fase (pemeriksaan server). */

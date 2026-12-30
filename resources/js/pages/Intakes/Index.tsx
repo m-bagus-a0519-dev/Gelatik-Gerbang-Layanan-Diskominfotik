@@ -17,7 +17,7 @@ import type { Paginated } from '@/types';
 interface Row { id: number; ticket: string; name: string; service: string; opd: string; status: string; status_label: string; created_at: string; late: boolean }
 interface Candidate { id: number; name: string; email: string; opd?: string | null; same_email: boolean; same_opd: boolean }
 interface Detail extends Row {
-    via?: string | null; email?: string | null; phone?: string | null; title?: string | null; close_reason?: string | null;
+    via?: string | null; email?: string | null; phone?: string | null; title?: string | null; close_reason?: string | null; service_closed: string | null;
     answers: { label: string; value: string }[]; files: { name: string; size: number; url: string }[];
     account: { name: string; email: string } | null; request: { id: number; ticket: string } | null; candidates: Candidate[];
 }
@@ -100,7 +100,7 @@ function IntakeDetail({ i }: { i: Detail }) {
                     <>
                         <p className="mt-5 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">Pemohon sudah diberi tahu bahwa layanan ini butuh akun dan ia perlu menghubungi Tim Verifikasi.</p>
                         <h3 className="mt-5 mb-1 text-sm font-semibold text-slate-900">Tautkan ke akun</h3>
-                        {i.candidates.length ? (
+                        {i.service_closed ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{i.service_closed} Titipan ini belum bisa ditautkan.</p> : i.candidates.length ? (
                             <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto">
                                 {i.candidates.map((c) => (
                                     <li key={c.id} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 ring-1 ring-slate-200">
@@ -118,7 +118,7 @@ function IntakeDetail({ i }: { i: Detail }) {
                 )}
                 {i.account && (
                     <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                        Ditautkan ke {i.account.name} ({i.account.email}). {i.request ? <>Sudah menjadi permohonan <Link href={`/permohonan/${i.request.id}`} className="font-semibold underline">{i.request.ticket}</Link>.</> : 'Menunggu ia memeriksa dan mengirim formulirnya.'}
+                        Ditautkan ke {i.account.name} ({i.account.email}). {i.request ? <>Sudah menjadi permohonan <Link href={`/permohonan/${i.request.id}`} className="font-semibold underline">{i.request.ticket}</Link>.</> : i.service_closed ?? 'Menunggu ia memeriksa dan mengirim formulirnya.'}
                     </p>
                 )}
                 {i.status === 'ditutup' && (

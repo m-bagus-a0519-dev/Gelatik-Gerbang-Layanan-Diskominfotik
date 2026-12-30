@@ -4,6 +4,7 @@ import { KeyValueList } from '@/components/ui/key-value';
 import { StageStatusBadge } from '@/components/ui/misc';
 import { cn, formatDateTime, tc, timeAgo } from '@/lib/utils';
 import { StageActions } from './StageActions';
+import { StageMaterials } from './StageMaterials';
 import { StageNotice } from './StageNotice';
 import { StageParts } from './StageParts';
 import type { RequestDetail, StageData } from './types';
@@ -26,6 +27,7 @@ export function ActionPanel({ stages, onDecideItems }: { stages: StageData[]; on
                                 <StageStatusBadge status={s.status} />
                             </div>
                             <StageNotice s={s} />
+                            <StageMaterials s={s} />
                             <StageParts stage={s} />
                             <StageActions stage={s} onDecideItems={onDecideItems} />
                         </div>

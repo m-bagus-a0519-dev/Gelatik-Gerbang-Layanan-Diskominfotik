@@ -10,6 +10,9 @@ use App\Models\RequestStage;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Workflow\Definition;
+use App\Workflow\Handover;
+use App\Workflow\ItemOffer;
+use Illuminate\Support\Arr;
 
 /**
  * Menyusun data permohonan untuk halaman React (ringkasan untuk daftar, detail untuk halaman permohonan).
@@ -27,6 +30,7 @@ class RequestPresenter
             'title' => $r->title,
             'status' => $r->status,
             'status_label' => $r->statusLabel(),
+            'display_status' => $r->displayStatus(),
             'is_emergency' => ($r->version->definition['verification_mode'] ?? 'manual') === 'auto',
             'is_stalled' => StageStats::isStalled($r),
             'service' => ['id' => $r->service->id, 'name' => $r->service->name, 'icon' => $r->service->icon, 'code' => $r->service->code],
@@ -111,10 +115,19 @@ class RequestPresenter
                 'can_act' => $can || $actions !== [],
                 'actions' => $actions,
                 'work' => StageWorkPresenter::for($s, $r, $u, $can),
-                'inputs' => $u->role === Role::Opd || $s->type !== 'team' ? [] : CardPresenter::stageInputs($s, $r, $u),
+                'inputs' => match (true) {
+                    $isOpd => [],
+                    $s->type === 'team' => CardPresenter::stageInputs($s, $r, $u),
+                    $s->type === 'verification' => CardPresenter::verificationInputs($s, $r, $u),
+                    default => [],
+                },
+                'texts' => $isOpd || $s->type !== 'team' ? null : Handover::texts($r, $s),
+                'unchosen' => $isOpd || $s->type !== 'team' ? [] : ItemOffer::unchosen($r, $s),
                 // Keluaran tahap ini dan keluaran tim lain yang dibutuhkan paketnya (serah terima antartim), hanya internal.
                 'outputs' => $isOpd ? [] : OutputPresenter::ofStage($r, $s),
                 'needs' => $isOpd || $s->type !== 'team' ? [] : OutputPresenter::needs($r, $s),
+                'received' => $isOpd || ! in_array($s->type, ['team', 'consolidation'], true) ? [] : OutputPresenter::received($r, $s),
+                'notes' => $isOpd || ! in_array($s->type, ['team', 'consolidation'], true) ? [] : OutputPresenter::notes($r, $s),
                 'opd_wait_seconds' => $s->opd_wait_seconds + ($s->waiting_since ? WorkingDays::seconds($s->waiting_since, now()) : 0),
             ];
         })->values();
@@ -159,7 +172,7 @@ class RequestPresenter
                 'download' => $res->path ? "/hasil/{$res->id}" : null,
                 'replaced' => (bool) $res->replaced_by,
                 // Lampiran teknis dari tim (keluaran bertanda lampiran resmi) yang ikut hasil ini.
-                'attachments' => $r->outputs->where('result_id', $res->id)->map(fn ($o) => ($isOpd ? ['by' => OfficerNames::forOpd($o->uploader)] : []) + OutputPresenter::row($o))->values(),
+                'attachments' => $r->outputs->where('result_id', $res->id)->map(fn ($o) => ($isOpd ? ['by' => OfficerNames::forOpd($o->uploader)] : []) + Arr::except(OutputPresenter::row($o), 'text'))->values(),
                 'can_reissue' => ! $res->replaced_by && ($u->isSuperadmin() || $u->isVerifier()),
             ])->values(),
             'activities' => $r->activities->when($isOpd, fn ($c) => $c->where('internal', false))->map(fn ($a) => [

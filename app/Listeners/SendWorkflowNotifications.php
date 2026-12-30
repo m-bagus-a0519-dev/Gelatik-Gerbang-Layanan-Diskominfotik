@@ -36,9 +36,9 @@ class SendWorkflowNotifications
         }
         [$title, $body] = match (true) {
             $s->type === 'consolidation' => ['Siap kirim hasil akhir', 'Semua langkah selesai. Susun dan kirim hasil akhir.'],
-            $s->type === 'verification' => ['Berkas masuk', "Tahap \"{$s->name}\" siap dikerjakan."],
-            (bool) $s->gap => ['Tugas di masa jeda', "Tahap \"{$s->name}\" bisa dikerjakan selama OPD menyiapkan fase berikutnya."],
-            default => ['Tugas baru siap', "Tahap \"{$s->name}\" siap dikerjakan."],
+            $s->type === 'verification' => ['Berkas masuk', "Langkah \"{$s->name}\" siap dikerjakan."],
+            (bool) $s->gap => ['Tugas di masa jeda', "Langkah \"{$s->name}\" bisa dikerjakan selama OPD menyiapkan bagian berikutnya."],
+            default => ['Tugas baru siap', "Langkah \"{$s->name}\" siap dikerjakan."],
         };
         Notifier::team($s->team_id, $e->request, $title, $body, important: true);
     }
@@ -50,10 +50,11 @@ class SendWorkflowNotifications
 
     public function handleBerkasReturned(BerkasReturned $e): void
     {
-        foreach ($e->runningStages as $s) {
-            Notifier::team($s->team_id, $e->request, 'Berkas dikembalikan ke OPD', 'Tim Verifikasi mengembalikan berkas. Anda bisa melanjutkan atau ikut mengembalikan.', 'warning');
+        $who = $e->by?->team->name ?? 'Tim Verifikasi';
+        foreach ($e->runningStages->where('id', '!=', $e->by?->id) as $s) {
+            Notifier::team($s->team_id, $e->request, 'Berkas dikembalikan ke OPD', $who.' mengembalikan berkas. Anda bisa melanjutkan atau ikut mengembalikan.', 'warning');
         }
-        Notifier::opd($e->request, 'Perlu perbaikan berkas', $e->note, 'warning', important: true);
+        Notifier::opd($e->request, 'Perlu perbaikan berkas', $e->by ? "{$who}: {$e->note}" : $e->note, 'warning', important: true);
     }
 
     public function handleRejected(RequestRejected $e): void

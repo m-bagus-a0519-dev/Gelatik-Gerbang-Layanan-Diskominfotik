@@ -17,6 +17,7 @@ use App\Workflow\Definition;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /** Titipan berkas dari bot: nomor, tautkan ke akun, isi awal formulir, dan pengingat 30 hari (docs/20 §5). */
 final class Intakes
@@ -59,6 +60,9 @@ final class Intakes
 
     public static function link(Intake $i, User $u, User $by): void
     {
+        if ($message = $i->service->closedMessage()) {
+            throw ValidationException::withMessages(['user_id' => $message]);
+        }
         $i->update(['status' => 'dilanjutkan', 'user_id' => $u->id, 'handled_by' => $by->id]);
         Activity::log(null, 'intake_linked', "Titipan {$i->ticket_no} ditautkan ke akun {$u->email}.", true);
         $u->notify(new PortalNotification('Berkas Anda siap dilanjutkan', "Berkas yang Anda kirim lewat bot untuk {$i->service->name} sudah terisi di formulir. Periksa, lalu kirim.", self::formUrl($i), 'info', 'Berkas Anda siap dilanjutkan', $i->service->name, true));
@@ -80,7 +84,8 @@ final class Intakes
     /** Titipan yang menunggu dikirim pemiliknya (pita di beranda OPD). */
     public static function waitingFor(User $u): array
     {
-        return Intake::with('service')->where('user_id', $u->id)->where('status', 'dilanjutkan')->whereNull('service_request_id')->get()
+        return Intake::with('service')->where('user_id', $u->id)->where('status', 'dilanjutkan')->whereNull('service_request_id')
+            ->whereHas('service', fn ($q) => $q->whereNull('deleted_at'))->get()
             ->map(fn (Intake $i) => ['id' => $i->id, 'ticket' => $i->ticket_no, 'service' => $i->service->name, 'url' => self::formUrl($i)])->all();
     }
 

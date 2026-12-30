@@ -36,7 +36,26 @@ class SuntingLayananTest extends WorkflowTestCase
             $this->assertFalse(FlowTranslator::isFlow($old));
             $run = FlowTranslator::run(LegacyFlow::convert($old));
             $this->assertSame([], DefinitionValidator::errors($run['issues']), $s->code);
-            $this->assertEquals($this->essence($old), $this->essence($run['definition']), $s->code);
+            // Formulir tugas yang dulu muncul saat tim mulai ditambahkan di bawah formulir OPD dan dicatat untuk admin website.
+            [$before, $after] = [$this->essence($old), $this->essence($run['definition'])];
+            $notes = implode(' ', array_column($run['definition']['flow']['notes'] ?? [], 'text'));
+            foreach ($before['bagian'] as $i => $p) {
+                foreach (array_splice($after['bagian'][$i][8], count($p[8])) as $added) {
+                    $this->assertStringContainsString($added['label'], $notes, $s->code);
+                }
+            }
+            // Tim Verifikasi yang belum ada dipasangkan di awal dan akhir (docs/28 R2), juga dicatat.
+            [$first, $last] = [0, count($before['bagian']) - 1];
+            if (! $before['bagian'][$first][6]) {
+                $this->assertStringContainsString('ditambahkan di awal', $notes, $s->code);
+                $before['bagian'][$first][6] = true;
+            }
+            if ($before['bagian'][$last][3] === 'team') {
+                $this->assertStringContainsString('ditambahkan di akhir', $notes, $s->code);
+                $before['bagian'][$last][3] = null;
+            }
+            $this->assertEquals($before, $after, $s->code);
+            $this->assertEquals($this->essence($old)['bagian'][$first][6], (new Definition(FlowTranslator::run(LegacyFlow::convert($old, false))['definition']))->needsVerification(FlowTranslator::run(LegacyFlow::convert($old, false))['definition']['phases'][0]), 'Melihat versi terbit: apa adanya');
         }
     }
 
@@ -73,6 +92,7 @@ class SuntingLayananTest extends WorkflowTestCase
         $this->post("/penyusun/{$svc->id}/versi/{$draft->id}/terbitkan")->assertSessionHas('success');
         $r = $this->submit('INS');
         $this->assertSame('diproses', $r->fresh()->status, 'Layanan darurat tetap langsung diproses');
+        $this->assertSame(['ready', 'ready'], [$this->st($r, 'f1.ver')->status, $this->st($r, 'tanggap')->status], 'Diperiksa bersamaan');
     }
 
     /** Kotak "langsung lanjut": hasil bagian kedua dikirim, lalu bagian ketiga berjalan tanpa menunggu OPD. */
@@ -104,10 +124,10 @@ class SuntingLayananTest extends WorkflowTestCase
         }
     }
 
-    public function test_pertanyaan_baru_dan_formulir_gabungan_dicatat_untuk_admin(): void
+    public function test_formulir_gabungan_dicatat_untuk_admin(): void
     {
         $notes = fn ($code) => implode(' ', array_column(LegacyFlow::convert(Service::where('code', $code)->first()->versions->first()->definition)['flow']['notes'] ?? [], 'text'));
-        $this->assertStringContainsString('Skenario uji', $notes('UKT'));
+        $this->assertSame('', $notes('UKT'), 'Kebutuhan tim dibaca admin di penyusun, bukan pertanyaan otomatis');
         $this->assertStringContainsString('digabung', $notes('APP'));
         $this->assertSame('', $notes('SUB'));
     }

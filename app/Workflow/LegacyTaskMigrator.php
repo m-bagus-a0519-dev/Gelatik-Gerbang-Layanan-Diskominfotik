@@ -99,6 +99,12 @@ final class LegacyTaskMigrator
             ]);
         }
 
+        // Tulisan tugas (docs/28 R0) diisi dari daftar kebutuhan yang baru disalin, hanya bila tim belum menulisnya. Yang sudah dikosongkan
+        // tidak diisi lagi. Tim Verifikasi tidak punya daftar umum: yang diperiksa dipilih per layanan (docs/28 N4).
+        if (($addedItems || $addedCards) && ! $package->team->isVerification() && $package->request_detail === null && $package->requirements === null && ($texts = array_filter(TeamTaskRules::textsFrom($needs)))) {
+            $package->update($texts);
+        }
+
         return ['items' => $addedItems, 'cards' => $addedCards, 'outputs' => $addedOutputs];
     }
 

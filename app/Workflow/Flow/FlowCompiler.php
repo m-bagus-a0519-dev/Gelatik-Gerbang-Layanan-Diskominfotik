@@ -3,18 +3,16 @@
 namespace App\Workflow\Flow;
 
 use App\Models\Package;
-use App\Workflow\ComponentRules;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /**
- * Penerjemah gambar alur menjadi definisi mesin: bagian antar kotak OPD gerbang → fase, kotak tim & Verifikasi tengah → tahap tim,
- * kotak OPD cabang → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan dan kartu susulan.
+ * Penerjemah gambar alur menjadi definisi mesin: bagian antar kotak OPD pembuka fase → fase, kotak tim & Verifikasi tengah → tahap tim,
+ * kotak OPD lain → tahap tipe "opd", garis → "after", formulir kotak OPD → kartu layanan.
  */
 final class FlowCompiler
 {
     /** @param Collection<string, Package> $packages menurut kode */
-    public function __construct(private FlowGraph $graph, private FlowNeeds $needs, private Collection $packages) {}
+    public function __construct(private FlowGraph $graph, private Collection $packages, private bool $emergency = false) {}
 
     /** @return list<array> fase mesin */
     public function phases(): array
@@ -41,12 +39,16 @@ final class FlowCompiler
             'key' => 'f'.($i + 1),
             'name' => trim($source['phase_name'] ?? '') ?: ($i === 0 ? 'Pengajuan' : ($title ?: 'Lanjutan '.($i + 1))),
             'opened_by' => $i === 0 ? 'submission' : ($auto ? 'auto' : 'opd'),
-            'result_label' => ($close['result_label'] ?? null) ?: ($last ? 'Hasil akhir' : 'Hasil tahap '.($i + 1)),
+            'result_label' => ($close['result_label'] ?? null) ?: ($last ? 'Hasil akhir' : 'Hasil bagian '.($i + 1)),
             'service_cards' => $auto ? [] : $this->formCards($source, $seg['check'] !== null),
             'items' => $this->items($source, $seg['teams']),
             'stages' => array_map(fn ($id) => $this->graph->kind($id) === 'opd' ? $this->opdStage($id, $seg) : $this->stage($id, $seg), $stageIds),
             'verify' => $seg['check'] !== null,
         ];
+        // Darurat: kotak Tim Verifikasi tetap memeriksa. Versi terbit lama tidak punya tanda ini dan tetap diloloskan otomatis.
+        if ($phase['verify'] && $this->emergency) {
+            $phase['verify_always'] = true;
+        }
         if ($i > 0 && ! $auto) {
             $phase['opening_card'] = array_filter(['title' => $title ?: 'Lanjutkan permohonan', 'description' => $source['description'] ?? null]);
             if (! empty($source['wait'])) {
@@ -111,7 +113,10 @@ final class FlowCompiler
             'package' => $pkgCode,
             'name' => trim($node['name'] ?? '') ?: ($this->packages->get($pkgCode)?->name ?? 'Langkah tim'),
             'after' => $this->afterFor($id, $seg),
-            'reads' => array_values(array_unique($this->needs->reads[$id] ?? [])),
+            // Kiriman tim sebelumnya terbawa sepanjang jalur (docs/28 R4), tanpa rujukan nama data.
+            'reads' => [],
+            // Formulir tugas "saat langkah mulai" sudah ditanyakan di formulir OPD, tidak muncul lagi (docs/28 R0).
+            'asked_up_front' => true,
         ];
         if (! empty($node['optional'])) {
             $stage += ['optional' => true, 'optional_hint' => $node['optional_hint'] ?? ''] + array_filter(['optional_field' => $node['optional_field'] ?? null]);
@@ -119,14 +124,11 @@ final class FlowCompiler
         if ((int) ($node['stall_days'] ?? 0) > 0) {
             $stage['stall_days'] = min(90, (int) $node['stall_days']);
         }
-        if ($card = $this->startCard($id, $seg)) {
-            $stage['start_card'] = $card;
-        }
 
         return $stage;
     }
 
-    /** Kotak OPD di satu cabang (docs/09 poin 1): langkah tipe "opd" di fase yang sama, hanya menahan cabangnya. */
+    /** Kotak OPD di tengah alur (docs/28 R10): langkah tipe "opd" di fase yang sama, hanya menahan langkah sesudahnya. */
     private function opdStage(string $id, array $seg): array
     {
         $node = $this->graph->nodes[$id];
@@ -138,7 +140,7 @@ final class FlowCompiler
             'name' => $title,
             'after' => $this->afterFor($id, $seg),
             'form' => [
-                'key' => 'f_'.$id,
+                'key' => ($node['form']['key'] ?? null) ?: 'f_'.$id,
                 'title' => trim($node['form']['title'] ?? '') ?: $title,
                 'description' => $node['form']['description'] ?? ($node['description'] ?? null),
                 'components' => $comps,
@@ -149,39 +151,5 @@ final class FlowCompiler
         }
 
         return $stage;
-    }
-
-    /**
-     * Isian "tanya saat tim mulai" untuk satu kotak tim: yang diatur di kotak OPD ditambah kebutuhan tim
-     * yang belum ditanyakan di kotak OPD (docs/09 poin 4: otomatis jadi formulir susulan saat tim mulai).
-     */
-    private function startCard(string $id, array $seg): ?array
-    {
-        $source = $this->graph->nodes[$seg['source']];
-        $mine = $this->needs->fromOpd[$id] ?? [];
-        $anyone = array_merge(...array_values(array_map(fn ($t) => $this->needs->fromOpd[$t] ?? [], array_combine($seg['teams'], $seg['teams']))) ?: [[]]);
-        $first = ! array_intersect($this->graph->prevOf($id), $seg['teams']);
-        $comps = array_values(array_filter($source['later']['components'] ?? [], function ($c) use ($mine, $anyone, $first) {
-            $names = FlowNeeds::provides($c);
-
-            return array_intersect($names, $mine) || (! array_intersect($names, $anyone) && $first);
-        }));
-        $comps = array_map(fn ($c) => array_diff_key($c, ['verify' => 0, 'verify_hint' => 0]), $comps);
-
-        $existingKeys = array_column($comps, 'key');
-        foreach ($this->needs->unaskedByStage[$id] ?? [] as $u) {
-            $k = 'auto_'.(Str::slug($u['need'], '_') ?: 'data');
-            if (! in_array($k, $existingKeys, true)) {
-                $existingKeys[] = $k;
-                $comps[] = ['key' => $k, 'type' => 'text', 'label' => $u['label'], 'required' => true, 'need' => $u['need']];
-            }
-        }
-
-        if (! array_filter($comps, fn ($c) => ! ComponentRules::isDisplay($c))) {
-            return null;
-        }
-
-        return ['key' => 'f_'.$source['id'].'_later', 'title' => ($source['later']['title'] ?? null) ?: 'Data tambahan',
-            'description' => $source['later']['description'] ?? null, 'components' => $comps];
     }
 }

@@ -6,8 +6,7 @@ export interface CheckResult { issues: FlowIssue[]; analysis: Analysis; definiti
 /** Kunci struktur alur tanpa koordinat x/y: menggeser kotak di kanvas tidak perlu memanggil server. */
 function structuralKey(flow: Flow): string {
     return JSON.stringify({
-        teams: flow.teams,
-        edges: flow.edges,
+        ...flow,
         nodes: flow.nodes.map(({ x: _x, y: _y, ...rest }) => rest),
     });
 }

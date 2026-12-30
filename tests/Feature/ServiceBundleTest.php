@@ -176,6 +176,28 @@ class ServiceBundleTest extends TestCase
         $this->assertSame(5, DocumentTemplate::count(), 'Template yang isinya sama tidak digandakan.');
     }
 
+    /** docs/28 R0: tulisan tugas ikut pindah; berkas lama tanpa tulisan diisi dari daftar kebutuhannya. */
+    public function test_tulisan_tugas_ikut_dan_berkas_lama_diterjemahkan(): void
+    {
+        Package::where('code', 'pse-registrasi')->update(['request_detail' => 'Tulisan asli']);
+        $baru = $this->bundle();
+        $lama = $this->tampered(function ($d) {
+            foreach ($d['packages'] as &$p) {
+                unset($p['request_detail'], $p['requirements']);
+            }
+
+            return $d;
+        });
+        Package::where('code', 'pse-registrasi')->update(['request_detail' => null, 'requirements' => null]);
+        $impor = fn ($f) => $this->actingAs($this->u('adminweb'))->post('/penyusun/bundel', ['file' => $f, 'services' => [], 'update_tasks' => true])->assertSessionHasNoErrors();
+        $impor($baru);
+        $this->assertSame('Tulisan asli', Package::where('code', 'pse-registrasi')->value('request_detail'));
+        $impor($lama);
+        $p = Package::where('code', 'pse-registrasi')->first();
+        $this->assertStringContainsString('- Nama sistem elektronik', $p->request_detail);
+        $this->assertSame('- Laporan teknis uji keamanan (dari tim lain)', $p->requirements);
+    }
+
     public function test_ekspor_sebagian_hanya_membawa_yang_dibutuhkan(): void
     {
         $f = $this->bundle([Service::where('code', 'SUB')->value('id')]);

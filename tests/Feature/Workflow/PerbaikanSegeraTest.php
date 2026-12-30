@@ -47,7 +47,7 @@ class PerbaikanSegeraTest extends WorkflowTestCase
         $this->e->complete($this->st($r, 'registrasi_pse'), null);
         $this->assertSame('done', $this->st($r, 'registrasi_pse')->status);
         $opd = User::where('opd_id', $r->opd_id)->where('role', 'opd')->first();
-        $this->assertTrue($opd->notifications()->where('data', 'like', '%Kartu ditutup%')->exists());
+        $this->assertTrue($opd->notifications()->where('data', 'like', '%Formulir ditutup%')->exists());
     }
 
     public function test_opd_dan_tim_lain_tidak_bisa_menutup_kartu(): void

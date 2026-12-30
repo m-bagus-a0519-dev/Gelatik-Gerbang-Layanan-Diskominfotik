@@ -20,4 +20,13 @@ class CardInstance extends Model
     {
         return $this->hasMany(Attachment::class);
     }
+
+    /** Berkas yang berlaku untuk satu isian unggah. Setelah perbaikan, berkas barunya tersimpan di formulir perbaikan (AnswerRepair). */
+    public function file(string $key): ?Attachment
+    {
+        $id = $this->responses[$key]['attachment_id'] ?? null;
+
+        return ($id ? $this->attachments->firstWhere('id', $id) ?? Attachment::where('service_request_id', $this->service_request_id)->find($id) : null)
+            ?? $this->attachments->firstWhere('component_key', $key);
+    }
 }

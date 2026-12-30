@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StageOutputInput;
 use App\Models\Activity;
 use App\Models\RequestStage;
 use App\Support\Access;
@@ -19,9 +20,8 @@ class StagePartController extends Controller
     public function complete(Request $request, RequestStage $stage, string $part)
     {
         abort_unless(Access::canActOnStage($request->user(), $stage), 403);
-        $d = $request->validate(['note' => 'nullable|string|max:4000', 'outputs' => 'array', 'outputs.*' => 'file|max:'.config('portal.max_upload_kb'),
-            'output_links' => 'array', 'output_links.*' => 'nullable|url:http,https|max:2000']);
-        $given = array_filter($request->file('outputs', []) + ($d['output_links'] ?? []));
+        $d = $request->validate(['note' => 'nullable|string|max:4000'] + StageOutputInput::rules());
+        $given = StageOutputInput::given($request);
 
         return $this->as($request, $stage, fn () => $this->engine->completePart($stage, $part, $given, $d['note'] ?? null), 'Bagian diselesaikan.');
     }
@@ -56,7 +56,8 @@ class StagePartController extends Controller
     {
         abort_unless(Access::canActOnStage($request->user(), $stage), 403);
         $d = $request->validate(['part' => 'nullable|string|max:60', 'note' => 'nullable|string|max:4000', 'info_status' => 'nullable|in:berhasil,perubahan,masalah',
-            'info_message' => 'nullable|string|max:4000', 'links' => 'array', 'links.*' => 'nullable|url:http,https|max:2000']);
+            'info_message' => 'nullable|string|max:4000', 'links' => 'array', 'links.*' => 'nullable|url:http,https|max:2000',
+            'texts' => 'array', 'texts.*' => 'nullable|string|max:4000']);
 
         return $this->as($request, $stage, fn () => $this->engine->saveDraft($stage, $d['part'] ?? null, $d), 'Draf disimpan.');
     }

@@ -23,7 +23,8 @@ final class CardValueRules
                 false, 0, '0', 'false', 'off' => false,
                 default => null,
             },
-            'choice', 'date', 'url', 'note', 'text' => is_string($raw) && trim($raw) !== '' ? trim($raw) : null,
+            'time' => self::jam($raw),
+            'choice', 'date', 'url', 'email', 'note', 'text' => is_string($raw) && trim($raw) !== '' ? trim($raw) : null,
             'table' => self::rows($c, $raw),
             default => $raw,
         };
@@ -75,6 +76,8 @@ final class CardValueRules
             'choice' => is_string($v) && in_array($v, $c['options'] ?? [], true) ? null : "Pilihan untuk {$label} tidak dikenal.",
             'multi' => is_array($v) && array_diff($v, $c['options'] ?? []) === [] ? null : "Pilihan untuk {$label} tidak dikenal.",
             'date' => self::tanggalSah($v) ? null : "{$label} harus berupa tanggal yang valid.",
+            'time' => is_string($v) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) ? null : "{$label} harus berupa jam, misalnya 09:00.",
+            'email' => is_string($v) && filter_var($v, FILTER_VALIDATE_EMAIL) !== false ? null : "{$label} harus berupa alamat email, misalnya nama@contoh.go.id.",
             'number' => self::angka($c, $v),
             'url' => self::urlSah($v) ? null : "{$label} harus berupa tautan yang diawali http:// atau https://.",
             'table' => self::tabel($c, $v),
@@ -157,6 +160,16 @@ final class CardValueRules
         }
 
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    }
+
+    /** Jam disimpan sebagai JJ:MM. "9.30" dan "09:30:00" (bot, peramban) disamakan; selain itu dibiarkan agar ditolak error(). */
+    private static function jam(mixed $raw): ?string
+    {
+        if (! is_string($raw) || trim($raw) === '') {
+            return null;
+        }
+
+        return preg_match('/^(\d{1,2})[:.](\d{2})(?::\d{2})?$/', trim($raw), $m) ? str_pad($m[1], 2, '0', STR_PAD_LEFT).':'.$m[2] : trim($raw);
     }
 
     private static function angka(array $c, mixed $v): ?string

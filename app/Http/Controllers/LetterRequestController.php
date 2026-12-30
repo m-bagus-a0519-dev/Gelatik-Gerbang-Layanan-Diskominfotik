@@ -33,7 +33,8 @@ class LetterRequestController extends Controller
     public function form(Request $request, Service $service, Opd $opd)
     {
         abort_unless(OnBehalf::canEnter($request->user()), 403);
-        abort_unless($service->is_active && $service->active_version_id && $service->allow_letter, 404);
+        abort_if((bool) $service->closedMessage(), 404, (string) $service->closedMessage());
+        abort_unless($service->allow_letter, 404);
 
         return Inertia::render('Requests/LetterForm', ApplyFormPresenter::form($service, null, $opd) + ['opd' => $opd->only(['id', 'name'])]);
     }

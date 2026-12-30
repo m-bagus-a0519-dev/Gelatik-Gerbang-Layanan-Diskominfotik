@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Layanan dinas; alurnya ada di versi aktif (ServiceVersion). */
 class Service extends Model
 {
+    use SoftDeletes; // dihapus = pindah ke "Layanan terhapus" (docs/28 R1a); permohonannya tetap berjalan
+
     protected $guarded = [];
 
     protected $casts = [
@@ -35,5 +38,17 @@ class Service extends Model
     public function requests()
     {
         return $this->hasMany(ServiceRequest::class);
+    }
+
+    public function intakes()
+    {
+        return $this->hasMany(Intake::class);
+    }
+
+    /** Pesan bagi yang sedang mengisi formulir saat layanannya ditutup; null bila masih dibuka. */
+    public function closedMessage(): ?string
+    {
+        return $this->is_active && $this->active_version_id && ! $this->trashed() ? null
+            : "Layanan \"{$this->name}\" sudah tidak dibuka. Pilih layanan lain di katalog atau hubungi Tim Verifikasi.";
     }
 }

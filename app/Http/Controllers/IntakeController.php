@@ -81,7 +81,7 @@ class IntakeController extends Controller
 
     private function row(Intake $i): array
     {
-        return ['id' => $i->id, 'ticket' => $i->ticket_no, 'name' => $i->name, 'service' => $i->service->name, 'opd' => $i->opd->name,
+        return ['id' => $i->id, 'ticket' => $i->ticket_no, 'name' => $i->name, 'service' => $i->service->name.($i->service->trashed() ? ' (terhapus)' : ''), 'opd' => $i->opd->name,
             'status' => $i->status, 'status_label' => Intake::STATUS[$i->status], 'created_at' => $i->created_at->toIso8601String(),
             'late' => in_array($i->status, Intake::OPEN, true) && $i->created_at->lt(now()->subDays(30))];
     }
@@ -90,6 +90,7 @@ class IntakeController extends Controller
     {
         return $this->row($i) + [
             'via' => $i->key?->name, 'email' => $i->email, 'phone' => $i->phone, 'title' => $i->title, 'close_reason' => $i->close_reason,
+            'service_closed' => $i->service_request_id ? null : $i->service->closedMessage(),
             'answers' => $this->answers($i),
             'files' => collect($i->files ?? [])->map(fn ($f, $n) => ['name' => $f['name'], 'size' => $f['size'], 'url' => "/titipan/{$i->id}/berkas/{$n}"])->values(),
             'account' => $i->user ? ['name' => $i->user->name, 'email' => $i->user->email] : null,

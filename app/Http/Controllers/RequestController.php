@@ -153,7 +153,8 @@ class RequestController extends Controller
             'channels' => ServiceRequest::CHANNELS,
             'canEnterLetter' => OnBehalf::canEnterNow($u),
             'tabCounts' => $tabCounts,
-            'services' => Service::orderBy('name')->get(['id', 'name']),
+            'services' => Service::withTrashed()->where(fn ($q) => $q->whereNull('deleted_at')->orWhereHas('requests'))->orderBy('name')->get(['id', 'name', 'deleted_at'])
+                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name.($s->trashed() ? ' (terhapus)' : '')]),
             'statuses' => ServiceRequest::STATUS_LABELS + [
                 'berjalan' => 'Semua berjalan',
                 'tertahan' => 'Tertahan (lewat batas)',
@@ -189,7 +190,7 @@ class RequestController extends Controller
     /** Formulir pengajuan: item yang bisa dipilih + kartu pengajuan fase pertama. */
     public function apply(Service $service)
     {
-        abort_unless($service->is_active && $service->active_version_id, 404);
+        abort_if((bool) $service->closedMessage(), 404, (string) $service->closedMessage());
 
         $intake = Intakes::forForm(request()->user(), $service, request('titipan'));
 

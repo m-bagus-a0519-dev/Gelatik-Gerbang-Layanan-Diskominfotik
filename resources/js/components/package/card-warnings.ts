@@ -9,12 +9,14 @@ export function cardWarnings(card: CardDef): string[] {
     const inputs = card.components.filter((c) => !isDisplay(c));
     const out: string[] = [];
     if (card.kind === 'info' && inputs.length)
-        out.push('Kartu informasi tidak diisi OPD, jadi isiannya tidak terpakai. Ubah jenis menjadi Permintaan atau hapus isiannya.');
+        out.push('Formulir informasi tidak diisi OPD, jadi isiannya tidak terpakai. Ubah jenis menjadi Permintaan atau hapus isiannya.');
     if (card.kind === 'request' && card.show_when === 'complete')
-        out.push('Kartu permintaan saat tahap selesai tidak bisa ditunggu jawabannya karena tahapnya sudah selesai. Pakai "Saat tahap dimulai" atau "Dimunculkan manual".');
+        out.push('Formulir permintaan saat langkah selesai tidak bisa ditunggu jawabannya karena langkahnya sudah selesai. Pakai "Dimunculkan manual".');
+    if (card.kind === 'request' && card.show_when === 'stage_start')
+        out.push('Tidak muncul sendiri di layanan yang disusun sekarang: pertanyaannya ada di formulir OPD susunan admin website. Pakai "Dimunculkan manual" bila tim yang mengirimnya.');
     if (card.kind === 'request' && !inputs.length)
-        out.push('Kartu permintaan tanpa isian: OPD hanya bisa menekan Kirim. Tambahkan isian atau ubah menjadi kartu informasi.');
+        out.push('Formulir permintaan tanpa isian: OPD hanya bisa menekan Kirim. Tambahkan isian atau ubah menjadi informasi.');
     if (card.kind === 'info' && card.show_when === 'submission')
-        out.push('Kartu informasi saat pengajuan lebih tepat ditulis sebagai teks info di kartu layanan (Penyusun → Kartu layanan).');
+        out.push('Informasi saat pengajuan lebih tepat ditulis sebagai Teks info di formulir pengajuan (Penyusun layanan).');
     return out;
 }

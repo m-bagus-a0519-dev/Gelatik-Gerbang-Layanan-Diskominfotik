@@ -43,7 +43,7 @@ class StageScheduler
             }
             if ($s->optional && $s->selected === false) {
                 $s->update(['status' => 'skipped', 'completed_at' => now()]);
-                Activity::log($r, 'stage_skipped', "Tahap \"{$s->name}\" dilewati (opsional, tidak dipilih).", true);
+                Activity::log($r, 'stage_skipped', "Langkah \"{$s->name}\" dilewati (opsional, tidak dipilih).", true);
 
                 return true;
             }
@@ -68,7 +68,7 @@ class StageScheduler
         return false;
     }
 
-    /** Tahap cabang OPD (docs/09 poin 1): langsung masuk waiting_opd dan tampilkan formulirnya ke OPD. */
+    /** Tahap minta data OPD (docs/28 R10): langsung masuk waiting_opd dan tampilkan formulirnya ke OPD. */
     private function openOpdStage(ServiceRequest $r, RequestStage $s): void
     {
         $def = Definition::of($r->version)->stageDef($s->phase_key, $s->stage_key) ?? [];
@@ -86,7 +86,7 @@ class StageScheduler
             'purpose' => 'opd_stage',
             'service_card_key' => $form['key'] ?? ('f_'.$s->stage_key),
         ]);
-        Activity::log($r, 'card_shown', "Menunggu OPD mengisi formulir \"{$ci->title}\" pada cabang \"{$s->name}\".");
+        Activity::log($r, 'card_shown', "Menunggu OPD mengisi formulir \"{$ci->title}\" di langkah \"{$s->name}\".");
         CardShown::dispatch($r, $s, $ci);
     }
 

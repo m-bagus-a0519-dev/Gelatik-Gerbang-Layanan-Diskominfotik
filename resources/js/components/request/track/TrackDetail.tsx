@@ -27,7 +27,9 @@ const kindText = (n: TrackNode, first: boolean) => {
 
 export function TrackDetail({ node, model, first }: { node: TrackNode; model: TrackModel; first: boolean }) {
     const label = new Map(model.nodes.map((n) => [n.key, n.label]));
-    const waiting = model.edges.filter((e) => e.to === node.key && !e.auto).map((e) => label.get(e.from)).filter(Boolean);
+    // Hanya langkah yang benar-benar masih ditunggu; yang sudah selesai atau dilewati tidak disebut lagi.
+    const finished = new Set(model.nodes.filter((n) => ['done', 'skipped'].includes(n.status)).map((n) => n.key));
+    const waiting = node.status !== 'waiting' ? [] : model.edges.filter((e) => e.to === node.key && !e.auto && !finished.has(e.from)).map((e) => label.get(e.from)).filter(Boolean);
     const next = model.edges.filter((e) => e.from === node.key && !e.auto).map((e) => label.get(e.to)).filter(Boolean);
     const st = stageStatus[node.status];
     const s = node.stage;

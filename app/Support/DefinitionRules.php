@@ -20,13 +20,17 @@ final class DefinitionRules
         $messages = $names = [];
         foreach ($paths as $p) {
             $rules += [$p.'.description' => 'nullable|string|max:2000', $p.'.components' => 'array', ...ComponentRules::rules($p.'.components.*', true)];
+            if ($flow) {
+                $rules[$p.'.components.*.label'] = 'nullable|string|max:1000'; // draf boleh belum lengkap; FlowRules menahan terbitnya
+            }
             $messages += ComponentRules::messages($p.'.components.*');
             $names += [$p.'.title' => 'judul formulir', $p.'.components.*.label' => 'label isian'];
         }
         $rules += $flow
             ? ['definition.flow.nodes' => 'required|array|max:60', 'definition.flow.nodes.*.id' => 'required|alpha_dash|max:30',
                 'definition.flow.nodes.*.kind' => 'required|in:start,opd,end,team,verif', 'definition.flow.edges' => 'nullable|array|max:200',
-                'definition.flow.emergency' => 'nullable|boolean', 'definition.flow.nodes.*.form.key' => 'nullable|alpha_dash|max:60', 'definition.flow.nodes.*.auto' => 'nullable|boolean', 'definition.flow.nodes.*.phase_name' => 'nullable|string|max:120',
+                'definition.flow.emergency' => 'nullable|boolean', 'definition.flow.nodes.*.form.key' => 'nullable|alpha_dash|max:60', 'definition.flow.nodes.*.auto' => 'nullable|boolean', 'definition.flow.nodes.*.new_phase' => 'nullable|boolean', 'definition.flow.front_forms' => 'nullable|boolean', 'definition.flow.nodes.*.phase_name' => 'nullable|string|max:120',
+                'definition.flow.matched' => 'nullable|array|max:100', 'definition.flow.matched.*' => 'string|max:40',
                 'definition.flow.notes' => 'nullable|array|max:20', 'definition.flow.notes.*.text' => 'nullable|string|max:500']
             : ['definition.phases' => 'required|array|min:1', 'definition.phases.*.items' => 'nullable|array', 'definition.phases.*.items.*' => 'integer',
                 'definition.phases.*.service_cards' => 'nullable|array', 'definition.phases.*.service_cards.*.key' => 'required|alpha_dash|max:60',

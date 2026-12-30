@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Info, MessageSquareText, RefreshCw, Send, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { scrollToFirstError } from '@/lib/scroll-error';
 import { ComponentInput, ComponentValue } from '@/components/CardFields';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,11 +23,13 @@ const infoTone = {
 };
 
 /** Satu kartu interaksi dengan OPD: tampilan isian, atau formulir respons bila OPD perlu mengisi. */
-export function CardBlock({ card, highlight }: { card: CardData; highlight?: boolean }) {
+export function CardBlock({ card, highlight, openCount }: { card: CardData; highlight?: boolean; /** Banyaknya formulir yang masih terbuka. */ openCount?: number }) {
     const form = useForm<{ values: Record<string, CardValue>; files: Record<string, File>; items: Chosen[] }>({
-        values: Object.fromEntries(card.components.filter((c) => c.initial).map((c) => [c.key, c.initial as string])), files: {}, items: [],
+        values: Object.fromEntries(card.components.filter((c) => c.initial !== undefined && c.initial !== null).map((c) => [c.key, c.initial as string])), files: {}, items: [],
     });
     const errs = form.errors as Record<string, string>;
+    // Penolakan "Lengkapi dulu formulir lain" tidak berlaku lagi begitu formulir lain itu terkirim.
+    useEffect(() => { form.clearErrors('card' as never); }, [openCount]);
     const color = tc(card.stage?.type === 'team' ? card.stage.color : 'violet');
     const info = card.info_status ? infoTone[card.info_status as keyof typeof infoTone] : null;
     const special = card.purpose === 'perbaikan' || card.purpose === 'tanya_opd';
@@ -60,8 +63,9 @@ export function CardBlock({ card, highlight }: { card: CardData; highlight?: boo
                         className="space-y-4"
                         onSubmit={(e) => {
                             e.preventDefault();
+                            const el = e.currentTarget;
                             form.transform((d) => ({ ...d, items: d.items.map(({ uid: _u, ...rest }) => rest) }));
-                            form.post(`/kartu/${card.id}/respons`, { forceFormData: true, preserveScroll: true });
+                            form.post(`/kartu/${card.id}/respons`, { forceFormData: true, preserveScroll: true, onError: () => scrollToFirstError(el) });
                         }}
                     >
                         {card.components.filter((c) => isVisible(c, card.components, form.data.values)).map((c) => (
@@ -76,7 +80,7 @@ export function CardBlock({ card, highlight }: { card: CardData; highlight?: boo
                         {errs.card && <p className="text-sm font-medium text-rose-600">{errs.card}</p>}
                         <div className="flex justify-end">
                             <Button type="submit" variant={opening ? 'accent' : 'primary'} disabled={form.processing}>
-                                <Send /> {opening ? card.title : 'Kirim'}
+                                <Send /> {opening ? 'Lanjutkan permohonan' : 'Kirim'}
                             </Button>
                         </div>
                     </form>

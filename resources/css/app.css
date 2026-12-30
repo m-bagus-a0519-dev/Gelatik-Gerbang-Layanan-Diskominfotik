@@ -86,6 +86,7 @@
     }
 }
 
+.react-flow { color-scheme: light; } /* bawaannya ikut mode gelap Windows, sehingga kanvas menjadi hitam */
 .react-flow__attribution { display: none; }
 .react-flow__node.selected > div { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
 .react-flow__handle { width: 9px; height: 9px; border: 2px solid white; background: var(--color-brand-500); }

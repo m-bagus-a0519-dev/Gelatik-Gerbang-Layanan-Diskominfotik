@@ -4,15 +4,18 @@ import type { CardComponent, Definition, Layout, RequestSummary } from '@/types'
 
 /** Tipe data halaman permohonan, sesuai keluaran App\Support\RequestPresenter dan StageActionsPresenter. */
 
+/** Jawaban OPD yang bisa diminta diganti (App\Workflow\AnswerRepair). */
+export interface AnswerRef { ref: string; card: string; label: string; type: string }
+
 export type Action =
     | { type: 'verify'; optional: { key: string; name: string; hint?: string | null; suggested?: boolean | null }[]; checks?: (CardComponent & { card: string })[] }
-    | { type: 'return_to_opd' } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
+    | { type: 'return_to_opd'; fields: AnswerRef[] } | { type: 'reject'; has_account: boolean } | { type: 'accept' }
     | { type: 'show_card'; cards: { id: number; title: string; kind: string }[] }
     | { type: 'message' } | { type: 'decide_items' }
-    | { type: 'complete'; blocked: boolean; info_card: boolean; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
-    | { type: 'send_back'; targets: { key: string; name: string; team: string }[] }
-    | { type: 'dismiss_notice' } | { type: 'resolve_review' }
-    | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null }
+    | { type: 'complete'; blocked: boolean; info_card: boolean; next?: NextRequirement[]; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
+    | { type: 'send_back'; targets: { key: string; name: string; team: string; /** Tujuan ini berujung ke OPD, jadi jawaban yang salah bisa ditunjuk. */ asks_opd: boolean }[]; fields: AnswerRef[] }
+    | { type: 'dismiss_notice' } | { type: 'resolve_review'; outputs?: { key: string; label: string; required?: boolean; official?: boolean }[] }
+    | { type: 'consolidate'; result_label: string; is_last: boolean; next?: string | null; attachments: OutputData[] }
     | { type: 'reassign'; current?: number | null; members: { id: number; name: string }[] }
     | { type: 'skip_stage' };
 
@@ -30,23 +33,32 @@ export interface StageData {
     /** Keluaran yang dilampirkan tahap ini; masukan dari tim lain yang dibutuhkan paketnya (internal saja). */
     outputs?: OutputData[];
     needs?: { ref: string; label: string; package: string; outputs: OutputData[] }[];
+    notes?: { key: string; from: string; team: string; note: string }[];
+    /** Tulisan tugas langkah ini: detail permintaan dan syarat (docs/28 R0). */
+    texts?: { detail?: string | null; requirements?: string | null } | null;
+    /** Pilihan yang ditawarkan ke OPD untuk langkah ini tetapi tidak dipilih. */
+    unchosen?: string[];
+    /** Kiriman semua tim sebelumnya di jalurnya, terdekat lebih dulu (docs/28 R4). */
+    received?: { key: string; from: string; team: string; outputs: OutputData[] }[];
     /** Total waktu menunggu OPD (detik), tidak dihitung sebagai waktu tim. */
     opd_wait_seconds?: number;
 }
 
 export interface Person { id: number; name: string }
-export interface Draft { note?: string | null; info_status?: string | null; info_message?: string | null; links?: Record<string, string>; saved_by?: string | null; saved_at?: string | null }
+export interface Draft { note?: string | null; info_status?: string | null; info_message?: string | null; links?: Record<string, string>; texts?: Record<string, string>; saved_by?: string | null; saved_at?: string | null }
 export interface WorkPart {
     key: string; name: string; team: string; team_id: number; status: 'pending' | 'done' | 'skipped';
     outputs: { key: string; label: string; required?: boolean; official?: boolean }[];
     designated: Person[]; i_am_designated: boolean; by?: string | null; at?: string | null; note?: string | null; skip_reason?: string | null; draft?: Draft | null;
     can_complete: boolean; can_skip: boolean; can_designate: boolean; candidates: Person[];
 }
-export interface StageWork { designated: Person[]; i_am_designated: boolean; draft?: Draft | null; can_designate: boolean; candidates: Person[]; parts: WorkPart[] }
+export interface StageWork { designated: Person[]; i_am_designated: boolean; draft?: Draft | null; can_designate: boolean; candidates: Person[]; parts: WorkPart[]; next?: NextRequirement[] }
 
 export interface OutputData {
     id: number; key: string; label: string; official: boolean; file?: string | null; size?: number; link?: string | null;
     download?: string | null; by?: string | null; created_at: string;
+    /** Tulisan antartim (tidak pernah dikirim ke OPD) dan tanda sudah diganti kiriman baru. */
+    text?: string | null; replaced?: boolean;
 }
 
 export interface CardData {
@@ -90,3 +102,6 @@ export interface RequestDetail {
     phases: PhaseData[]; stages: StageData[]; definition: Definition; teamNames?: Record<string, string>; layout?: Layout | null; items: ItemData[]; cards: CardData[];
     results: ResultData[]; activities: ActivityData[]; inquiries: InquiryData[]; inquiry_teams: { id: number; name: string }[];
 }
+
+/** Syarat tim berikutnya menurut garis, ditampilkan di dialog selesai. */
+export interface NextRequirement { name: string; team: string; requirements: string }

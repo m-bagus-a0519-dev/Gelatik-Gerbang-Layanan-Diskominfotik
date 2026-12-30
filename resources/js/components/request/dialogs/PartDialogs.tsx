@@ -5,16 +5,17 @@ import { Checkbox, Field, Textarea } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { formatDateTime } from '@/lib/utils';
 import type { Person, StageData, WorkPart } from '../types';
-import { OutputFields } from './OutputFields';
+import { NextRequirements } from './NextRequirements';
+import { emptyOutputs, OutputFields, outputsMissing } from './OutputFields';
 
 /** Dialog bagian sub-tim: selesaikan bagian (dengan Simpan draf), lewati (koordinator), dan tunjuk orang (koordinator). */
 
 export function CompletePartDialog({ stage, part, onClose }: { stage: StageData; part: WorkPart; onClose: () => void }) {
     const d = part.draft;
-    const form = useForm({ note: d?.note ?? '', outputs: {} as Record<string, File>, output_links: { ...(d?.links ?? {}) } as Record<string, string> });
+    const form = useForm({ note: d?.note ?? '', ...emptyOutputs(d) });
     const url = `/tahap/${stage.id}`;
-    const missing = part.outputs.some((o) => o.required && !form.data.outputs[o.key] && !form.data.output_links[o.key]);
-    const saveDraft = () => router.post(`${url}/draf`, { part: part.key, note: form.data.note, links: form.data.output_links }, { preserveScroll: true });
+    const missing = outputsMissing(part.outputs, form.data);
+    const saveDraft = () => router.post(`${url}/draf`, { part: part.key, note: form.data.note, links: form.data.output_links, texts: form.data.output_texts }, { preserveScroll: true });
     const notDesignated = part.designated.length > 0 && !part.i_am_designated;
     return (
         <FormDialog onClose={onClose} title={`Selesaikan bagian "${part.name}"`} description={`${part.team}. Tugas "${stage.name}" selesai otomatis bila semua bagian selesai.`}
@@ -24,10 +25,9 @@ export function CompletePartDialog({ stage, part, onClose }: { stage: StageData;
             <div className="space-y-4">
                 {notDesignated && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">Bagian ini ditunjuk kepada {part.designated.map((p) => p.name).join(', ')}. Anda tetap boleh menyelesaikannya; riwayat mencatat penunjukannya.</p>}
                 {d?.saved_at && <p className="text-xs text-slate-500">Draf terakhir disimpan {formatDateTime(d.saved_at)}{d.saved_by ? ` oleh ${d.saved_by}` : ''}. Berkas perlu diunggah ulang.</p>}
+                <NextRequirements next={stage.work?.next} error={(form.errors as Record<string, string>).handover} />
                 {part.outputs.length > 0 && (
-                    <OutputFields outputs={part.outputs} files={form.data.outputs} links={form.data.output_links} errors={form.errors as Record<string, string>}
-                        onFile={(k, f) => form.setData('outputs', f ? { ...form.data.outputs, [k]: f } : Object.fromEntries(Object.entries(form.data.outputs).filter(([x]) => x !== k)))}
-                        onLink={(k, v) => form.setData('output_links', { ...form.data.output_links, [k]: v })} />
+                    <OutputFields outputs={part.outputs} value={form.data} errors={form.errors as Record<string, string>} onChange={(patch) => form.setData({ ...form.data, ...patch })} />
                 )}
                 <Field label="Catatan bagian (internal)" error={(form.errors as Record<string, string>).part}><Textarea value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
             </div>

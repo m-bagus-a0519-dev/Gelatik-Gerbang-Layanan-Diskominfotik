@@ -256,7 +256,7 @@ export default function RequestIndex({ requests, filters, tabCounts = {}, servic
                                 onClick={() => switchView('split')}
                                 className={cn('inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition', viewMode === 'split' ? 'bg-white text-ink shadow-soft' : 'text-muted hover:text-ink')}
                             >
-                                <Columns2 className="size-3.5" /> Split-View
+                                <Columns2 className="size-3.5" /> Daftar dan rincian
                             </button>
                             <button
                                 type="button"
@@ -312,7 +312,7 @@ export default function RequestIndex({ requests, filters, tabCounts = {}, servic
                     <Tabs value={filters.tab} onChange={(tab) => go({ tab, page: undefined })} items={tabs} />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 sm:flex-wrap xl:flex-nowrap">
                     <div className="min-w-0 flex-1">
                         <SearchInput
                             initial={filters.q ?? undefined}
@@ -339,18 +339,18 @@ export default function RequestIndex({ requests, filters, tabCounts = {}, servic
                         )}
                     </button>
 
-                    {/* Dropdown desktop */}
-                    <div className="hidden items-center gap-2 sm:flex">
-                        <Select value={filters.status ?? ''} onChange={(e) => go({ status: e.target.value || undefined, page: undefined })} className="w-44">
+                    {/* Saringan layar lebar; di bawah xl memakai baris sendiri supaya kotak cari tidak terjepit */}
+                    <div className="hidden w-full items-center gap-2 sm:flex xl:w-auto">
+                        <Select value={filters.status ?? ''} onChange={(e) => go({ status: e.target.value || undefined, page: undefined })} className="min-w-0 flex-1 xl:w-44 xl:flex-none">
                             <option value="">Semua status</option>
                             {Object.entries(statuses).filter(([k]) => k !== 'draft').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                         </Select>
-                        <Select value={filters.service ?? ''} onChange={(e) => go({ service: e.target.value || undefined, page: undefined })} className="w-48">
+                        <Select value={filters.service ?? ''} onChange={(e) => go({ service: e.target.value || undefined, page: undefined })} className="min-w-0 flex-1 xl:w-48 xl:flex-none">
                             <option value="">Semua layanan</option>
                             {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                         </Select>
                         {!isOpd && (
-                            <Select aria-label="Jalur" value={filters.jalur ?? ''} onChange={(e) => go({ jalur: e.target.value || undefined, page: undefined })} className="w-36">
+                            <Select aria-label="Jalur" value={filters.jalur ?? ''} onChange={(e) => go({ jalur: e.target.value || undefined, page: undefined })} className="min-w-0 flex-1 xl:w-36 xl:flex-none">
                                 <option value="">Semua jalur</option>
                                 {Object.entries(channels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                             </Select>
@@ -359,7 +359,7 @@ export default function RequestIndex({ requests, filters, tabCounts = {}, servic
                             aria-label="Urutkan"
                             value={filters.sort ?? 'updated'}
                             onChange={(e) => go({ sort: e.target.value !== 'updated' ? e.target.value : undefined, page: undefined })}
-                            className="w-44"
+                            className="min-w-0 flex-1 xl:w-44 xl:flex-none"
                         >
                             <option value="updated">Terbaru diperbarui</option>
                             <option value="oldest">Terlama tidak bergerak</option>

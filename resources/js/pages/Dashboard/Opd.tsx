@@ -26,6 +26,8 @@ interface Props {
     stats: { active: number; action: number; done: number };
     needAction: (RequestSummary & { asks?: Ask[] })[];
     recent: (RequestSummary & { estimate?: string | null })[];
+    /** Selesai dalam dua minggu terakhir. */
+    finished?: (RequestSummary & { completed_at?: string | null })[];
     services: FeaturedServiceItem[];
     featured?: FeaturedServiceItem[];
     featuredSettings?: FeaturedSettings;
@@ -44,6 +46,7 @@ export default function OpdDashboard({
     stats,
     needAction,
     recent,
+    finished = [],
     services,
     featured = [],
     featuredSettings = { show_desktop: true, show_mobile: true, fallback: 'popular' },
@@ -187,6 +190,24 @@ export default function OpdDashboard({
                     ) : (
                         <EmptyState icon={<Inbox />} title="Belum ada permohonan berjalan">Pilih layanan untuk mulai mengajukan.</EmptyState>
                     )}
+                    {finished.length > 0 && (
+                        <div className="border-t border-slate-100">
+                            <p className="px-4 pt-3 text-xs font-semibold text-muted sm:px-5">Baru selesai</p>
+                            <ul>
+                                {finished.map((r) => (
+                                    <li key={r.id}>
+                                        <Link href={`/permohonan/${r.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 sm:px-5">
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-semibold text-ink">{r.title}</span>
+                                                <span className="block truncate text-xs text-muted">{r.service.name} · selesai {timeAgo(r.completed_at)}</span>
+                                            </span>
+                                            <span className="shrink-0 text-xs font-bold text-brand-700">Lihat hasil</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </Card>
 
                 {/* Desktop: daftar Ajukan layanan cepat */}
@@ -250,7 +271,7 @@ export default function OpdDashboard({
 /** Satu permohonan berjalan: batang kemajuan dan satu kalimat posisi (siapa sedang mengerjakan apa). */
 function Running({ r }: { r: RequestSummary & { estimate?: string | null } }) {
     const now = r.active_stages[0];
-    const where = r.status === 'perbaikan' || r.status === 'jeda' ? 'Menunggu Anda' : now ? `${now.team}: ${now.name}` : r.status_label;
+    const where = r.status === 'perbaikan' || r.status === 'jeda' || r.display_status === 'menunggu_opd' ? 'Menunggu Anda' : now ? `${now.team}: ${now.name}` : r.status_label;
     return (
         <li>
             <Link href={`/permohonan/${r.id}`} className="block px-4 py-3 hover:bg-slate-50 sm:px-5 sm:py-3.5">

@@ -135,7 +135,9 @@ class TahapB2Test extends WorkflowTestCase
         $this->e->verify($this->st($r2, 'f1.ver'));
         $this->as('pse@spbe.test');
         $this->e->accept($this->st($r2, 'registrasi_pse'));
-        $this->assertSame(1, CardInstance::where('service_request_id', $r2->id)->where('title', 'Data PSE versi baru')->count());
+        $this->assertSame(0, CardInstance::where('service_request_id', $r2->id)->where('title', 'like', 'Data PSE%')->count(), 'Sudah ditanyakan di formulir pengajuan');
+        $labels = CardInstance::where('service_request_id', $r2->id)->where('purpose', 'service')->get()->flatMap(fn ($c) => array_column($c->components, 'label'));
+        $this->assertContains('Data PSE versi baru', $labels, 'Memakai tugas terkini');
 
         $this->actingAs($admin)->put("/paket/{$pkg->id}", ['is_active' => false] + $payload('x'))->assertSessionHas('error');
         $this->assertTrue($pkg->fresh()->is_active, 'Paket yang dipakai layanan terbit tidak bisa dinonaktifkan');

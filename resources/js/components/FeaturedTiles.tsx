@@ -16,6 +16,7 @@ export interface FeaturedServiceItem {
     icon: string;
     category?: string | null;
     description?: string | null;
+    keywords?: string | null;
     estimate_label?: string | null;
     is_fast?: boolean;
 }

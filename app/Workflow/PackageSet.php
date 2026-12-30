@@ -26,6 +26,7 @@ final class PackageSet
             $out[$p->code] = [
                 'id' => $p->id, 'team_id' => $p->team_id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description, 'version' => $p->version,
                 'outputs' => $p->outputs ?? [], 'inputs' => $p->inputs ?? [], 'parts' => $p->parts ?? [],
+                'request_detail' => $p->request_detail, 'requirements' => $p->requirements,
                 'cards' => $p->cards->map(fn ($c) => $c->only(['id', 'package_id', 'title', 'description', 'kind', 'show_when', 'components', 'position']))->all(),
                 'items' => $p->items->map(fn ($i) => $i->only(['id', 'package_id', 'name', 'description', 'catalog_source', 'fields', 'position']))->all(),
             ];

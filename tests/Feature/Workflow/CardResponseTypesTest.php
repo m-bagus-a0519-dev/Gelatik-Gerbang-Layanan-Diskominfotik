@@ -32,6 +32,8 @@ class CardResponseTypesTest extends WorkflowTestCase
             ['key' => 'tanggal', 'type' => 'date', 'label' => 'Tanggal', 'required' => true],
             ['key' => 'jumlah', 'type' => 'number', 'label' => 'Jumlah', 'required' => true, 'min' => 1, 'max' => 100, 'unit' => 'orang'],
             ['key' => 'tautan', 'type' => 'url', 'label' => 'Tautan', 'required' => false],
+            ['key' => 'jam', 'type' => 'time', 'label' => 'Jam mulai', 'required' => false],
+            ['key' => 'surel', 'type' => 'email', 'label' => 'Email', 'required' => false],
         ];
     }
 
@@ -46,6 +48,8 @@ class CardResponseTypesTest extends WorkflowTestCase
             'tanggal' => '2026-12-15',
             'jumlah' => '7',
             'tautan' => 'https://contoh.go.id/dokumen',
+            'jam' => '9.00',
+            'surel' => 'budi@contoh.go.id',
         ], [], $u);
 
         $this->assertSame([
@@ -54,6 +58,8 @@ class CardResponseTypesTest extends WorkflowTestCase
             'tanggal' => '2026-12-15',
             'jumlah' => 7,
             'tautan' => 'https://contoh.go.id/dokumen',
+            'jam' => '09:00',
+            'surel' => 'budi@contoh.go.id',
         ], $ci->fresh()->responses);
         $this->assertSame('responded', $ci->fresh()->status);
     }
@@ -67,6 +73,8 @@ class CardResponseTypesTest extends WorkflowTestCase
             'angka di atas maksimum' => [['jumlah' => 101], 'jumlah'],
             'angka di bawah minimum' => [['jumlah' => 0], 'jumlah'],
             'bukan angka' => [['jumlah' => 'banyak'], 'jumlah'],
+            'jam ditulis bebas' => [['jam' => 'pagi jam 9'], 'jam'],
+            'email tanpa domain' => [['surel' => 'budi'], 'surel'],
             'tautan tanpa http' => [['tautan' => 'contoh.go.id'], 'tautan'],
             'tautan skema berbahaya' => [['tautan' => 'javascript:alert(1)'], 'tautan'],
         ];

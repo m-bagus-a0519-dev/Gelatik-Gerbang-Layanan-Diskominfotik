@@ -21,7 +21,7 @@ masuk lewat **sakelar fitur**.
 - **Aturan pemeriksaan satu sumber di server** (`DefinitionValidator`, `ServiceCardValidator`, `StageRulesValidator`). Penyusun memanggil `POST /penyusun/{service}/versi/{version}/periksa` (hook `components/builder/alur/useFlowCheck.ts`, aturan gambarnya di `app/Workflow/Flow/`). Jangan menulis ulang aturan di TypeScript.
 - **Fitur dibekukan di balik sakelar (default nonaktif):** `gabungkan_kartu`, `penerima_isian` (nonaktif = isian terbaca semua tim alur), `opsional_ikut_isian`, `pengingat_titik_tunggu`, `panduan_ai`, `aksi_inventaris`. Uji mesin menyalakannya di `WorkflowTestCase`; uji peramban memakai `switch_on()` dari `common.py`.
 - **Tindakan tahap:** satu tombol utama per keadaan + menu "Minta tindakan OPD", "Koordinasi internal", "Hentikan" (`StageActions.tsx`, `ui/menu-button.tsx`). Di halaman permohonan hanya satu tombol "Hentikan permohonan".
-- Pengaturan isian jarang dipakai (jenis/ukuran berkas, tampil bila, isian baku, prefill) terlipat di "Pengaturan lanjutan".
+- Pengaturan isian jarang dipakai (jenis/ukuran berkas, tampil bila, isian baku, prefill) terlipat di satu tempat, "Pengaturan lain".
 - Versi layanan diberi label Draf / Aktif / Lama; "Terbitkan ulang" menjadi tautan "Perbarui dokumen".
 
 ## Prinsip pengawasan berlapis oleh manusia (21 Des) — wajib dibaca
@@ -98,7 +98,7 @@ di luar website (SOP, persuratan, koordinasi tim), dan sistem harus mendukungnya
 | Pemeriksaan kartu layanan dan item per fase (peringatan tidak menahan terbit) | `app/Workflow/ServiceCardValidator.php` (cermin `resources/js/lib/service-card-validate.ts`) |
 | Aturan bentuk komponen kartu (paket dan kartu layanan), isian baku, jenis berkas | `app/Workflow/ComponentRules.php`, nilai di `config/workflow.php` → `standard_fields`, `prefill_sources`, `upload_types` |
 | Paket berversi: layanan terbit membaca salinan paket saat terbit | `app/Workflow/PackageSet.php` (lewat `Definition::of($version)->packages()`); salinan diambil di `ServiceBuilderController::publish`. Jangan membaca `Card::`/`PackageItem::` langsung di mesin alur |
-| Keluaran dan masukan paket, lampiran teknis hasil resmi | `CompleteStage::storeOutputs`, model `StageOutput`, `Consolidate::attachOfficialOutputs`, tampilan `app/Support/OutputPresenter.php` |
+| Keluaran dan masukan paket, kiriman pengganti, lampiran teknis hasil resmi | `app/Workflow/StageOutputs.php` (berkas, tautan, tulisan; tulisan tidak pernah ke OPD), isian HTTP `StageOutputInput`, `Actions/SendBackForReview` dan `ResolveReview`, model `StageOutput`, `Consolidate::attachOfficialOutputs`, tampilan `app/Support/OutputPresenter.php` |
 | Penerbitan ulang hasil, tutup "tidak dilanjutkan" | `Actions/ReissueResult.php`, `Actions/CloseNotContinued.php`, `ResultController` |
 | Fase ditutup oleh tim (tanpa konsolidasi) | `Actions/CloseByTeam.php`, dipicu `app/Listeners/CloseByTeamWhenReady.php` |
 | Waktu menunggu OPD per tahap | `CardService::setStatus` (semua perubahan ke/dari `waiting_opd` lewat sini) |
@@ -145,14 +145,15 @@ di luar website (SOP, persuratan, koordinasi tim), dan sistem harus mendukungnya
 | Dialog tindakan tahap | `components/request/dialogs/`: `VerificationDialogs` (lengkap, kembalikan, tolak), `TeamDialogs` (selesai, munculkan kartu, pesan), `ReviewDialogs` (tinjau ulang), `ConsolidateDialog` |
 | Kartu OPD (tampilan dan formulir respons) | `components/request/CardBlock.tsx`, `components/CardFields.tsx` |
 | Formulir pengajuan OPD | `pages/Portal/Apply.tsx` (state) + `components/apply/`: `StepRail`, `ItemsStep`, `ItemFields`, `CardsStep`, `ReviewStep`, `types.ts` (termasuk `validateStep`) |
-| Tugas tim U3: bagian sub-tim, penunjukan banyak orang, simpan draf | Tabel `stage_parts`, `stage_designations`, kolom `request_stages.draft`, `packages.needs/parts`. Aksi `Actions/CompletePart`, `SkipPart`, `DesignateStage`, `SaveDraft` (lewat `WorkflowEngine`), event `PartResolved`. `app/Workflow/StageParts.php` (salin bagian ke tahap, siapa ditunjuk, catatan riwayat), `StageOutputs.php` (simpan hasil kerja, dipakai `CompleteStage` dan `CompletePart`), `TeamTaskRules.php` (validasi editor), `app/Support/TaskUsage.php` (sumber kebutuhan per layanan), `StageWorkPresenter.php` (data `work` per tahap), `StagePartController` + route `/tahap/{id}/tunjuk`, `/draf`, `/bagian/{kunci}/selesai`, `/bagian/{kunci}/lewati`. Tahap yang punya bagian tidak bisa diselesaikan langsung |
-| Editor tugas tim (U3) | `pages/Packages/Edit.tsx` merakit `components/package/`: `NeedsPanel`, `TaskBox`, `ResultsPanel`, `PartsSection`, `TaskPreview` (`FlowPreview`, `OpdPreview`), `MembersTab`. Di halaman permohonan: `components/request/StageParts.tsx` + `dialogs/PartDialogs.tsx`; draf di `CompleteDialog` |
+| Tugas tim U3: bagian sub-tim, penunjukan banyak orang, simpan draf | Tabel `stage_parts`, `stage_designations`, kolom `request_stages.draft`, `packages.parts`. Aksi `Actions/CompletePart`, `SkipPart`, `DesignateStage`, `SaveDraft` (lewat `WorkflowEngine`), event `PartResolved`. `app/Workflow/StageParts.php` (salin bagian ke tahap, siapa ditunjuk, catatan riwayat), `StageOutputs.php` (simpan hasil kerja, dipakai `CompleteStage` dan `CompletePart`), `TeamTaskRules.php` (validasi editor), `app/Support/TaskUsage.php` (layanan yang memakai tugas), `StageWorkPresenter.php` (data `work` per tahap), `StagePartController` + route `/tahap/{id}/tunjuk`, `/draf`, `/bagian/{kunci}/selesai`, `/bagian/{kunci}/lewati`. Tahap yang punya bagian tidak bisa diselesaikan langsung |
+| Editor tugas tim (U3) | `pages/Packages/Edit.tsx` merakit `components/package/`: `RequestTextsPanel` (detail permintaan dan syarat, `packages.request_detail/requirements`; `needs` hanya data lama), `TaskBox`, `ResultsPanel`, `PartsSection`, `TaskPreview` (`FlowPreview`, `OpdPreview`), `MembersTab`. Di halaman permohonan: `components/request/StageParts.tsx` + `dialogs/PartDialogs.tsx`; draf di `CompleteDialog` |
 | Editor paket tim (bagian formulir/item/template) | `pages/Packages/Edit.tsx` + `components/package/`: `CardsTab`, `CardEditor`, `ComponentRow`, `CardPreview` (memakai `CardBlock`), `preview.ts` (data pratinjau), `ItemsTab`, `TemplatesTab`, `types.ts` |
-| Penyusun layanan (satu-satunya editor): gambar `definition.flow` → definisi mesin | `app/Workflow/Flow/` (`FlowGraph` bentuk gambar, `FlowNeeds` sumber kebutuhan, `FlowRules` isi kotak, `FlowCompiler` → `phases`, `FlowTranslator` pintu masuk); `pages/Services/FlowBuilder.tsx` + `components/builder/alur/`. Mesin hanya membaca `phases`; peramban tidak pernah menulisnya |
-| Formulir "tanya saat tim mulai" (`stage.start_card`, kartu `purpose=followup`) | `app/Workflow/StartCards.php`, dipanggil `Actions/AcceptStage.php` |
+| Penyusun layanan (satu-satunya editor): gambar `definition.flow` → definisi mesin | `app/Workflow/Flow/` (`FlowGraph` bentuk gambar, `FlowRules` isi kotak, `FlowCompiler` → `phases`, `FlowTranslator` pintu masuk, `FlowUpgrade` menyesuaikan gambar lama). Kotak OPD di tengah = tahap `type: opd`; ganti fase hanya bila `new_phase` (docs/28 R10); `pages/Services/FlowBuilder.tsx` + `components/builder/alur/`. Mesin hanya membaca `phases`; peramban tidak pernah menulisnya |
+| Syarat antartim dan kewajiban mengirim | `app/Workflow/Handover.php`, dialog `NextRequirements.tsx`; tulisan tim di penyusun `builder/alur/TeamTexts.tsx` |
+| Formulir "tanya saat tim mulai" (`stage.start_card`, kartu `purpose=followup`), hanya versi terbit lama | `app/Workflow/StartCards.php`, dipanggil `Actions/AcceptStage.php` |
 | Layanan bentuk lama (definisi tanpa `flow`) | `app/Workflow/Flow/LegacyFlow.php`: diubah menjadi gambar saat dilihat, dibuat draf, diimpor, atau diterbitkan. Versi terbit di basis data tidak diubah. Kunci formulir (`form.key`) dipertahankan karena dipakai bot. Yang tidak sama persis dicatat di `flow.notes` |
 | Masukan dari OPD di tahap tim (isian kartu layanan untuk tim itu) | `components/request/StageInputs.tsx` |
-| Keluaran tahap dan masukan dari tim lain, lampiran teknis hasil | `components/request/StageHandover.tsx`, `dialogs/OutputFields.tsx`, `ResultList.tsx` + `dialogs/ReissueDialog.tsx` |
+| Keluaran tahap dan masukan dari tim lain, lampiran teknis hasil | `components/request/StageHandover.tsx`, `StageMaterials.tsx` (bahan di "Tindakan Anda"), `dialogs/OutputFields.tsx`, `ResultList.tsx` + `dialogs/ReissueDialog.tsx` |
 | Uji jalan di penyusun (apa yang tampil di tiap titik, sebagai OPD atau tim) | `components/builder/testrun/` (`points.ts` = logika, `PointPanel`, `TestRunDialog`); kepala penyusun `components/builder/alur/BuilderHeader.tsx` |
 | Tabel isian berulang, isian bersyarat | `components/TableField.tsx`, `components/package/ColumnsEditor.tsx`, `lib/card-visibility.ts` (cermin `CardValueRules::visible`), `components/package/ShowIfSetting.tsx` |
 | Peringatan kombinasi kartu paket, salin kartu dari paket lain | `components/package/card-warnings.ts`, `components/package/CopyCardDialog.tsx` |
@@ -169,11 +170,12 @@ ambang "lama tidak bergerak" dari prop `stalledDays` (keduanya dari `config/work
   **keanggotaan tim** (`team_memberships`): `anggota` mengerjakan tahap dan paket unitnya (anggota Tim Verifikasi = verifikator),
   `koordinator` memantau tim + sub-timnya tanpa mengerjakan. Satu orang bisa anggota satu tim dan koordinator tim lain.
   Pakai `User::workTeamIds()` (bertindak), `teamScopeIds()` (melihat), `isVerifier()`, `isCoordinator()`; jangan memeriksa nama peran lama.
-- **Paket** diubah anggota unit pemiliknya (setara); bila koordinator menunjuk pengelola paket, hanya mereka. Admin website hanya melihat.
+- **Paket** diubah anggota unit pemiliknya (setara); bila koordinator menunjuk pengelola paket, hanya mereka. Admin website boleh mengubah atas nama tim (diaudit).
 - **Tim** (satu tingkat sub-tim) → **Paket** → **Item** (pilihan OPD, bisa dari katalog data) dan **Kartu** (interaksi dengan OPD).
 - **Kartu**: `kind` request/info; `show_when` submission/stage_start/manual/complete; komponen note/text/upload/choice/multi/date/number/url/toggle/table,
   plus tampilan saja heading/info. `show_if` = isian bersyarat (tersembunyi = tidak wajib, tidak disimpan). Komponen boleh punya `field` (isian baku), `prefill`, `accept`/`max_kb` (unggahan).
-- **Kartu layanan** (`phases[].service_cards`): milik versi layanan, disusun admin website di penyusun (tampilan Kartu layanan).
+- **Kartu layanan** (`phases[].service_cards`): milik versi layanan, disusun admin website di kotak "OPD mengajukan" (penyusun, langkah 4).
+  Satu isian boleh menjadi judul permohonan (`as_title`, `App\Workflow\TitleQuestion`).
   Tampil di formulir pengajuan (fase pertama, sebelum item) atau sebelum kartu pembuka fase. Isiannya punya `recipients` (kode tim),
   `verify` + `verify_hint` (Tim Verifikasi), `secret`. Kartu paket yang semua isian wajibnya tercakup isian baku kartu layanan tidak dimunculkan.
   Item kebutuhan per fase di `phases[].items`; tanpa kunci itu (bentuk lama) semua item ditawarkan saat pengajuan.
@@ -181,8 +183,10 @@ ambang "lama tidak bergerak" dari prop `stalledDays` (keduanya dari `config/work
 - **Layanan dinas** = fase → tahap. Setiap fase otomatis punya Verifikasi (`{fase}.ver`) dan Konsolidasi (`{fase}.kons`).
   `after` = garis "setelah". Format lengkap di `docs/02-mesin-alur.md`.
 - Status tahap: `waiting → ready → in_progress ⇄ waiting_opd → done`; `skipped`, `review`, `stopped`.
+- **Tim Verifikasi wajib** di awal dan akhir layanan sebelum terbit (docs/28 R2, pengecualian yang disetujui pemilik dari larangan mengunci
+  pilihan admin; `FlowRules::verification`). Darurat: `verify_always`, diperiksa bersamaan dengan tim teknis.
 - **Verifikasi fase** hanya berjalan bila perlu (`Definition::needsVerification`): ada isian `verify`, kartu `ver_cards` lama, atau tahap opsional
-  tanpa `optional_field`; fase bentuk lama selalu diperiksa. Titik resmi = konsolidasi (atau `closing: team`), titik tunggu = fase `opened_by: opd`.
+  tanpa `optional_field`; fase bentuk lama selalu diperiksa. Titik resmi = konsolidasi (`closing: team` hanya versi terbit lama), titik tunggu = fase `opened_by: opd`.
 - **Paket berversi**: mesin alur membaca kartu/item/keluaran lewat `Definition::of($version)->packages()` (salinan saat terbit).
 
 ## Resep
@@ -241,5 +245,5 @@ npm run types                      # cek TypeScript (wajib hijau)
 npm run dev / npm run build        # tampilan
 ```
 
-Setelah refaktor antarmuka, jalankan alur peramban (Playwright) untuk peran yang terdampak; lihat
+Setelah refaktor antarmuka, periksa alur di peramban untuk peran yang terdampak. Skrip lama di `tests/browser` belum mengikuti layar sekarang; lihat
 `docs/04-status-dan-rencana.md` bagian "Uji peramban".

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Mengirim notifikasi ke anggota tim atau operator OPD sebuah permohonan. Pelaku tindakan tidak diberi tahu.
+ * Isi di portal diawali judul permohonan, supaya penerima tidak perlu menghafal nomor.
  * $title ikut dikirim ke perangkat dan email, jadi hanya boleh kalimat tetap; bila memuat teks buatan orang, isi $push.
  * $important = boleh dikirim lewat email bila penerima tidak punya perangkat aktif.
  */
@@ -48,7 +49,7 @@ class Notifier
         if ($users->isEmpty()) {
             return;
         }
-        Notification::send($users, new PortalNotification("{$r->ticket_no} · {$title}", $body, "/permohonan/{$r->id}", $tone,
+        Notification::send($users, new PortalNotification("{$r->ticket_no} · {$title}", "{$r->title}: {$body}", "/permohonan/{$r->id}", $tone,
             $push ?? $title, "{$r->ticket_no} · {$r->service->name}", $important));
     }
 }

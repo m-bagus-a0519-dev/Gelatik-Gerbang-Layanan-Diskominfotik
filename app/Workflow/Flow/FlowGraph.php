@@ -4,9 +4,9 @@ namespace App\Workflow\Flow;
 
 /**
  * Gambar alur penyusun (definition.flow): kotak OPD, tim, Tim Verifikasi, dan garisnya.
- * Sesuai docs/09:
- * - Kotak OPD gerbang (dilewati semua jalur / cut vertex) membagi alur menjadi fase (status Jeda).
- * - Kotak OPD cabang (hanya sebagian jalur) menjadi langkah tipe "opd" di fase yang sama.
+ * Sesuai docs/09 dan docs/28 R10:
+ * - Kotak OPD di tengah hanya meminta data: langkah tipe "opd" di fase yang sama ("branch"), di mana pun letaknya.
+ * - Kotak OPD dengan pilihan "Kirim hasil dulu, lalu mulai bagian baru" (new_phase) membagi alur menjadi fase ("gate", status Jeda).
  * - Kotak Tim Verifikasi di awal segmen = periksa berkas, di ujung = hasil akhir, di tengah = tim biasa.
  */
 final class FlowGraph
@@ -26,6 +26,9 @@ final class FlowGraph
 
     /** @var array<string, 'gate'|'branch'> peran tiap kotak OPD di tengah alur */
     public array $opdRoles = [];
+
+    /** @var list<string> kotak OPD yang dilewati semua jalur */
+    public array $trunkOpds = [];
 
     /** @var list<array{node?: string, message: string}> */
     public array $errors = [];
@@ -141,7 +144,7 @@ final class FlowGraph
         return array_values(array_unique($out));
     }
 
-    /** Semua kotak OPD cabang yang berjalan sebelum simpul ini di segmen yang sama. */
+    /** Semua kotak OPD peminta data yang berjalan sebelum simpul ini di segmen yang sama. */
     public function branchOpdsBefore(string $id): array
     {
         $out = [];
@@ -163,7 +166,7 @@ final class FlowGraph
     }
 
     /**
-     * Bedakan kotak OPD gerbang (dilewati semua jalur dari awal sampai akhir — cut vertex) dari kotak OPD cabang.
+     * Kotak OPD berganti fase hanya bila dipilih admin, dan hanya sah bila dilewati semua jalur (cut vertex).
      * Jalur yang belum ditarik garis ke "end" dianggap otomatis menuju "end" saat memeriksa keterjangkauan.
      */
     private function classifyOpds(): void
@@ -182,7 +185,15 @@ final class FlowGraph
                 continue;
             }
             $without = $this->reachableFrom($start, $o, $aug);
-            $this->opdRoles[$o] = in_array($end, $without, true) ? 'branch' : 'gate';
+            $trunk = ! in_array($end, $without, true);
+            if ($trunk) {
+                $this->trunkOpds[] = $o;
+            }
+            $wanted = ! empty($this->nodes[$o]['new_phase']);
+            $this->opdRoles[$o] = $trunk && $wanted ? 'gate' : 'branch';
+            if ($wanted && ! $trunk) {
+                $this->error($o, 'Kotak OPD yang memulai bagian baru harus dilewati semua jalur. Sambungkan semua jalur ke kotak ini atau matikan "Kirim hasil dulu, lalu mulai bagian baru".');
+            }
         }
     }
 
@@ -216,7 +227,7 @@ final class FlowGraph
             [$work, $bounds] = $this->reach($source);
             foreach ($work as $n) {
                 if (isset($owner[$n])) {
-                    $this->error($n, 'Garis melompati kotak OPD gerbang: kotak ini dicapai dari dua sisi kotak OPD.');
+                    $this->error($n, 'Garis melompati kotak OPD yang memulai bagian baru: kotak ini dicapai dari dua sisi kotak OPD.');
 
                     return;
                 }
@@ -224,7 +235,7 @@ final class FlowGraph
             }
             $mids = array_values(array_filter($bounds, fn ($b) => $this->isGateOpd($b)));
             if (count($mids) > 1 || ($mids && in_array($mids[0], $done, true))) {
-                $this->error($mids[0], 'Kotak OPD gerbang harus berurutan satu per satu.');
+                $this->error($mids[0], 'Kotak OPD yang memulai bagian baru harus berurutan satu per satu.');
 
                 return;
             }
@@ -248,7 +259,7 @@ final class FlowGraph
         $this->checkClosing();
     }
 
-    /** Simpul kerja yang dicapai dari satu kotak OPD gerbang tanpa melewati kotak OPD gerbang lain. */
+    /** Simpul kerja yang dicapai dari satu kotak OPD pembuka fase tanpa melewati pembuka fase lain. */
     private function reach(string $source): array
     {
         $work = $bounds = [];
@@ -268,7 +279,7 @@ final class FlowGraph
 
     /**
      * Kelompokkan isi bagian:
-     * - Kotak OPD cabang → $seg['opds']
+     * - Kotak OPD yang hanya meminta data → $seg['opds']
      * - Kotak Tim Verifikasi: tepat setelah $source = 'check'; di ujung segmen (hanya keluar ke $close / kosong)
      *   setelah minimal satu kotak tim/opd = 'result'; posisi lain di tengah = 'team' (tim biasa, docs/09 poin 2).
      */

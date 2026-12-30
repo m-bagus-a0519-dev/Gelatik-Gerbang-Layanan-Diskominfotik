@@ -87,6 +87,11 @@ class AgentModuleTest extends WorkflowTestCase
         $this->modern($k, 'server/discover')->assertOk()->assertJsonPath('result.supportedVersions', ['2026-07-28'])->assertJsonPath('result.resultType', 'complete');
         $this->modern($k, 'tools/list')->assertOk()->assertJsonPath('result.cacheScope', 'private')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
         $this->modern($k, 'tools/call', ['name' => 'cari_layanan', 'arguments' => ['kata' => 'subdomain']])->assertOk()->assertJsonPath('result.isError', false)->assertJsonPath('result.structuredContent.layanan.0.kode', 'SUB');
+        // Kata dicocokkan satu per satu, urutannya bebas, termasuk kata kunci dari admin website.
+        \App\Models\Service::where('code', 'SUB')->update(['keywords' => 'alamat web', 'description' => 'Untuk menandatangani dokumen']);
+        $this->modern($k, 'tools/call', ['name' => 'cari_layanan', 'arguments' => ['kata' => 'tanda tangan']])->assertOk()->assertJsonPath('result.structuredContent.layanan.0.kode', 'SUB');
+        $this->modern($k, 'tools/call', ['name' => 'cari_layanan', 'arguments' => ['kata' => 'web subdomain']])->assertOk()->assertJsonCount(1, 'result.structuredContent.layanan')->assertJsonPath('result.structuredContent.layanan.0.kode', 'SUB');
+        $this->modern($k, 'tools/call', ['name' => 'cari_layanan', 'arguments' => ['kata' => 'subdomain kapal']])->assertOk()->assertJsonCount(0, 'result.structuredContent.layanan');
         $this->modern($k, 'tools/call', ['name' => 'cari_layanan'], ['Mcp-Name' => 'lain'])->assertStatus(400)->assertJsonPath('error.code', -32020);
         $this->modern($k, 'tools/call', ['name' => 'cari_layanan'], ['Mcp-Name' => '=?base64?'.base64_encode('cari_layanan').'?='])->assertOk();
         $this->modern($k, 'tools/list', [], ['MCP-Protocol-Version' => '2025-06-18'])->assertStatus(400)->assertJsonPath('error.code', -32020);

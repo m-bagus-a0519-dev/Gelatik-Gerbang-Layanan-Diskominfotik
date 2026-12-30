@@ -14,18 +14,18 @@ export function CardsTab({ cards, onChange, templates, team, otherCards = [], re
     const [sel, setSel] = useState(0);
     const [copying, setCopying] = useState(false);
     const card = cards[sel];
-    const add = () => { onChange([...cards, { title: 'Kartu baru', kind: 'request', show_when: 'stage_start', components: [] }]); setSel(cards.length); };
+    const add = () => { onChange([...cards, { title: 'Formulir baru', kind: 'request', show_when: 'manual', components: [] }]); setSel(cards.length); };
     return (
         <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] 2xl:grid-cols-[240px_minmax(0,1fr)_380px]">
             <div className="space-y-2">
                 {cards.map((c, i) => (
                     <button key={i} onClick={() => setSel(i)} className={cn('w-full rounded-xl p-3 text-left ring-1 ring-inset', i === sel ? 'bg-brand-50 ring-brand-300' : 'bg-white ring-slate-200 hover:ring-slate-300')}>
-                        <p className="truncate text-sm font-semibold text-slate-900">{c.title || 'Kartu baru'}</p>
+                        <p className="truncate text-sm font-semibold text-slate-900">{c.title || 'Formulir baru'}</p>
                         <p className="text-xs text-slate-500">{c.kind === 'info' ? 'Informasi' : 'Permintaan'} — {showWhenLabel[c.show_when]}</p>
                     </button>
                 ))}
-                {!readOnly && <Button variant="secondary" size="sm" className="w-full" onClick={add}><Plus /> Kartu</Button>}
-                {!readOnly && otherCards.length > 0 && <Button variant="ghost" size="sm" className="w-full" onClick={() => setCopying(true)}><Copy /> Salin dari paket lain</Button>}
+                {!readOnly && <Button variant="secondary" size="sm" className="w-full" onClick={add}><Plus /> Formulir</Button>}
+                {!readOnly && otherCards.length > 0 && <Button variant="ghost" size="sm" className="w-full" onClick={() => setCopying(true)}><Copy /> Salin dari tugas lain</Button>}
                 {copying && (
                     <CopyCardDialog cards={otherCards} templateIds={templates.map((t) => t.id)} onClose={() => setCopying(false)}
                         onCopy={(c) => { onChange([...cards, c]); setSel(cards.length); setCopying(false); }} />

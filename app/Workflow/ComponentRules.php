@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  */
 final class ComponentRules
 {
-    public const INPUT_TYPES = ['note', 'text', 'upload', 'choice', 'multi', 'date', 'number', 'url', 'toggle', 'table'];
+    public const INPUT_TYPES = ['note', 'text', 'upload', 'choice', 'multi', 'date', 'time', 'number', 'url', 'email', 'toggle', 'table'];
 
     /** Jenis kolom tabel isian berulang (F-5). */
     public const TABLE_COLUMN_TYPES = ['text', 'number', 'date'];
@@ -51,7 +51,7 @@ final class ComponentRules
             $rules += [
                 "{$p}.recipients" => 'nullable|array', "{$p}.recipients.*" => 'string|max:40',
                 "{$p}.verify" => 'boolean', "{$p}.verify_hint" => 'nullable|string|max:500',
-                "{$p}.secret" => 'boolean',
+                "{$p}.secret" => 'boolean', "{$p}.as_title" => 'boolean',
             ];
         }
 

@@ -45,7 +45,7 @@ final class Submissions
         $s = $q->service();
         $r = ServiceRequest::create([
             'service_id' => $s->id, 'service_version_id' => $s->active_version_id, 'opd_id' => (int) $q->input('pemohon.opd_id'), 'user_id' => null,
-            'title' => $q->input('judul'), 'channel' => 'bot', 'api_key_id' => $key->id, 'external_ref' => $q->input('external_ref'), 'contact_ref' => $q->input('contact_ref'),
+            'title' => $q->title(), 'channel' => 'bot', 'api_key_id' => $key->id, 'external_ref' => $q->input('external_ref'), 'contact_ref' => $q->input('contact_ref'),
             'contact_name' => $q->input('pemohon.nama'), 'contact_email' => $q->input('pemohon.email'), 'contact_phone' => $q->input('pemohon.hp'),
         ]);
         // Tautan dibuat lebih dulu, karena layanan tanpa verifikasi bisa langsung memicu kabar ke bot.
@@ -62,7 +62,7 @@ final class Submissions
         $i = Intake::create([
             'ticket_no' => Intakes::nextTicket(), 'service_id' => $q->service()->id, 'opd_id' => (int) $q->input('pemohon.opd_id'), 'api_key_id' => $key->id,
             'external_ref' => $q->input('external_ref'), 'contact_ref' => $q->input('contact_ref'), 'name' => $q->input('pemohon.nama'),
-            'email' => $q->input('pemohon.email'), 'phone' => $q->input('pemohon.hp'), 'title' => $q->input('judul'),
+            'email' => $q->input('pemohon.email'), 'phone' => $q->input('pemohon.hp'), 'title' => $q->title(),
             'responses' => $q->input('isian', []), 'items' => self::items($q->input('kebutuhan', [])), 'status' => 'baru',
         ]);
         Intakes::storeFiles($i, $q->file('berkas', []));

@@ -2,7 +2,8 @@ import { useForm } from '@inertiajs/react';
 import { ComponentValue } from '@/components/CardFields';
 import { Checkbox, Field, Textarea } from '@/components/ui/form';
 import { FormDialog } from '@/components/ui/form-dialog';
-import type { ActionOf, StageData } from '../types';
+import type { ActionOf, AnswerRef, StageData } from '../types';
+import { AnswerPicker } from './AnswerPicker';
 
 /** Dialog Tim Verifikasi: berkas lengkap (dengan klasifikasi tahap opsional) dan dialog catatan wajib (kembalikan/tolak). */
 
@@ -42,18 +43,19 @@ export function VerifyDialog({ stage, action, onClose }: { stage: StageData; act
     );
 }
 
-export function NoteDialog({ stage, action, title, description, label, submit, danger, askIdentity, askFile, onClose }: {
-    stage: StageData; action: string; title: string; description: string; label: string; submit: string; danger?: boolean; askIdentity?: boolean; askFile?: boolean; onClose: () => void;
+export function NoteDialog({ stage, action, title, description, label, submit, danger, askIdentity, askFile, fields = [], onClose }: {
+    stage: StageData; action: string; title: string; description: string; label: string; submit: string; danger?: boolean; askIdentity?: boolean; askFile?: boolean; fields?: AnswerRef[]; onClose: () => void;
 }) {
-    const form = useForm({ note: '', invalid_identity: false, require_file: false });
+    const form = useForm<{ note: string; invalid_identity: boolean; require_file: boolean; fields: string[] }>({ note: '', invalid_identity: false, require_file: false, fields: [] });
     return (
         <FormDialog onClose={onClose} title={title} description={description} submitLabel={submit} danger={danger} processing={form.processing}
             disabled={!form.data.note.trim()} onSubmit={() => form.post(`/tahap/${stage.id}/${action}`, { preserveScroll: true, onSuccess: onClose })}>
             <Field label={label} required error={form.errors.note}><Textarea rows={4} value={form.data.note} onChange={(e) => form.setData('note', e.target.value)} /></Field>
+            {fields.length > 0 && <div className="mt-4"><AnswerPicker fields={fields} value={form.data.fields} onChange={(v) => form.setData('fields', v)} error={form.errors.fields} /></div>}
             {askFile && (
                 <div className="mt-4">
                     <Checkbox checked={form.data.require_file} onChange={(v) => form.setData('require_file', v)} label="Wajib unggah berkas baru"
-                        description="Centang bila yang salah adalah berkasnya. OPD tidak bisa menjawab dengan catatan saja." />
+                        description={fields.length > 0 ? 'Untuk berkas tambahan yang tidak ditanyakan di formulir. Berkasnya terbaca semua tim.' : 'Centang bila yang salah adalah berkasnya. OPD tidak bisa menjawab dengan catatan saja.'} />
                 </div>
             )}
             {askIdentity && (
